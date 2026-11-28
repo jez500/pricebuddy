@@ -1,7 +1,9 @@
 ARG PHP_VERSION=8.4
 # Pin the PHP patch release. The floating `8.4` tag only updates when this
-# image is rebuilt. 8.4.27 fixes PHP2Shell (CVE-2026-109618, CVE-2026-109619).
-ARG PHP_PATCH_VERSION=8.4.27
+# image is rebuilt. 8.4.28 fixes the 19 November 2026 security release CVEs
+# (CVE-2026-115560, CVE-2026-126714, CVE-2026-129289, CVE-2026-129481,
+# CVE-2026-129501) and includes the PHP2Shell fix from 8.4.27.
+ARG PHP_PATCH_VERSION=8.4.28
 
 FROM php:${PHP_PATCH_VERSION}-apache-bookworm
 

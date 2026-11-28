@@ -21,9 +21,10 @@ RUN npm install && \
 
 FROM jez500/pricebuddy-base-${PHP_VERSION}:latest
 
-# Refuse to publish on a stale base image. PHP below 8.4.27 is vulnerable to
-# PHP2Shell (CVE-2026-109618, CVE-2026-109619). Rebuild the base image first.
-ARG MIN_PHP_VERSION=8.4.27
+# Refuse to publish on a stale base image. PHP below 8.4.28 is vulnerable to
+# the 19 November 2026 security release CVEs, and PHP below 8.4.27 is also
+# vulnerable to PHP2Shell. Rebuild the base image first.
+ARG MIN_PHP_VERSION=8.4.28
 RUN php -r 'if (version_compare(PHP_VERSION, $argv[1], "<")) { fwrite(STDERR, "PHP ".PHP_VERSION." is below ".$argv[1].". Rebuild the base image.\n"); exit(1); }' "${MIN_PHP_VERSION}"
 
 ARG APP_VERSION=development
