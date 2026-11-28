@@ -280,6 +280,7 @@ class EditStore extends EditRecord
             ->modalHeading('Recalculate prices')
             ->modalDescription('Work out saved prices from this store again, from their page price, with the saved price adjustments. Save any changes first.')
             ->modalSubmitActionLabel('Recalculate')
+            ->visible(fn (): bool => Store::canChangePriceAdjustments())
             ->form(StoreResource::pastPricesFormFields())
             ->action(fn (array $data) => $this->startPriceRecalculation(StoreResource::pastPricesSince($data)));
     }

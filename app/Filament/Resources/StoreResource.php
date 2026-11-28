@@ -138,7 +138,7 @@ class StoreResource extends Resource
                     ])->description('Optional: a selector that matches product availability.')
                         ->collapsed(fn (Get $get): bool => ($get('availability.value') ?? '') === ''),
                     self::variantStrategySection(),
-                    Section::make('Shipping strategy')->schema([
+                    Section::make('Shipping strategy')->disabled(fn (): bool => ! Store::canChangePriceAdjustments())->schema([
                         Forms\Components\Group::make(self::makeStrategyInput('shipping', required: false, allowSchemaOrg: false))->columns(2),
                     ])->description('Optional: a selector that matches the shipping cost, added by the price adjustments below. A value with no number in it, such as "FREE", is free shipping. When nothing is found, the flat shipping fee is used.')
                         ->collapsed(fn (Get $get): bool => ($get('shipping.value') ?? '') === ''),
@@ -255,7 +255,10 @@ class StoreResource extends Resource
     protected static function getPriceAdjustmentsSection(): Section
     {
         return Section::make('Price adjustments')
-            ->description(__('Optional: save the price you pay instead of the page price, with tax and shipping added. Applies to every user\'s prices from this store.'))
+            ->description(fn (): string => Store::canChangePriceAdjustments()
+                ? __('Optional: save the price you pay instead of the page price, with tax and shipping added. Applies to every user\'s prices from this store.')
+                : __('Optional: save the price you pay instead of the page price, with tax and shipping added. Only an admin can change these, because they apply to every user\'s prices from this store.'))
+            ->disabled(fn (): bool => ! Store::canChangePriceAdjustments())
             ->schema([
                 TextInput::make('settings.price_adjustments.tax_included_percent')
                     ->label('Page price includes tax (%)')

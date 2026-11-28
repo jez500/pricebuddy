@@ -366,6 +366,12 @@ country may show its own country's tax and add yours at checkout, and many store
 add shipping. Price adjustments make PriceBuddy save the price you pay instead, so
 target prices, alerts, history and insights all compare what you would really pay.
 
+Stores are shared, so a store's price adjustments change every user's prices from
+that store. Only an admin can change the price adjustments, the shipping strategy,
+and recalculate prices. For other users, the fields are read only, and the API
+keeps the saved values when they send new ones. Each user can still
+[ignore shipping](/products.html#ignore-shipping) on their own URLs.
+
 * **Page price includes tax (%)** - The tax already in the price on the page.
 * **Tax you pay (%)** - The tax you pay at checkout.
 * **Flat shipping fee** - Added to every price, in the store's currency. It is used

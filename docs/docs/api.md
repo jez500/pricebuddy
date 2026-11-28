@@ -419,7 +419,7 @@ A store's [price adjustments](/stores.html#price-adjustments) are in
 | `settings.price_adjustments.tax_on_shipping` | Boolean |
 | `scrape_strategy.shipping.type` | `selector`, `xpath`, `regex` or `json` (not `schema_org`) |
 
-`POST /api/stores` and `PUT /api/stores/{id}` accept them. A change made through the API
+`POST /api/stores` and `PUT /api/stores/{id}` accept them from an admin. For other users, the saved values are kept. A change made through the API
 applies to new prices only: saved prices are not recalculated. While the store's saved prices
 are being recalculated (started from the store page), a `PUT` that changes the price
 adjustments or the shipping strategy returns `409` with `{"message": "Prices for this store are being recalculated. Try again shortly."}`. Other

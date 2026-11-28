@@ -96,6 +96,11 @@ class Store extends Model
         // have no logged-in user, so they fall back to the oldest admin.
         static::creating(function (Store $store) {
             $store->user_id ??= auth()->id() ?? self::defaultCreatorId();
+
+            // Only an admin sets price adjustments, see canChangePriceAdjustments().
+            if (! self::canChangePriceAdjustments()) {
+                $store->keepPriceAdjustments(new Store);
+            }
         });
 
         // The price adjustments cannot change while a recalculation is under way. Checked
@@ -110,8 +115,9 @@ class Store extends Model
             $saved = static::query()->whereKey($store->getKey())->lockForUpdate()->firstOrFail();
 
             // A save that leaves them as it loaded them keeps the saved ones, so a store
-            // loaded before they changed cannot put the old ones back.
-            if (! $store->priceAdjustmentsChanged()) {
+            // loaded before they changed cannot put the old ones back. A user who cannot
+            // change them also keeps the saved ones.
+            if (! $store->priceAdjustmentsChanged() || ! self::canChangePriceAdjustments()) {
                 $store->keepPriceAdjustments($saved);
 
                 return;
@@ -419,6 +425,18 @@ class Store extends Model
         $originalStrategy = $this->getOriginal('scrape_strategy');
 
         return self::priceSettings($this->getOriginal('settings'), $originalStrategy) !== self::priceSettings($this->settings, $this->scrape_strategy);
+    }
+
+    /**
+     * Stores are shared, and their price adjustments change every user's prices from
+     * the store. So only an admin can change them. Jobs and the CLI have no logged-in
+     * user, and can.
+     */
+    public static function canChangePriceAdjustments(): bool
+    {
+        $user = auth()->user();
+
+        return ! $user instanceof User || $user->isAdmin();
     }
 
     /**

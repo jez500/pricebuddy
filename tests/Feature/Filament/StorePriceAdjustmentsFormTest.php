@@ -28,7 +28,7 @@ class StorePriceAdjustmentsFormTest extends TestCase
 
         Queue::fake();
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->admin()->create());
         $this->store = Store::factory()->create(['settings' => [
             'scraper_service' => 'http',
             'locale_settings' => ['locale' => 'en_US', 'currency' => 'EUR'],
@@ -280,5 +280,38 @@ class StorePriceAdjustmentsFormTest extends TestCase
         $store = Store::query()->where('name', 'Imported')->firstOrFail();
         $this->assertTrue($store->price_adjustments->isEmpty());
         $this->assertTrue($store->hasShippingStrategy(), 'the shipping strategy is part of the store');
+    }
+
+    public function test_a_non_admin_cannot_change_price_adjustments(): void
+    {
+        $this->store->update(['settings' => array_merge($this->store->settings, [
+            'price_adjustments' => ['tax_percent' => 23],
+        ])]);
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(EditStore::class, ['record' => $this->store->getKey()])
+            ->assertFormFieldIsDisabled('settings.price_adjustments.tax_percent')
+            ->assertFormFieldIsDisabled('scrape_strategy.shipping.value')
+            ->assertActionHidden('recalculatePrices')
+            ->fillForm(['name' => 'Renamed', 'domains' => [['domain' => 'example.com']]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $store = $this->store->fresh();
+        $this->assertSame('Renamed', $store->name, 'other fields are saved');
+        $this->assertSame(23.0, $store->price_adjustments->taxPercent, 'the saved adjustments are kept');
+    }
+
+    public function test_the_model_keeps_saved_adjustments_for_a_non_admin(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->store->update(['settings' => array_merge($this->store->settings, [
+            'price_adjustments' => ['tax_percent' => 23],
+        ])]);
+        $created = Store::factory()->create(['settings' => ['price_adjustments' => ['tax_percent' => 10]]]);
+
+        $this->assertTrue($this->store->fresh()->price_adjustments->isEmpty());
+        $this->assertTrue($created->fresh()->price_adjustments->isEmpty());
     }
 }

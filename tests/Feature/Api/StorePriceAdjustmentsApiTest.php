@@ -19,7 +19,7 @@ class StorePriceAdjustmentsApiTest extends TestCase
 
         Queue::fake();
 
-        $token = User::factory()->create()->createToken('test-token')->plainTextToken;
+        $token = User::factory()->admin()->create()->createToken('test-token')->plainTextToken;
         $this->withHeaders(['Authorization' => 'Bearer '.$token]);
     }
 
