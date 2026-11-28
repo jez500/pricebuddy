@@ -22,13 +22,4 @@ export default defineConfig({
             ],
         }),
     ],
-    server: {
-        host: 'price-buddy.lndo.site',
-        port: 3000,
-        hmr: {
-            host: 'price-buddy.lndo.site',
-            protocol: 'ws',
-            port: 3000
-        }
-    },
 })

@@ -41,7 +41,8 @@ tooling:
     description: watches changes to theme and recompile
     cmd:
       - kill $(ps aux | grep node | grep -v grep | awk '{print $2}') > /dev/null 2>&1 || true
-      - npm run dev -- --host --port 3000
+      - rm -rf /app/public/hot
+      - npm run build -- --watch
   prepare-storage:
     service: appserver
     description: Ensure storage dirs are all setup correctly (only run once after fresh clone)
@@ -123,9 +124,6 @@ services:
       command: "/docker-entrypoint-api.sh"
   node:
     type: node:20
-    overrides:
-      ports:
-        - 3000:3000
   tests_db:
     type: laravel-mysql
     creds:

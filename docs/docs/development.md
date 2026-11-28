@@ -23,7 +23,7 @@ Use `.env.example-dev`, not `.env.example`. The plain example has no database se
 |---|---|
 | `lando artisan <command>` | Run an artisan command. |
 | `lando build` | Install npm packages and build the frontend. |
-| `lando watch` | Start the Vite dev server on port 3000. |
+| `lando watch` | Rebuild the theme assets each time a source file changes. |
 | `lando clear` | Clear the Laravel caches and the compiled config. |
 | `lando xdebug-on` / `lando xdebug-off` | Turn Xdebug on or off. |
 
