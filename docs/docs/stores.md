@@ -11,6 +11,17 @@ prices for that store.
 
 Below will go into more detail on how to add or configure your own stores.
 
+## Flipkart and Amazon India
+
+The India preset adds Flipkart and Amazon India, with prices in Indian rupees
+(`INR`). Flipkart loads product details with JavaScript, so it uses the browser
+based API scraper. Keep the `scraper` service running for Flipkart. Amazon India
+uses the HTTP scraper. To add the preset on an existing installation, run:
+
+```bash
+docker compose exec app php artisan buddy:create-stores india
+```
+
 ## Takealot (South Africa)
 
 Takealot loads product details with JavaScript, so it requires the browser based
