@@ -100,6 +100,22 @@ class UrlVariantFormTest extends TestCase
             ->assertSee('Track only this variant');
     }
 
+    public function test_more_settings_are_open_for_a_url_that_pins_a_variant_id()
+    {
+        $this->url->update(['variant' => ['values' => [], 'id' => 'SKU-1']]);
+
+        Livewire::test(ProductUrlStats::class, ['record' => $this->product->fresh()])
+            ->mountAction('edit', arguments: ['url' => $this->url->getKey()])
+            ->assertSet('mountedActionsData.0.show_more_settings', true);
+    }
+
+    public function test_more_settings_open_when_the_browser_finds_an_invalid_hidden_field()
+    {
+        Livewire::test(ProductUrlStats::class, ['record' => $this->product])
+            ->mountAction('edit', arguments: ['url' => $this->url->getKey()])
+            ->assertSeeHtml('x-on:invalid.capture');
+    }
+
     public function test_closed_more_settings_still_save_the_price_factor()
     {
         Livewire::test(ProductUrlStats::class, ['record' => $this->product])

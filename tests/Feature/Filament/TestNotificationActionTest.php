@@ -204,6 +204,33 @@ class TestNotificationActionTest extends TestCase
             ->assertActionVisible('testNotification');
     }
 
+    public function test_does_not_list_zero_thresholds(): void
+    {
+        $this->product->update([
+            'notify_price' => 0,
+            'notify_percent' => 0,
+            'notify_on_change' => false,
+            'notify_in_stock' => true,
+        ]);
+
+        Livewire::test(ProductNotifications::class, ['record' => $this->product->fresh()])
+            ->assertDontSeeText('Target price')
+            ->assertDontSeeText('Price drop')
+            ->assertSeeText('Back in stock');
+    }
+
+    public function test_shows_a_target_price_with_all_its_decimals(): void
+    {
+        $this->product->update([
+            'notify_price' => 0.125,
+            'notify_percent' => 12.5,
+        ]);
+
+        Livewire::test(ProductNotifications::class, ['record' => $this->product->fresh()])
+            ->assertSeeText('0.125')
+            ->assertSeeText('12.5% below the first price');
+    }
+
     public function test_shows_when_no_alerts_are_set(): void
     {
         $this->product->update([

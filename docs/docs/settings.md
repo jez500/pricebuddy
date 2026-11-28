@@ -81,9 +81,10 @@ php artisan buddy:fetch-exchange-rates
 ```
 
 The **Rates in use** table lists every currency that needs converting and its
-latest rate. It includes the currencies of stores that have no URLs yet, so the
-rates are ready when you add the first URL. A currency without a rate is shown in its own currency and is not
-converted.
+latest rate. It includes the currencies of stores that have no URLs yet. Adding a
+store or a URL does not fetch rates. A new currency gets a rate at the next daily
+fetch, when you save these settings, or when you select **Fetch rates now**. A
+currency without a rate is shown in its own currency and is not converted.
 
 ## Logging
 

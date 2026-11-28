@@ -13,6 +13,8 @@ use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Widgets\Widget;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Number;
+use Illuminate\Support\Str;
 
 /**
  * The alerts set on a product, each with a button that sends a test of that alert.
@@ -40,14 +42,15 @@ class ProductNotifications extends Widget implements HasActions, HasForms
         $product = $this->record;
 
         return array_values(array_filter([
-            filled($product->notify_price) ? [
+            // Match Product::shouldNotifyOnPrice(), which ignores a zero threshold.
+            ! empty($product->notify_price) ? [
                 'label' => __('Target price'),
-                'value' => __('At or below :price', ['price' => CurrencyHelper::toString($product->notify_price)]),
+                'value' => __('At or below :price', ['price' => self::formatPrice((float) $product->notify_price)]),
                 'type' => TestNotificationAction::TYPE_PRICE,
             ] : null,
-            filled($product->notify_percent) ? [
+            ! empty($product->notify_percent) ? [
                 'label' => __('Price drop'),
-                'value' => __(':percent% below the first price', ['percent' => rtrim(rtrim(number_format((float) $product->notify_percent, 2, '.', ''), '0'), '.')]),
+                'value' => __(':percent% below the first price', ['percent' => self::trimNumber((float) $product->notify_percent)]),
                 'type' => TestNotificationAction::TYPE_PRICE,
             ] : null,
             $product->notify_on_change ? [
@@ -61,6 +64,30 @@ class ProductNotifications extends Widget implements HasActions, HasForms
                 'type' => TestNotificationAction::TYPE_STOCK,
             ] : null,
         ]));
+    }
+
+    /**
+     * The price in the store currency. Shows more than the currency's usual decimals
+     * when the threshold has them, so the shown price is the one that is checked.
+     */
+    protected static function formatPrice(float $price): string
+    {
+        $trimmed = self::trimNumber($price);
+        $decimals = str_contains($trimmed, '.') ? strlen(Str::after($trimmed, '.')) : 0;
+
+        if ($decimals <= 2) {
+            return CurrencyHelper::toString($price);
+        }
+
+        return (string) Number::currency($price, CurrencyHelper::getCurrency(), CurrencyHelper::getLocale(), precision: $decimals);
+    }
+
+    /**
+     * The number with up to 6 decimals and no trailing zeros, for example 12.5 or 0.125.
+     */
+    protected static function trimNumber(float $number): string
+    {
+        return rtrim(rtrim(number_format($number, 6, '.', ''), '0'), '.');
     }
 
     public function getEditUrl(): ?string

@@ -159,9 +159,11 @@ class StoreResource extends Resource
      */
     protected static function getStockTab(): array
     {
-        // Text matching only applies when a value is read from the page.
-        $readsText = fn (Get $get, string $prefix = ''): bool => $get($prefix.'availability.type') !== ScraperStrategyType::SchemaOrg->value
-            && filled($get($prefix.'availability.value'));
+        // Text matching applies when text is read from the page, or from each variant's
+        // availability path.
+        $readsText = fn (Get $get, string $prefix = ''): bool => ($get($prefix.'availability.type') !== ScraperStrategyType::SchemaOrg->value
+            && filled($get($prefix.'availability.value')))
+            || filled($get($prefix.'variants.availability'));
 
         return [
             self::makeStrategyFieldset('availability', 'Availability', __('Optional. Where the page shows if the product is in stock. Leave the value empty to treat every product as in stock.'), [

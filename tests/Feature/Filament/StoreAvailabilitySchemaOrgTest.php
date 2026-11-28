@@ -65,4 +65,18 @@ class StoreAvailabilitySchemaOrgTest extends TestCase
 
         $this->assertSame('Sold out', data_get($store->fresh()->scrape_strategy->toArray(), 'availability.match.out_of_stock.value'));
     }
+
+    public function test_stock_text_shows_when_variants_read_their_availability(): void
+    {
+        $store = Store::factory()->create([
+            'scrape_strategy' => ['availability' => ['type' => 'selector', 'value' => '']],
+        ]);
+
+        Livewire::test(EditStore::class, ['record' => $store->getKey()])
+            ->assertDontSee('Stock status text')
+            ->set('data.scrape_strategy.variants.type', 'json')
+            ->set('data.scrape_strategy.variants.availability', 'inventory.status')
+            ->assertSee('Stock status text')
+            ->assertSee('Default status');
+    }
 }

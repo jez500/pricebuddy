@@ -42,7 +42,7 @@ class UrlSettingsFields
      * @param  array<int, Component>  $components
      * @param  array<int, string>  $expandWhenFilled  fields that turn the switch on when they have a value other than the default
      */
-    public static function moreSettings(array $components, array $expandWhenFilled = ['price_factor', 'variant.values', 'ignore_shipping']): Group
+    public static function moreSettings(array $components, array $expandWhenFilled = ['price_factor', 'variant.values', 'variant.id', 'ignore_shipping']): Group
     {
         return Group::make([
             Toggle::make(self::MORE_SETTINGS)
@@ -57,6 +57,9 @@ class UrlSettingsFields
                     'class' => $get(self::MORE_SETTINGS) ? '' : 'hidden',
                     // Filament sends "expand" to the parents of a field that failed validation.
                     'x-on:expand' => '$wire.set('.Js::from(self::switchStatePath($component)).', true)',
+                    // The browser stops the submit when a hidden field fails its own checks, such as
+                    // an empty required field. Show the settings, so the user can see the field.
+                    'x-on:invalid.capture' => '$wire.set('.Js::from(self::switchStatePath($component)).', true)',
                 ]),
         ])->columnSpanFull();
     }
