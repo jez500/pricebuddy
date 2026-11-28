@@ -32,6 +32,7 @@
         "yoeriboven/laravel-log-db": "^1.4"
     },
     "require-dev": {
+        "baer-software/larabeacon": "^3.6",
         "laravel/boost": "^2.4",
         "laravel/pail": "^1.2",
         "laravel/sail": "^1.26",
