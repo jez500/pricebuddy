@@ -141,7 +141,9 @@ class PriceAlertNotification extends Notification
 
     public function toDiscord($notifiable): DiscordProductMessage
     {
-        return DiscordProductMessage::forPriceAlert($this->url, $this->price);
+        $message = DiscordProductMessage::forPriceAlert($this->url, $this->price);
+
+        return $this->isTest ? $message->asTest() : $message;
     }
 
     public function toNtfy($notifiable)

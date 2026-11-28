@@ -149,14 +149,33 @@ class DiscordProductMessage extends GenericNotificationMessage
      */
     protected static function forProduct(Url $url, string $title): self
     {
-        $message = new self($url->product->title ?? __('Unknown product'));
+        $message = new self(self::escapeMarkdown($url->product->title ?? __('Unknown product')));
         $message->title($title)->url($url->buy_url);
         $message->thumbnailUrl = $url->product?->image;
         $message->historyUrl = $url->product?->view_url ? url($url->product->view_url) : '';
-        $message->field(__('Store'), $url->store_name);
+        $message->field(__('Store'), self::escapeMarkdown((string) $url->store_name));
         $message->field(__('Availability'), $url->getAvailabilityStatus()?->getLabel() ?? __('In Stock'));
 
         return $message;
+    }
+
+    /**
+     * Mark the embed as a test send, so it cannot be mistaken for a real alert.
+     */
+    public function asTest(): self
+    {
+        $this->title = __('Test').': '.$this->title;
+
+        return $this;
+    }
+
+    /**
+     * Escape Discord markdown in scraped text, so a store page cannot add formatting
+     * or a masked link to the embed.
+     */
+    public static function escapeMarkdown(string $text): string
+    {
+        return (string) preg_replace('/([\\\\*_~`|>\[\]])/', '\\\\$1', $text);
     }
 
     protected static function formatPrice(Url $url, float $price): string

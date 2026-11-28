@@ -164,4 +164,21 @@ class DiscordProductMessageTest extends TestCase
             'url' => 'https://example.com/dishwasher',
         ]);
     }
+
+    public function test_escapes_markdown_in_scraped_text(): void
+    {
+        $this->assertSame(
+            '\\[Free\\](https://evil.test) \\*deal\\* WH-1000XM5',
+            DiscordProductMessage::escapeMarkdown('[Free](https://evil.test) *deal* WH-1000XM5'),
+        );
+    }
+
+    public function test_marks_a_test_send_in_the_title(): void
+    {
+        $message = new DiscordProductMessage('Widget');
+        $message->title('Price alert');
+        $message->asTest();
+
+        $this->assertSame('Test: Price alert', $message->title);
+    }
 }
