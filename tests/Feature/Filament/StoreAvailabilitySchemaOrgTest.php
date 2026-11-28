@@ -79,4 +79,14 @@ class StoreAvailabilitySchemaOrgTest extends TestCase
             ->assertSee('Stock status text')
             ->assertSee('Default status');
     }
+
+    public function test_the_variant_availability_path_updates_the_form_on_blur(): void
+    {
+        $store = Store::factory()->create([
+            'scrape_strategy' => ['variants' => ['type' => 'json']],
+        ]);
+
+        Livewire::test(EditStore::class, ['record' => $store->getKey()])
+            ->assertSeeHtml('wire:model.blur="data.scrape_strategy.variants.availability"');
+    }
 }

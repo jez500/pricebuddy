@@ -301,6 +301,8 @@ class StoreResource extends Resource
                     ->label('Availability path')
                     ->placeholder('inventory.isInStock')
                     ->hintIcon(Icons::Help->value, 'Dot path inside each variant to its stock: true/false, a count, schema.org availability or text matched by the availability strategy')
+                    // The stock status text fields show when this has a value.
+                    ->live(onBlur: true)
                     ->visible($isJson),
                 TextInput::make('variants.out_of_stock')
                     ->label('Out of stock when')

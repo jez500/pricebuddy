@@ -178,8 +178,8 @@ of stock. Normally a missing price is a scrape error, so the product cannot be a
 If AI self-healing is enabled, it can also change the price selector to a different
 price on the page, such as the price of a related product.
 
-To prevent this, enable **Treat a missing price as out of stock** in the store's
-scraper service settings. A page that has a title but no price is then marked as
+To prevent this, enable **Treat a missing price as out of stock** on the store's
+**Stock & variants** tab. A page that has a title but no price is then marked as
 out of stock. You can still add the product, and AI self-healing does not run.
 
 A page without a title is still an error. A broken price selector on this store also
