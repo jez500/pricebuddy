@@ -354,69 +354,62 @@ class AppSettingsPage extends SettingsPage
         ]);
     }
 
-    protected function getScrapeSection(): Group
+    protected function getScrapeSection(): Fieldset
     {
-        return Group::make([
-            self::makeSettingsHeading('Scrape Settings', __('Settings for scraping')),
-            Group::make([
-                TextInput::make('scrape_schedule')
-                    ->label('Fetch schedule')
-                    ->hintIcon(Icons::Help->value, 'Cron expression to control scraping. Use https://crontab.guru to build an expression.')
-                    ->rule(new ValidCron)
-                    ->live()
-                    ->helperText(fn (Get $get) => ScheduleHelper::parseCronExpression($get('scrape_schedule')))
-                    ->required(),
-                TextInput::make('scrape_cache_ttl')
-                    ->label('Scrape cache ttl')
-                    ->hintIcon(Icons::Help->value, 'After a page is scraped, how many minutes will be the page html be cached for')
-                    ->numeric()
-                    ->minValue(1)
-                    ->required(),
-                TextInput::make('sleep_seconds_between_scrape')
-                    ->label('Seconds to wait before fetching next page')
-                    ->hintIcon(Icons::Help->value, 'It is recommended to wait a few seconds between fetching pages to prevent being blocked')
-                    ->numeric()
-                    ->minValue(1)
-                    ->required(),
-                TextInput::make('max_attempts_to_scrape')
-                    ->label('Max scrape attempts')
-                    ->hintIcon(Icons::Help->value, 'How many times to attempt to scrape a page before giving up')
-                    ->numeric()
-                    ->minValue(1)
-                    ->required(),
-                TextInput::make('scrape_retry_max_attempts')
-                    ->label('Max scrape attempts (incl. retries)')
-                    ->hintIcon(Icons::Help->value, 'Total scrape attempts for a failed URL, including the original. Set to 1 to disable delayed retries.')
-                    ->integer()
-                    ->minValue(1)
-                    ->required(),
-                TextInput::make('scrape_retry_delay_minutes')
-                    ->label('Minutes between retry attempts')
-                    ->hintIcon(Icons::Help->value, 'How long to wait before retrying a failed URL scrape')
-                    ->integer()
-                    ->minValue(1)
-                    ->required(),
-            ])->columns(2),
+        return self::makeFieldset('Scrape Settings', __('When product pages are fetched, and how failed fetches are retried.'), [
+            TextInput::make('scrape_schedule')
+                ->label('Fetch schedule')
+                ->hintIcon(Icons::Help->value, 'Cron expression to control scraping. Use https://crontab.guru to build an expression.')
+                ->rule(new ValidCron)
+                ->live()
+                ->helperText(fn (Get $get) => ScheduleHelper::parseCronExpression($get('scrape_schedule')))
+                ->required(),
+            TextInput::make('scrape_cache_ttl')
+                ->label('Scrape cache ttl')
+                ->hintIcon(Icons::Help->value, 'After a page is scraped, how many minutes will be the page html be cached for')
+                ->numeric()
+                ->minValue(1)
+                ->required(),
+            TextInput::make('sleep_seconds_between_scrape')
+                ->label('Seconds to wait before fetching next page')
+                ->hintIcon(Icons::Help->value, 'It is recommended to wait a few seconds between fetching pages to prevent being blocked')
+                ->numeric()
+                ->minValue(1)
+                ->required(),
+            TextInput::make('max_attempts_to_scrape')
+                ->label('Max scrape attempts')
+                ->hintIcon(Icons::Help->value, 'How many times to attempt to scrape a page before giving up')
+                ->numeric()
+                ->minValue(1)
+                ->required(),
+            TextInput::make('scrape_retry_max_attempts')
+                ->label('Max scrape attempts (incl. retries)')
+                ->hintIcon(Icons::Help->value, 'Total scrape attempts for a failed URL, including the original. Set to 1 to disable delayed retries.')
+                ->integer()
+                ->minValue(1)
+                ->required(),
+            TextInput::make('scrape_retry_delay_minutes')
+                ->label('Minutes between retry attempts')
+                ->hintIcon(Icons::Help->value, 'How long to wait before retrying a failed URL scrape')
+                ->integer()
+                ->minValue(1)
+                ->required(),
         ]);
     }
 
-    protected function getLocaleSection(): Group
+    protected function getLocaleSection(): Fieldset
     {
-        return Group::make([
-            self::makeSettingsHeading('Locale', __('Default region and locale settings')),
-            Group::make(self::getLocaleFormFields('default_locale_settings'))->columns(2),
-        ]);
+        return self::makeFieldset('Locale', __('The default locale and currency for reading and showing prices.'), self::getLocaleFormFields('default_locale_settings'));
     }
 
-    protected function getCurrencyConversionSection(): Group
+    protected function getCurrencyConversionSection(): Fieldset
     {
         $target = CurrencyHelper::getCurrency();
 
-        return Group::make([
-            self::makeSettingsHeading('Currency conversion', __(
-                'Convert prices from stores that use another currency into your default currency (:currency), so stores can be compared and price alerts work across currencies. Each price is converted with the exchange rate of the day it was found, and the original price is shown next to it. Stored prices are never changed, so turning this off restores the original prices.',
-                ['currency' => $target]
-            )),
+        return self::makeFieldset('Currency conversion', __(
+            'Show prices from stores in other currencies in :currency, so you can compare stores and alerts work across currencies. Each price uses the exchange rate from the day it was found. Stored prices do not change, so turning this off shows the original prices again.',
+            ['currency' => $target]
+        ), [
             Group::make([
                 Toggle::make('enabled')
                     ->label(__('Convert prices to :currency', ['currency' => $target]))
@@ -475,32 +468,29 @@ class AppSettingsPage extends SettingsPage
                             ])->visible(fn (Get $get): bool => $get('provider') !== ExchangeRateProvider::Manual->value),
                         ]),
                 ])->hidden(fn (Get $get): bool => ! $get('enabled')),
-            ])->statePath(CurrencyConverter::SETTINGS_KEY),
-        ]);
+            ])->statePath(CurrencyConverter::SETTINGS_KEY)->columnSpanFull(),
+        ], columns: 1);
     }
 
-    protected function getLoggingSection(): Group
+    protected function getLoggingSection(): Fieldset
     {
-        return Group::make([
-            self::makeSettingsHeading('Logging', __('Settings for logging')),
-            Group::make([
-                Select::make('log_retention_days')
-                    ->label('Log retention days')
-                    ->options([
-                        7 => '7 days',
-                        14 => '14 days',
-                        30 => '30 days',
-                        90 => '90 days',
-                        180 => '180 days',
-                        365 => '365 days',
-                    ])
-                    ->hintIcon(Icons::Help->value, 'How many days to keep logs for')
-                    ->required(),
-            ])->columns(2),
+        return self::makeFieldset('Logging', __('How long log messages are kept.'), [
+            Select::make('log_retention_days')
+                ->label('Log retention days')
+                ->options([
+                    7 => '7 days',
+                    14 => '14 days',
+                    30 => '30 days',
+                    90 => '90 days',
+                    180 => '180 days',
+                    365 => '365 days',
+                ])
+                ->hintIcon(Icons::Help->value, 'How many days to keep logs for')
+                ->required(),
         ]);
     }
 
-    protected function getEmailSettings(): Group
+    protected function getEmailSettings(): Fieldset
     {
         return self::makeSettingsSection(
             'Email',
@@ -541,7 +531,7 @@ class AppSettingsPage extends SettingsPage
         );
     }
 
-    protected function getPushoverSettings(): Group
+    protected function getPushoverSettings(): Fieldset
     {
         return self::makeSettingsSection(
             'Pushover',
@@ -558,7 +548,7 @@ class AppSettingsPage extends SettingsPage
         );
     }
 
-    protected function getGotifySettings(): Group
+    protected function getGotifySettings(): Fieldset
     {
         return self::makeSettingsSection(
             'Gotify',
@@ -583,7 +573,7 @@ class AppSettingsPage extends SettingsPage
         );
     }
 
-    protected function getAppriseSettings(): Group
+    protected function getAppriseSettings(): Fieldset
     {
         return self::makeSettingsSection(
             'Apprise',
@@ -607,7 +597,7 @@ class AppSettingsPage extends SettingsPage
         );
     }
 
-    protected function getTelegramSettings(): Group
+    protected function getTelegramSettings(): Fieldset
     {
         return self::makeSettingsSection(
             'Telegram',
@@ -630,7 +620,7 @@ class AppSettingsPage extends SettingsPage
         );
     }
 
-    protected function getDiscordSettings(): Group
+    protected function getDiscordSettings(): Fieldset
     {
         return self::makeSettingsSection(
             'Discord',
@@ -654,7 +644,7 @@ class AppSettingsPage extends SettingsPage
         );
     }
 
-    protected function getNtfySettings(): Group
+    protected function getNtfySettings(): Fieldset
     {
         return self::makeSettingsSection(
             'ntfy',
@@ -679,7 +669,7 @@ class AppSettingsPage extends SettingsPage
         );
     }
 
-    protected function getSearXngSettings(): Group
+    protected function getSearXngSettings(): Fieldset
     {
         return self::makeSettingsSection(
             'SearXng',
@@ -739,7 +729,7 @@ class AppSettingsPage extends SettingsPage
         );
     }
 
-    protected function getAiSettings(): Group
+    protected function getAiSettings(): Fieldset
     {
         return self::makeSettingsSection(
             'AI',
