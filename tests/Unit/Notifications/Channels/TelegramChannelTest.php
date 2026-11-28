@@ -76,8 +76,8 @@ class TelegramChannelTest extends TestCase
                 $request->method() === 'POST' &&
                 $request['chat_id'] === '123456' &&
                 $request['parse_mode'] === 'HTML' &&
-                str_contains($request['text'], $message->title) &&
-                str_contains($request['text'], $message->content);
+                str_contains($request['text'], e($message->title)) &&
+                str_contains($request['text'], e($message->content));
         });
     }
 
