@@ -49,7 +49,7 @@ class StorePriceAdjustmentsFormTest extends TestCase
     {
         Livewire::test(EditStore::class, ['record' => $this->store->getKey()])
             ->assertSee('Price adjustments')
-            ->assertSee('Shipping strategy')
+            ->assertSee('Shipping from the page')
             ->assertFormFieldIsHidden('price_adjustments_apply');
     }
 

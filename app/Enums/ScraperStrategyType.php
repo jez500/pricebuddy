@@ -55,11 +55,11 @@ enum ScraperStrategyType: string implements HasDescription, HasLabel
     public static function getValueHelp(?string $type): string
     {
         return match ($type) {
-            self::SchemaOrg->value => 'No extra configuration needed',
-            self::Selector->value => 'CSS selector to get the value. Use |attribute_name to get an attribute value instead of the element content',
-            self::xPath->value => 'XPath expression to get the value. Use @attribute for attributes, text() for text content',
-            self::Regex->value => 'Regex pattern to get the value. Enclose the value in () to get the value',
-            self::Json->value => 'JSON path to get the value. Use dot notation to get nested values',
+            self::SchemaOrg->value => 'Reads the Schema.org product data on the page. No value is needed',
+            self::Selector->value => 'CSS selector for the element. Add |attribute_name to read an attribute, for example meta[property=og:price:amount]|content',
+            self::xPath->value => 'XPath expression. Use @attribute for an attribute or text() for the text',
+            self::Regex->value => 'Regex pattern. Put the value in a capture group ()',
+            self::Json->value => 'JSON path to the value, in dot notation, for example offers.price',
             default => ''
         };
     }

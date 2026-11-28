@@ -3,6 +3,7 @@
 namespace Tests\Feature\Filament;
 
 use App\Filament\Resources\ProductResource\Widgets\PriceHistoryChart;
+use App\Filament\Resources\ProductResource\Widgets\PriceHistoryTable;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,5 +38,19 @@ class PriceHistoryChartTest extends TestCase
 
         Livewire::test(PriceHistoryChart::class, ['record' => $product])
             ->assertSee('Your target');
+    }
+
+    public function test_chart_redraws_when_price_history_is_updated(): void
+    {
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example-a.com/p', [60, 55, 50])
+            ->create();
+
+        $chart = Livewire::test(PriceHistoryChart::class, ['record' => $product]);
+
+        $product->prices()->oldest('prices.created_at')->first()->delete();
+
+        $chart->dispatch(PriceHistoryTable::UPDATED_EVENT)
+            ->assertDispatched('updateChartData');
     }
 }

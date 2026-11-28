@@ -18,6 +18,9 @@ URL to get the product details and price. You can then add more URLs to the prod
 
 You can also add a URL to an existing product.
 
+The product's edit page groups its settings in tabs: **Product**, **URLs** (the
+product's URLs, where you can edit or remove them), **Alerts** and **Tracking**.
+
 To add many URLs at once, paste up to 50 URLs into **Add URL** on the product page,
 one URL per line. A single URL is added straight away. When you add more than one URL,
 PriceBuddy skips URLs that are not valid, that repeat in
@@ -69,13 +72,14 @@ page even while it is ignored, so turning the switch off counts it again.
 ## Check frequency &amp; pausing
 
 By default every product is checked on the global
-[fetch schedule](/settings.html). You can override this per product:
+[fetch schedule](/settings.html). You can override this per product, on the
+**Tracking** tab of the product's edit page:
 
 * **Check frequency** - Pick a custom interval (from every 5 minutes up to every
   24 hours) for an individual product. Leave it empty to follow the global
   schedule. Checks are staggered slightly to avoid hammering a store, and very
   short intervals may get you blocked, so use them sparingly.
-* **Pause checking** - Temporarily stop checking a product without deleting it.
+* **Pause checks** - Temporarily stop checking a product without deleting it.
   Paused products are skipped by both the global schedule and any custom
   frequency, and are clearly marked on the dashboard. You can pause or resume
   many products at once with the bulk actions, and filter the dashboard by
@@ -110,8 +114,10 @@ sizes are. To track the one you want, set a **variant** on the URL. Stock and pr
 then come from that variant, not from the page as a whole.
 
 The variant fields are under **More settings** on every form that adds or edits a URL,
-including **Add URL**. **More settings** opens by itself when the URL already has a
-variant, a price factor other than 1, or **Ignore shipping** switched on.
+including **Add URL**. Turn on the **More settings** switch to show them. The switch is
+on already when the URL has a variant, a price factor other than 1, or **Ignore
+shipping** switched on. On the create product page, **More settings** also holds
+**Create a store if none matches**.
 
 * **Type the values**, for example `Small`, `Black` or `55"`. Each value must match one
   of the variant's options, so `Small` and `Black` together only match the small black
@@ -195,14 +201,16 @@ Notifications require the following settings:
 
 #### Product settings
 
-* **Notify price** - The price must be equal or less than this value for the 
+Set these on the **Alerts** tab of the product's edit page.
+
+* **Target price** - The price must be equal or less than this value for the
   notification to be sent.
-* OR **Notify percent** - The price must be this percentage less than the initial
+* OR **Price drop** - The price must be this percentage less than the initial
   price for the notification to be sent.
-* **Notify when back in stock** - Get notified when a tracked URL for this product
+* **Back in stock** - Get notified when a tracked URL for this product
   becomes available again after being out of stock. This is independent of the
   price thresholds above.
-* **Notify on any price change** - Get notified every time the price of a tracked
+* **Any price change** - Get notified every time the price of a tracked
   URL goes up or down from its previous price. This is independent of the price
   thresholds above. It is useful when you monitor the prices of competitors.
 

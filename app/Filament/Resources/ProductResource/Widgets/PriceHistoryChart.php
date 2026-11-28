@@ -35,6 +35,15 @@ class PriceHistoryChart extends ChartWidget
 
     protected static ?string $pollingInterval = null;
 
+    /**
+     * Redraw the chart when prices are deleted in the "History" tab.
+     *
+     * @var array<string, string>
+     */
+    protected $listeners = [
+        PriceHistoryTable::UPDATED_EVENT => 'updateChartData',
+    ];
+
     public ?string $filter = 'unit_price';
 
     protected function getFilters(): ?array

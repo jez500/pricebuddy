@@ -81,9 +81,15 @@ php artisan buddy:fetch-exchange-rates
 ```
 
 The **Rates in use** table lists every currency that needs converting and its
-latest rate. It includes the currencies of stores that have no URLs yet, so the
-rates are ready when you add the first URL. A currency without a rate is shown in its own currency and is not
-converted.
+latest rate. It includes the currencies of stores that have no URLs yet. Adding a
+store or a URL does not fetch rates:
+
+* With Frankfurter or Yahoo Finance, a new currency gets a rate at the next daily
+  fetch, or when you select **Fetch rates now**. Saving these settings also fetches
+  rates, but only when you change the conversion settings or the default currency.
+* With manual rates, add a rate for the new currency yourself.
+
+A currency without a rate is shown in its own currency and is not converted.
 
 ## Logging
 

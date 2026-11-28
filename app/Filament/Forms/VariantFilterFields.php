@@ -37,12 +37,12 @@ class VariantFilterFields
                 TagsInput::make('variant.values')
                     ->label(__('Track only this variant'))
                     ->placeholder(__('eg Small, Black or 55"'))
-                    ->helperText(__('Optional. Stock and price come from the matching size, colour, ... instead of the whole page. Every value must match one of the variant\'s options.'))
+                    ->hintIcon(Icons::Help->value, __('Optional. Stock and price come from the matching size, colour or other option, not from the whole page. Each value must match one of the variant\'s options.'))
                     ->splitKeys(['Tab', ','])
                     ->live()
                     // Typed values replace a picked variant, so drop its pinned id.
                     ->afterStateUpdated(fn (Set $set) => $set('variant.id', null))
-                    ->hintAction(self::detectAction($urlField))
+                    ->suffixAction(self::detectAction($urlField))
                     ->columnSpanFull(),
 
                 Select::make('variant_pick')
@@ -112,7 +112,8 @@ class VariantFilterFields
     {
         return Action::make('detect_variants')
             ->label(__('Detect variants'))
-            ->icon(Icons::Search->value)
+            ->tooltip(__('Detect variants from the URL'))
+            ->icon('heroicon-m-swatch')
             ->action(function (Get $get, Set $set) use ($urlField): void {
                 // Start from nothing, so a failed detect can't leave the last page's
                 // variants to pick from.

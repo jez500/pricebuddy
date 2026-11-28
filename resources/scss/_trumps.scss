@@ -106,3 +106,17 @@
     }
 
 }
+
+// Less space between the sidebar and the content on large screens.
+@media screen and (min-width: 1024px) {
+    // Filament's own CSS loads after this file, so these selectors are more specific.
+    .fi-main-ctn .fi-main {
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+
+    .fi-sidebar .fi-sidebar-nav {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+}

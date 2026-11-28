@@ -49,6 +49,8 @@ class AdminPanelProvider extends PanelProvider
             ->favicon('/favicon.ico')
             ->login(Login::class)
             ->maxContentWidth(MaxWidth::Full)
+            // Scale the sidebar with the screen, so it does not take a quarter of a laptop screen.
+            ->sidebarWidth('clamp(14rem, 16vw, 17rem)')
             ->colors([
                 'primary' => self::PRIMARY_COLOR,
             ])

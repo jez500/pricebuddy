@@ -67,15 +67,20 @@ class ProductTest extends TestCase
         $this->actingAs($this->user);
         $params = ['record' => $product->getKey()];
 
-        $this->get(ProductResource::getUrl('edit', $params))->assertOk();
+        $this->get(ProductResource::getUrl('edit', $params))
+            ->assertOk()
+            ->assertSeeLivewire(ProductResource\Widgets\UrlsTableWidget::class);
 
         Livewire::test(ProductResource\Pages\EditProduct::class, $params)
+            ->assertSeeText(['Product', 'URLs', 'Alerts', 'Tracking'])
             ->fillForm([
                 'title' => 'My new product',
                 'image' => 'https://example.com/image-1.jpg',
                 'status' => Statuses::Published->value,
                 'notify_price' => 80,
                 'notify_percent' => 5,
+                'paused' => true,
+                'weight' => '-3',
             ])
             ->call('save')
             ->assertHasNoFormErrors();
@@ -87,6 +92,8 @@ class ProductTest extends TestCase
         $this->assertSame(Statuses::Published, $product->status);
         $this->assertSame(80.0, $product->notify_price);
         $this->assertSame(5.0, $product->notify_percent);
+        $this->assertTrue((bool) $product->paused);
+        $this->assertSame(-3, (int) $product->weight);
     }
 
     public function test_url_existing_create()

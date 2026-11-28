@@ -6,17 +6,22 @@ use App\Enums\Icons;
 use Filament\Forms\Components\Component;
 use Filament\Forms\Components\Group;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\View;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Get;
+use Illuminate\Support\Js;
 
 /**
  * Form fields shared by every form that adds or edits a product URL.
  *
- * The optional settings sit behind a "More settings" link. The link only shows and
- * hides them in the browser, so their values are always saved with the form.
+ * The optional settings sit behind a "More settings" switch.
  */
 class UrlSettingsFields
 {
+    /**
+     * The form state key of the "More settings" switch. It is not saved.
+     */
+    public const string MORE_SETTINGS = 'show_more_settings';
+
     public static function priceFactor(): TextInput
     {
         return TextInput::make('price_factor')
@@ -29,25 +34,44 @@ class UrlSettingsFields
     }
 
     /**
+     * The optional settings, behind a "More settings" switch. The switch starts on when
+     * one of the settings has a value other than its default.
+     *
+     * Hidden settings are still validated and saved, so turning the switch off never clears them.
+     *
      * @param  array<int, Component>  $components
-     * @param  array<int, string>  $expandWhenFilled  fields that open the settings when they have a value other than the default
+     * @param  array<int, string>  $expandWhenFilled  fields that turn the switch on when they have a value other than the default
      */
-    public static function moreSettings(array $components, array $expandWhenFilled = ['price_factor', 'variant.values', 'ignore_shipping']): Group
+    public static function moreSettings(array $components, array $expandWhenFilled = ['price_factor', 'variant.values', 'variant.id', 'ignore_shipping']): Group
     {
         return Group::make([
-            View::make('filament.forms.more-settings-toggle'),
+            Toggle::make(self::MORE_SETTINGS)
+                ->label(__('More settings'))
+                ->dehydrated(false)
+                ->live()
+                ->afterStateHydrated(fn (Toggle $component, Get $get) => $component->state(self::hasNonDefaultValue($get, $expandWhenFilled))),
             Group::make($components)
-                ->extraAttributes([
-                    'x-show' => 'moreSettings',
-                    'x-cloak' => true,
+                ->columns(2)
+                // Hide with CSS only, so the settings are still validated and saved.
+                ->extraAttributes(fn (Get $get, Group $component): array => [
+                    'class' => $get(self::MORE_SETTINGS) ? '' : 'hidden',
+                    // Filament sends "expand" to the parents of a field that failed validation.
+                    'x-on:expand' => '$wire.set('.Js::from(self::switchStatePath($component)).', true)',
+                    // The browser stops the submit when a hidden field fails its own checks, such as
+                    // an empty required field. Show the settings, so the user can see the field.
+                    'x-on:invalid.capture' => '$wire.set('.Js::from(self::switchStatePath($component)).', true)',
                 ]),
-        ])
-            ->columnSpanFull()
-            ->extraAttributes(fn (Get $get): array => [
-                'x-data' => '{ moreSettings: '.(self::hasNonDefaultValue($get, $expandWhenFilled) ? 'true' : 'false').' }',
-                // Show the settings when the form fails validation, in case the error is in them.
-                'x-on:form-validation-error.window' => 'moreSettings = true',
-            ]);
+        ])->columnSpanFull();
+    }
+
+    /**
+     * The full state path of the switch, next to the given component.
+     */
+    protected static function switchStatePath(Group $component): string
+    {
+        $path = $component->getStatePath();
+
+        return $path === '' ? self::MORE_SETTINGS : $path.'.'.self::MORE_SETTINGS;
     }
 
     /**
