@@ -90,7 +90,7 @@ class ProductResource extends Resource
 
         $components[] = TextInput::make('url')
             ->label('Product URL')
-            ->hintIcon(Icons::Help->value, 'The domain of the URL must be in the list of available stores')
+            ->hintIcon(Icons::Help->value, 'The URL of the product page. Its domain must match a store. Under More settings, PriceBuddy can also create a store')
             ->rules(fn (Get $get): array => [StoreUrl::forVariant((array) $get('variant'))])
             ->live(onBlur: true)
             ->afterStateUpdated(VariantFilterFields::resetOnUrlChange())
@@ -98,32 +98,32 @@ class ProductResource extends Resource
 
         if (is_null($productId)) {
             $components[] = Select::make('product_id')
-                ->label('Existing product')
+                ->label('Add to an existing product')
                 ->searchable(['title'])
                 ->getSearchResultsUsing(fn (string $search): array => auth()->user()->products()->where('title', 'like', "%{$search}%")
                     ->limit(50)->pluck('title', 'id')
                     ->toArray()
                 )
-                ->hintIcon(Icons::Help->value, 'Add this URL to an existing product, leave empty to create a new product')
+                ->hintIcon(Icons::Help->value, 'Leave empty to create a new product')
                 ->nullable();
         }
 
         $components[] = self::createTagsSelect();
 
-        $components[] = Forms\Components\Toggle::make('create_store')
-            ->label('Create store if it doesn\'t exist')
-            ->hintIcon(Icons::Help->value, 'Attempt to create automatically create a store. Does not always work')
-            ->default(true);
-
         $components[] = UrlSettingsFields::moreSettings([
+            Forms\Components\Toggle::make('create_store')
+                ->label('Create a store if none matches')
+                ->hintIcon(Icons::Help->value, 'Work out the store settings from the page. This does not work for every store')
+                ->default(true)
+                ->columnSpanFull(),
             UrlSettingsFields::priceFactor(),
             VariantFilterFields::make(),
         ]);
 
         return [
-            Forms\Components\Section::make(__('Url of the product'))->schema($components)
+            Forms\Components\Section::make(__('Product URL'))->schema($components)
                 ->columns(2)
-                ->description(__('Given the url we will scrape the product information. Products and their urls are unique to your user account')),
+                ->description(__('PriceBuddy reads the title, price and image from the page. Each product and its URLs belong to your account.')),
         ];
     }
 
