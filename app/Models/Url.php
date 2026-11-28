@@ -13,7 +13,6 @@ use App\Services\Helpers\CurrencyHelper;
 use App\Services\ScrapeUrl;
 use Carbon\Carbon;
 use Database\Factories\UrlFactory;
-use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -541,12 +540,6 @@ class Url extends Model
         if (data_get($scrape, ScrapeUrl::VARIANT_ERROR_KEY)) {
             /** @var ?Store $store */
             $store = data_get($scrape, 'store');
-
-            Notification::make()
-                ->title(__('Variant not found'))
-                ->body(data_get($scrape, ScrapeUrl::VARIANT_ERROR_KEY))
-                ->danger()
-                ->send();
 
             return ['store' => $store, 'scrape' => $scrape, 'isUnavailable' => false];
         }

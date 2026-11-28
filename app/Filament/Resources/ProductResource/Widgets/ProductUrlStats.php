@@ -152,7 +152,8 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
                             ->danger()
                             ->send();
 
-                        return;
+                        // Keep the form open with the user's input.
+                        $action->halt();
                     }
                 } elseif (! $url->changeVariant($variant)) {
                     // Nothing was changed. Keep the form open with the selection, rather
