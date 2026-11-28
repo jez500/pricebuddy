@@ -12,9 +12,17 @@
 * If the laravel mcp is available, use it!
 * If your test touches the database at all, use RefreshDatabase trait.
 
+## Coding standards and static analysis
+
+* This project uses [pun](https://punphp.com/docs) for formatting, linting and static analysis. Its config is `pun.toml`.
+* Do not run Pint, Rector or PHPStan. Pun replaces them.
+* After you edit PHP files, run `lando pun check --fix`. It formats the code and applies lint fixes.
+* Before you commit, run `lando pun check`. It must pass without errors. CI runs the same check.
+* `pun check --fix` does not fix static analysis errors. Fix them in the code.
+
 ## Post task completion
 
-* Run `lando phpcs-fix && lando phpcs` to fix any coding standards issues and run a phpstan analysis.
+* Run `lando pun check --fix && lando pun check` and fix every error it reports.
 * Run all tests in parallel `lando artisan test --parallel`
 
 ## Documentation

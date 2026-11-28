@@ -98,14 +98,14 @@ class StoreResource extends Resource
                             ->schema(
                                 collect(StockStatus::nonInStockCases())->map(
                                     fn (StockStatus $status) => Forms\Components\Group::make([
-                                        Forms\Components\Select::make('availability.match.'.$status->value.'.type')
+                                        Select::make('availability.match.'.$status->value.'.type')
                                             ->label('Type')
                                             ->options([
                                                 'match' => 'Exact match',
                                                 'regex' => 'Regex',
                                             ])
                                             ->default('match')
-                                            ->afterStateHydrated(fn (Forms\Components\Select $component, ?string $state) => $component->state($state ?? 'match'))
+                                            ->afterStateHydrated(fn (Select $component, ?string $state) => $component->state($state ?? 'match'))
                                             ->required(),
                                         TextInput::make('availability.match.'.$status->value.'.value')
                                             ->label($status->getLabel())
@@ -121,11 +121,11 @@ class StoreResource extends Resource
                                 ARRAY_FILTER_USE_BOTH,
                             )))
                             ->hidden(fn (Get $get): bool => $get('availability.type') === ScraperStrategyType::SchemaOrg->value),
-                        Forms\Components\Select::make('availability.match.default')
+                        Select::make('availability.match.default')
                             ->label('Default status')
                             ->options(StockStatus::class)
                             ->default(StockStatus::InStock->value)
-                            ->afterStateHydrated(fn (Forms\Components\Select $component, ?string $state) => $component->state($state ?? StockStatus::InStock->value))
+                            ->afterStateHydrated(fn (Select $component, ?string $state) => $component->state($state ?? StockStatus::InStock->value))
                             ->required()
                             ->hintIcon(Icons::Help->value, 'The status to use when the scraped text does not match any of the values above')
                             ->hidden(fn (Get $get): bool => $get('availability.type') === ScraperStrategyType::SchemaOrg->value),
@@ -158,7 +158,7 @@ class StoreResource extends Resource
 
     public static function testForm(Form $form, Store $store): Form
     {
-        /** @var \Illuminate\Database\Eloquent\Collection<int, Url> $shortcutUrls */
+        /** @var Collection<int, Url> $shortcutUrls */
         $shortcutUrls = $store->urls()
             ->with('product')
             ->whereHas('product')

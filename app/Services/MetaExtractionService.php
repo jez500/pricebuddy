@@ -285,8 +285,8 @@ class MetaExtractionService
         $overrideCookies = data_get($storeOverride, 'settings.cookies', data_get($storeOverride, 'cookies', $store?->cookies));
 
         $merged = [
-            'name' => data_get($storeOverride, 'name', $store?->name ?? ucfirst($host)), // @phpstan-ignore nullsafe.neverNull
-            'domains' => data_get($storeOverride, 'domains', $store?->domains ?? [ // @phpstan-ignore nullsafe.neverNull
+            'name' => data_get($storeOverride, 'name', $store->name ?? ucfirst($host)),
+            'domains' => data_get($storeOverride, 'domains', $store->domains ?? [
                 ['domain' => $host],
             ]),
             'scrape_strategy' => array_replace_recursive(
@@ -294,7 +294,7 @@ class MetaExtractionService
                 data_get($storeOverride, 'scrape_strategy', [])
             ),
             'settings' => array_replace_recursive(
-                $store?->settings ?? [], // @phpstan-ignore nullsafe.neverNull
+                $store->settings ?? [],
                 data_get($storeOverride, 'settings', [])
             ),
         ];

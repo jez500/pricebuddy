@@ -13,6 +13,8 @@ use App\Services\Helpers\SettingsHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Once;
+use Jez500\WebScraperForLaravel\Facades\WebScraper;
+use Jez500\WebScraperForLaravel\WebScraperFake;
 use Tests\TestCase;
 use Tests\Traits\ScraperTrait;
 
@@ -389,7 +391,7 @@ class MetaExtractionBudgetTest extends TestCase
 
     private function fakeHtml(string $html): void
     {
-        \Jez500\WebScraperForLaravel\Facades\WebScraper::shouldReceive('make')
-            ->andReturn((new \Jez500\WebScraperForLaravel\WebScraperFake)->setBody($html));
+        WebScraper::shouldReceive('make')
+            ->andReturn((new WebScraperFake)->setBody($html));
     }
 }

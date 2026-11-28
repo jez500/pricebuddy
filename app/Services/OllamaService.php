@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 class OllamaService
@@ -18,8 +20,8 @@ class OllamaService
      *
      * @return array<int, string>
      *
-     * @throws \Illuminate\Http\Client\ConnectionException
-     * @throws \Illuminate\Http\Client\RequestException
+     * @throws ConnectionException
+     * @throws RequestException
      */
     public function listModels(string $baseUrl, int $timeout = self::DEFAULT_TIMEOUT): array
     {

@@ -143,7 +143,7 @@ lando restart
 
 Use `.env.example-dev`, not `.env.example`. The plain example has no database settings, so Laravel connects to `127.0.0.1` instead of the Lando `database` service. Lando loads `.env` only when it starts, so restart after you change it.
 
-Coding standards, static analysis and tests are handled with Pint, PHPStan and Pest/PHPUnit. See the [development docs](https://pricebuddy.jez.me/advanced.html) for the full setup.
+Coding standards and static analysis are handled with [pun](https://punphp.com/docs), and tests with Pest/PHPUnit. Run `lando pun check` before you commit, and `lando pun check --fix` to fix formatting and lint errors. See the [development docs](https://pricebuddy.jez.me/advanced.html) for the full setup.
 
 ## Supporting development
 

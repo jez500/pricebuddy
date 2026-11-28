@@ -5,7 +5,9 @@ namespace Tests\Feature\Filament;
 use App\Filament\Pages\AppSettingsPage;
 use App\Models\User;
 use App\Services\Helpers\SettingsHelper;
+use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Once;
@@ -73,7 +75,7 @@ class AppSettingsOllamaModelsTest extends TestCase
         // Locate the second row's model Select by state path, then click its refresh action.
         $rowKeys = array_keys($livewire->get('data.integrated_services.ai.providers'));
         $secondRowSelect = $livewire->instance()->form->getComponent(
-            fn ($component): bool => $component instanceof \Filament\Forms\Components\Select
+            fn ($component): bool => $component instanceof Select
                 && $component->getStatePath() === "data.integrated_services.ai.providers.{$rowKeys[1]}.model",
             withHidden: true,
         );
@@ -94,7 +96,7 @@ class AppSettingsOllamaModelsTest extends TestCase
 
     public function test_refresh_handles_unreachable_ollama(): void
     {
-        Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException('refused'));
+        Http::fake(fn () => throw new ConnectionException('refused'));
 
         Livewire::test(AppSettingsPage::class)
             ->call('refreshOllamaModelsFor', 'p1', 'http://unreachable:11434')

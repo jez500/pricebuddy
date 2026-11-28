@@ -18,7 +18,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string $name
  * @property string $email
  * @property array $settings
- * @property \App\Enums\Role $role
+ * @property Role $role
  */
 class User extends Authenticatable implements FilamentUser
 {

@@ -52,19 +52,19 @@ class InitDatabase extends Command
                 ->callSilent('migrate:fresh', ['--force' => true])
             );
 
-            // @phpstan-ignore-next-line
+            // @pun-ignore-next-line analyse/laravel/no-env-outside-config
             $storeCountry = env('DEFAULT_STORES_COUNTRY', 'all');
             $this->components->task('Creating stores for country: '.$storeCountry, fn () => $this
                 ->callSilent(CreateStores::COMMAND, ['country' => $storeCountry])
             );
 
-            // @phpstan-ignore-next-line
+            // @pun-ignore-next-line analyse/laravel/no-env-outside-config
             $email = env('APP_USER_EMAIL');
-            // @phpstan-ignore-next-line
+            // @pun-ignore-next-line analyse/laravel/no-env-outside-config
             $pass = env('APP_USER_PASSWORD');
             if ($email && $pass) {
                 $this->line('Creating new user with email: '.$email.' and password: '.$pass);
-                // @phpstan-ignore-next-line
+                // @pun-ignore-next-line analyse/laravel/no-env-outside-config
                 $name = env('APP_USER_NAME', 'Admin');
                 $this->components->task('Creating the default user', fn () => $this
                     ->createDefaultUser($name, $email, $pass)->exists

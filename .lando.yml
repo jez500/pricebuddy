@@ -68,16 +68,18 @@ tooling:
     service: appserver
     cmd: cp /app/docker/php/debug/docker-php-ext-xdebug-coverage.ini /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini && pkill -USR2 php || true
     user: root
+  pun:
+    description: Run pun (format, lint and static analysis)
+    service: appserver
+    cmd: ./vendor/bin/pun
   phpcs-fix:
-    description: Fix CS errors
+    description: Fix format and lint errors with pun
     service: appserver
-    cmd: ./vendor/bin/pint
+    cmd: ./vendor/bin/pun check --fix
   phpcs:
-    description: Fix CS errors
+    description: Check format, lint and static analysis with pun
     service: appserver
-    cmd:
-      - ./vendor/bin/pint --test
-      - ./vendor/bin/phpstan analyse
+    cmd: ./vendor/bin/pun check
   test:
     description: Run tests
     service: appserver

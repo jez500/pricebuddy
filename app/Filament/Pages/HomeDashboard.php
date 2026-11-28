@@ -35,7 +35,7 @@ class HomeDashboard extends Page
     /**
      * @var view-string
      */
-    protected static string $view = 'filament-panels::pages.dashboard';
+    protected static string $view = 'filament-panels::pages.dashboard'; // @pun-ignore analyse/types/property-default -- vendor view namespaces are not resolved
 
     public static function getNavigationLabel(): string
     {
