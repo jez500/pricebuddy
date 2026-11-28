@@ -489,7 +489,7 @@ class Product extends Model
     /**
      * Get the price cache for this product.
      *
-     * @return Collection<PriceCacheDto>
+     * @return Collection<int, PriceCacheDto>
      */
     public function getPriceCache(): Collection
     {
@@ -656,18 +656,18 @@ class Product extends Model
     /**
      * Update all prices for this product.
      *
-     * @return \Illuminate\Database\Eloquent\Collection<int, Url> the URLs that failed to scrape (empty = full success)
+     * @return EloquentCollection<int, Url> the URLs that failed to scrape (empty = full success)
      */
-    public function updatePrices(): \Illuminate\Database\Eloquent\Collection
+    public function updatePrices(): EloquentCollection
     {
         $failed = $this->urls
-            ->filter(fn (Url $url) => $url->updatePrice() === null) // @phpstan-ignore-line
+            ->filter(fn (Url $url) => $url->updatePrice() === null) // @pun-ignore analyse/types/argument
             ->values();
 
         $this->updatePriceCache();
         $this->updateInsightsCache();
 
-        return $failed; // @phpstan-ignore-line
+        return $failed; // @pun-ignore analyse/types/return
     }
 
     /**

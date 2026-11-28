@@ -3,6 +3,7 @@
 namespace Tests\Feature\Filament;
 
 use App\Enums\Role;
+use App\Filament\Resources\UserResource;
 use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -74,7 +75,7 @@ class UserRoleEscalationAdversarialTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->get(\App\Filament\Resources\UserResource::getUrl('edit', ['record' => $user->getKey()]))
+        $this->get(UserResource::getUrl('edit', ['record' => $user->getKey()]))
             ->assertRedirect();
     }
 }

@@ -54,7 +54,7 @@ class EditStore extends EditRecord
                 'use_cache' => false,
             ]);
         } catch (Throwable $e) {
-            // @phpstan-ignore-next-line - withContext is valid.
+            // @pun-ignore-next-line analyse/undefined/method -- withContext is valid.
             Log::channel('db')->withContext(['url' => $url])
                 ->error('Test scrape failed.', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 

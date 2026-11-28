@@ -40,11 +40,8 @@ jobs:
           cp .env.ci .env
           php artisan key:generate
       -
-        name: Check coding standards
-        run: vendor/bin/pint --test -vv
-      -
-        name: Static code analysis
-        run: vendor/bin/phpstan analyse --memory-limit=1G
+        name: Check coding standards and static analysis
+        run: vendor/bin/pun check
       -
         name: Run Testsuite
         run: |

@@ -25,9 +25,9 @@ class ListingHistoriesBuilder
                 $store = $url?->store;
 
                 return new ListingHistory(
-                    storeName: $store?->name ?? 'Unknown', // @phpstan-ignore nullsafe.neverNull
+                    storeName: $store->name ?? 'Unknown',
                     history: $history,
-                    availability: $url?->availability ?? StockStatus::InStock, // @phpstan-ignore nullsafe.neverNull
+                    availability: $url->availability ?? StockStatus::InStock,
                     urlId: $urlId,
                 );
             })

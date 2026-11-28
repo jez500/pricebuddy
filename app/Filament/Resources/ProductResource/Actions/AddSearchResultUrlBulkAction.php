@@ -61,7 +61,7 @@ class AddSearchResultUrlBulkAction extends BulkAction
                     }
                 }
 
-                /** @phpstan-ignore-next-line */
+                /** @pun-ignore-next-line analyse/types/argument */
                 $records->each(function (UrlResearch $result) use ($product, &$image) {
                     try {
                         // Create url and pass the product id and user id.

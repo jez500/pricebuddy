@@ -13,6 +13,7 @@ use Closure;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
+use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Responses\StructuredAgentResponse;
 use Throwable;
 
@@ -52,7 +53,7 @@ class AiService
      * output, or null. Used for agentic flows (e.g. config self-healing).
      *
      * @param  Closure(JsonSchema): array<string, mixed>  $schema
-     * @param  array<int, \Laravel\Ai\Contracts\Tool>  $tools
+     * @param  array<int, Tool>  $tools
      * @return array<string, mixed>|null
      */
     public function runAgent(string $instructions, Closure $schema, string $prompt, array $tools, ?AiProviderConfigDto $provider = null, int $maxSteps = 25, ?int $timeout = null): ?array

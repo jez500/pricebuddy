@@ -67,7 +67,7 @@ class AiScrapeEnhancer
         try {
             $result = $this->extraction->extract($html, provider: $provider);
         } catch (AiProviderException $e) {
-            // @phpstan-ignore-next-line - withContext is valid.
+            // @pun-ignore-next-line analyse/undefined/method -- withContext is valid.
             Log::channel('db')->withContext(['url' => $url->url])
                 ->warning('AI provider error during scrape enhancement; leaving price unchanged.', ['error' => $e->getMessage()]);
 
@@ -75,7 +75,7 @@ class AiScrapeEnhancer
         }
 
         if ($result === null || $result->price === null || $result->confidence < self::MIN_CONFIDENCE) {
-            // @phpstan-ignore-next-line - withContext is valid.
+            // @pun-ignore-next-line analyse/undefined/method -- withContext is valid.
             Log::channel('db')->withContext(['url' => $url->url])
                 ->debug('AI could not recover a confident price.');
 
@@ -84,7 +84,7 @@ class AiScrapeEnhancer
 
         data_set($scrapeResult, 'price', $result->price);
 
-        // @phpstan-ignore-next-line - withContext is valid.
+        // @pun-ignore-next-line analyse/undefined/method -- withContext is valid.
         Log::channel('db')->withContext(['url' => $url->url])
             ->info('Price recovered via AI (confidence '.number_format($result->confidence, 2).').');
 

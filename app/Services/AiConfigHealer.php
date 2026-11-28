@@ -603,7 +603,7 @@ class AiConfigHealer
 
     protected function log(string $url): LoggerInterface
     {
-        // @phpstan-ignore-next-line - withContext is valid.
+        // @pun-ignore-next-line analyse/undefined/method -- withContext is valid.
         return Log::channel('db')->withContext(['url' => $url]);
     }
 }

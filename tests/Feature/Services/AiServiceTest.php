@@ -8,6 +8,7 @@ use App\Services\AiService;
 use App\Services\Helpers\SettingsHelper;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
@@ -203,7 +204,7 @@ class AiServiceTest extends TestCase
         $this->setActiveProvider(['type' => 'ollama', 'api_key' => null,
             'base_url' => 'http://unreachable:11434', 'model' => 'gemma4:e4b']);
 
-        Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException('refused'));
+        Http::fake(fn () => throw new ConnectionException('refused'));
 
         $result = AiService::new()->testConnection();
 

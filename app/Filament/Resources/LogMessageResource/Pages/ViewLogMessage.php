@@ -14,7 +14,7 @@ class ViewLogMessage extends ViewRecord
 
     public function getTitle(): string|Htmlable
     {
-        // @phpstan-ignore-next-line - This is a dynamic property defined in external package.
+        // @pun-ignore-next-line analyse/undefined/assigned-property -- This is a dynamic property defined in external package.
         return $this->record->message;
     }
 }

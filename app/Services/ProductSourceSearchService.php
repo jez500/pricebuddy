@@ -27,7 +27,7 @@ class ProductSourceSearchService
 
     public function __construct(protected ProductSource $source)
     {
-        // @phpstan-ignore-next-line - withContext is valid.
+        // @pun-ignore-next-line analyse/undefined/method -- withContext is valid.
         $this->logger = Log::channel('db')->withContext(['source' => $source->getKey()]);
     }
 

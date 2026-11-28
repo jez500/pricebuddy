@@ -3,6 +3,7 @@
 namespace Tests\Unit\Models;
 
 use App\Models\Url;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class UrlNormalizeForMatchTest extends TestCase
@@ -36,7 +37,7 @@ class UrlNormalizeForMatchTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('normalisationProvider')]
+    #[DataProvider('normalisationProvider')]
     public function test_normalize_for_match(string $input, string $expected): void
     {
         $this->assertSame($expected, Url::normalizeForMatch($input));

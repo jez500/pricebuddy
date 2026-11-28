@@ -4,6 +4,7 @@ namespace Tests\Unit\Dto;
 
 use App\Dto\AvailabilityMatchDto;
 use App\Dto\AvailabilityStrategyDto;
+use App\Enums\AvailabilityMatchType;
 use App\Enums\ScraperStrategyType;
 use App\Enums\StockStatus;
 use PHPUnit\Framework\TestCase;
@@ -88,7 +89,7 @@ class AvailabilityStrategyDtoTest extends TestCase
             ],
         ]);
 
-        $this->assertSame(\App\Enums\AvailabilityMatchType::Match, $dto->match['out_of_stock']->type);
+        $this->assertSame(AvailabilityMatchType::Match, $dto->match['out_of_stock']->type);
         $this->assertSame('Sold out', $dto->match['out_of_stock']->value);
         $this->assertEquals([
             'out_of_stock' => ['type' => 'match', 'value' => 'Sold out'],

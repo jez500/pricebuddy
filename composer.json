@@ -32,16 +32,15 @@
         "yoeriboven/laravel-log-db": "^1.4"
     },
     "require-dev": {
-        "larastan/larastan": "^3.0",
         "laravel/boost": "^2.4",
         "laravel/pail": "^1.2",
-        "laravel/pint": "^1.19",
         "laravel/sail": "^1.26",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.1",
         "pestphp/pest": "^3.7",
         "pestphp/pest-plugin-livewire": "^3.0",
         "phpunit/phpunit": "^11.0.1",
+        "shipfastlabs/pun": "^0.4.5",
         "spatie/pest-plugin-snapshots": "^2.2"
     },
     "autoload": {

@@ -6,7 +6,9 @@ use App\Filament\Widgets\ProductStats;
 use App\Models\Product;
 use App\Models\Tag;
 use App\Models\User;
+use App\Services\Dashboard\DashboardLayoutService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class ProductStatsTest extends TestCase
@@ -346,10 +348,10 @@ class ProductStatsTest extends TestCase
         $pb->tags()->attach($tagB);
 
         // User prefers Beta before Alpha (opposite of tag weight).
-        (new \App\Services\Dashboard\DashboardLayoutService($this->user))
+        (new DashboardLayoutService($this->user))
             ->setCategoryOrder([(string) $tagB->id, (string) $tagA->id]);
 
-        $data = \Livewire\Livewire::test(ProductStats::class)->instance()->getViewData();
+        $data = Livewire::test(ProductStats::class)->instance()->getViewData();
 
         $headings = array_column($data['groups'], 'heading');
         $this->assertSame(['Beta', 'Alpha'], $headings);
@@ -361,9 +363,9 @@ class ProductStatsTest extends TestCase
         $p = Product::factory()->create(['user_id' => $this->user->id, 'favourite' => true, 'status' => 'p', 'price_cache' => [['price' => 1, 'date' => now()->toDateString(), 'history' => []]]]);
         $p->tags()->attach($tag);
 
-        (new \App\Services\Dashboard\DashboardLayoutService($this->user))->toggleCategoryCollapse((string) $tag->id);
+        (new DashboardLayoutService($this->user))->toggleCategoryCollapse((string) $tag->id);
 
-        $data = \Livewire\Livewire::test(ProductStats::class)->instance()->getViewData();
+        $data = Livewire::test(ProductStats::class)->instance()->getViewData();
 
         $this->assertTrue($data['groups'][0]['collapsed']);
     }

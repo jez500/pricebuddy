@@ -34,6 +34,7 @@ export default defineUserConfig({
             '/cli',
             '/browser-extension',
             '/log-messages',
+            '/development',
             '/faqs',
         ],
     }),

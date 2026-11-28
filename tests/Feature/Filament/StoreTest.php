@@ -86,7 +86,7 @@ class StoreTest extends TestCase
 
         $this->get(StoreResource::getUrl('create'))->assertOk();
 
-        Livewire::test(StoreResource\Pages\CreateStore::class)
+        Livewire::test(CreateStore::class)
             ->set('data.domains', null)
             ->fillForm([
                 'name' => 'Test new store',

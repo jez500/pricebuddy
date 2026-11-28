@@ -99,7 +99,7 @@ class ScrapeUrl
 
     public function __construct(protected string $url)
     {
-        // @phpstan-ignore-next-line - withContext is valid.
+        // @pun-ignore-next-line analyse/undefined/method -- withContext is valid.
         $this->logger = Log::channel('db')->withContext(['url' => $url]);
         $this->maxAttempts = SettingsHelper::getSetting('max_attempts_to_scrape', 3);
     }
