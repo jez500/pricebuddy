@@ -41,6 +41,7 @@ tooling:
     description: watches changes to theme and recompile
     cmd:
       - kill $(ps aux | grep node | grep -v grep | awk '{print $2}') > /dev/null 2>&1 || true
+      - rm -rf /app/public/hot
       - npm run build -- --watch
   prepare-storage:
     service: appserver
