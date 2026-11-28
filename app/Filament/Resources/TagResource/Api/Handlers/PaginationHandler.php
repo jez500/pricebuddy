@@ -66,7 +66,7 @@ class PaginationHandler extends Handlers
 
         // Add search functionality
         if (request()->has('search')) {
-            $searchTerm = request()->get('search');
+            $searchTerm = request()->input('search');
             $query = $query->where('name', 'like', "%{$searchTerm}%");
         }
 
