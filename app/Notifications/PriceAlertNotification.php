@@ -6,8 +6,9 @@ use App\Models\Price;
 use App\Models\Product;
 use App\Models\Url;
 use App\Models\User;
+use App\Notifications\Messages\DiscordProductMessage;
 use App\Notifications\Messages\GenericNotificationMessage;
-use App\Services\Helpers\CurrencyHelper;
+use App\Services\CurrencyConverter;
 use App\Services\Helpers\NotificationsHelper;
 use Filament\Notifications\Actions\Action;
 use Filament\Notifications\Notification as DatabaseNotification;
@@ -24,6 +25,8 @@ class PriceAlertNotification extends Notification
 
     protected ?Product $product;
 
+    protected bool $isTest = false;
+
     /**
      * Create a new notification instance.
      *
@@ -33,6 +36,16 @@ class PriceAlertNotification extends Notification
     public function __construct(protected Url $url, protected ?float $previousPrice = null, protected ?Price $price = null)
     {
         $this->product = $url->product;
+    }
+
+    /**
+     * Mark as a test so the title makes it clear no real price change happened.
+     */
+    public function asTest(): static
+    {
+        $this->isTest = true;
+
+        return $this;
     }
 
     /**
@@ -61,7 +74,7 @@ class PriceAlertNotification extends Notification
     {
         return DatabaseNotification::make()
             ->title($this->getTitle())
-            ->body($this->getSummary())
+            ->body($this->getDatabaseBody())
             ->status('success')
             ->actions([
                 Action::make('view')
@@ -91,6 +104,7 @@ class PriceAlertNotification extends Notification
             'productName' => Str::limit(($this->product->title ?? 'Unknown product'), 100),
             'imgUrl' => $this->product?->image,
             'newPrice' => $this->getPriceFormatted(),
+            'priceBreakdown' => $this->getPriceBreakdown(),
             'averagePrice' => data_get($this->product?->price_aggregates, 'avg', '$0.00'),
         ];
     }
@@ -126,12 +140,15 @@ class PriceAlertNotification extends Notification
             ->priority(5);
     }
 
-    public function toDiscord($notifiable)
+    public function toDiscord($notifiable): DiscordProductMessage
     {
-        return GenericNotificationMessage::create($this->getSummary())
-            ->title($this->getTitle())
-            ->url($this->getUrl())
-            ->priority(5);
+        $message = DiscordProductMessage::forPriceAlert($this->url, $this->price);
+
+        if ($breakdown = $this->getPriceBreakdown()) {
+            $message->field(__('Price breakdown'), $breakdown, false);
+        }
+
+        return $this->isTest ? $message->asTest() : $message;
     }
 
     public function toNtfy($notifiable)
@@ -144,7 +161,7 @@ class PriceAlertNotification extends Notification
 
     protected function getTitle(): string
     {
-        return 'Price '.$this->getChangeType().': '.$this->url->product_name_short.' ('.$this->getPriceFormatted().')';
+        return ($this->isTest ? 'Test: ' : '').'Price '.$this->getChangeType().': '.$this->url->product_name_short.' ('.$this->getPriceFormatted().')';
     }
 
     protected function getSummary(): string
@@ -153,14 +170,50 @@ class PriceAlertNotification extends Notification
             $this->url->product_name_short.' - '.$this->getPriceFormatted();
 
         if (! is_null($this->previousPrice)) {
-            $summary .= ' (was '.CurrencyHelper::toString(
+            $summary .= ' (was '.CurrencyConverter::new()->formatWithOriginal(
                 $this->previousPrice,
-                locale: $this->url->store?->locale,
-                iso: $this->url->store?->currency
+                $this->url->store?->currency,
+                $this->url->store?->locale,
+                // The previous price is converted at the rate of its own date.
+                $this->price ? $this->url->previousPrice($this->price)?->created_at : null
             ).')';
         }
 
+        if ($breakdown = $this->getPriceBreakdown()) {
+            $summary .= "\n".$breakdown;
+        }
+
         return $summary;
+    }
+
+    /**
+     * The bell and the notification history show the body as HTML, where a newline is
+     * only a space, so the breakdown's line break is a <br>.
+     */
+    protected function getDatabaseBody(): string
+    {
+        $summary = $this->getSummary();
+
+        return $this->getPriceBreakdown() === null ? $summary : nl2br(e($summary), false);
+    }
+
+    /**
+     * "(page €324.80 + €10.92 tax + €7.65 shipping)" when the store adjusted the page price.
+     */
+    protected function getPriceBreakdown(): ?string
+    {
+        // The same price as getPriceFormatted(): a threshold alert shows the latest one.
+        /** @var ?Price $price */
+        $price = $this->price ?? $this->url->latestPrice()->first();
+        $adjusted = $price?->adjusted_price;
+
+        if (! $adjusted?->isAdjusted()) {
+            return null;
+        }
+
+        return __('(page :breakdown)', [
+            'breakdown' => $adjusted->describe($this->url->store?->locale, $this->url->store?->currency),
+        ]);
     }
 
     /**
@@ -172,10 +225,11 @@ class PriceAlertNotification extends Notification
             return $this->url->latest_price_formatted;
         }
 
-        return CurrencyHelper::toString(
-            $this->price->price,
-            locale: $this->url->store?->locale,
-            iso: $this->url->store?->currency
+        return CurrencyConverter::new()->formatWithOriginal(
+            (float) $this->price->price,
+            $this->url->store?->currency,
+            $this->url->store?->locale,
+            $this->price->created_at
         );
     }
 

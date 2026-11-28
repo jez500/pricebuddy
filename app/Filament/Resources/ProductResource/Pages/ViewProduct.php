@@ -5,10 +5,12 @@ namespace App\Filament\Resources\ProductResource\Pages;
 use App\Enums\Icons;
 use App\Filament\Actions\BaseAction;
 use App\Filament\Resources\ProductResource;
+use App\Filament\Resources\ProductResource\Widgets\PriceHistoryTable;
 use App\Models\Product;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
+use Livewire\Attributes\On;
 
 /**
  * @property Product $record
@@ -47,6 +49,15 @@ class ViewProduct extends ViewRecord
                 ->resourceName('product')
                 ->resourceUrl('edit', $this->record),
         ];
+    }
+
+    /**
+     * Price records were deleted in the "History" tab, so load the new price cache.
+     */
+    #[On(PriceHistoryTable::UPDATED_EVENT)]
+    public function refreshPriceHistory(): void
+    {
+        $this->record->refresh();
     }
 
     public function getFooterWidgetsColumns(): int|array

@@ -24,12 +24,33 @@ class AddUrlToProductJob implements ShouldQueue
 
     public $timeout = 300;
 
+    /**
+     * Not promoted: a job queued by an older version has no value for it, and only a
+     * property default fills that in when the job is unserialized.
+     */
+    public bool $ignoreShipping = false;
+
+    /**
+     * Not promoted, for the same reason as $ignoreShipping.
+     *
+     * @var array<string, mixed>|null
+     */
+    public ?array $variant = null;
+
+    /**
+     * @param  array<string, mixed>|null  $variant
+     */
     public function __construct(
         public int $productId,
         public string $url,
         public int $userId,
         public float $priceFactor = 1,
-    ) {}
+        ?array $variant = null,
+        bool $ignoreShipping = false,
+    ) {
+        $this->variant = $variant;
+        $this->ignoreShipping = $ignoreShipping;
+    }
 
     public function handle(): void
     {
@@ -47,6 +68,8 @@ class AddUrlToProductJob implements ShouldQueue
                 productId: $product->getKey(),
                 userId: $user->getKey(),
                 priceFactor: $this->priceFactor,
+                variant: $this->variant,
+                ignoreShipping: $this->ignoreShipping,
             );
         } catch (Exception $e) {
             logger()->warning('Failed to add URL to product: '.$e->getMessage(), [

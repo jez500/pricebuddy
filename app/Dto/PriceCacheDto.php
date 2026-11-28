@@ -43,6 +43,21 @@ class PriceCacheDto
 
     private StockStatus $stockStatus;
 
+    private ?string $variant;
+
+    /** @var array{page: float, tax: float, shipping: float, shipping_not_counted?: bool}|null */
+    private ?array $priceBreakdown;
+
+    /**
+     * @param  array{page: float, tax: float, shipping: float, shipping_not_counted?: bool}|null  $priceBreakdown  set when the store adjusted the page price
+     */
+    /**
+     * Set when the price was converted from the store's currency into the default one.
+     *
+     * @var array{price: float, unit_price: float, currency: string, locale: string, rate: ?float}|null
+     */
+    private ?array $original;
+
     public function __construct(
         float $price,
         ?int $storeId = null,
@@ -58,6 +73,9 @@ class PriceCacheDto
         float $priceFactor = 1,
         ?string $unitOfMeasure = self::DEFAULT_UNIT_OF_MEASURE,
         StockStatus|string|null $availability = null,
+        ?string $variant = null,
+        ?array $priceBreakdown = null,
+        ?array $original = null,
     ) {
         $this->storeId = $storeId;
         $this->storeName = $storeName;
@@ -75,6 +93,17 @@ class PriceCacheDto
         $this->stockStatus = $availability instanceof StockStatus
             ? $availability
             : StockStatus::fromScrapedValue($availability);
+        $this->original = $original;
+        $this->priceBreakdown = $priceBreakdown;
+        $this->variant = $variant;
+    }
+
+    /**
+     * The variant this URL tracks, eg "Small", or null for the page as a whole.
+     */
+    public function getVariant(): ?string
+    {
+        return $this->variant;
     }
 
     // Getters
@@ -156,6 +185,42 @@ class PriceCacheDto
     public function hasPriceFactor(): bool
     {
         return $this->getPriceFactor() > 1;
+    }
+
+    /**
+     * "€324.80 + €10.92 tax + €7.65 shipping", or null when the price is the page price.
+     * With a price factor the shown price is per unit, so the breakdown ends with the
+     * pack price it adds up to: "€30.00 + €6.00 shipping = €36.00 for 3 tablets".
+     */
+    public function getPriceBreakdownText(): ?string
+    {
+        if ($this->priceBreakdown === null) {
+            return null;
+        }
+
+        $page = (float) ($this->priceBreakdown['page'] ?? 0);
+        $tax = (float) ($this->priceBreakdown['tax'] ?? 0);
+        $shipping = (float) ($this->priceBreakdown['shipping'] ?? 0);
+
+        // The breakdown is in the store's currency, also when the price was converted.
+        $locale = $this->original['locale'] ?? $this->locale;
+        $currency = $this->original['currency'] ?? $this->currency;
+
+        $text = AdjustedPriceDto::describeParts($page, $tax, $shipping, $locale, $currency);
+
+        if ($this->hasPriceFactor()) {
+            $text .= ' = '.__(':price for :count :units', [
+                'price' => CurrencyHelper::toString($page + $tax + $shipping, locale: $locale, iso: $currency),
+                'count' => (float) $this->getPriceFactor(),
+                'units' => $this->getUnitOfMeasurePlural(),
+            ]);
+        }
+
+        if ($this->priceBreakdown['shipping_not_counted'] ?? false) {
+            $text .= ' · '.__('shipping not counted');
+        }
+
+        return $text;
     }
 
     public function hasPriceHistory(): bool
@@ -240,6 +305,62 @@ class PriceCacheDto
         return $this->stockStatus->getIcon();
     }
 
+    /**
+     * Whether the price was converted from another currency.
+     */
+    public function isConverted(): bool
+    {
+        return $this->original !== null;
+    }
+
+    public function getOriginalCurrency(): ?string
+    {
+        return $this->original['currency'] ?? null;
+    }
+
+    public function getExchangeRate(): ?float
+    {
+        return $this->original['rate'] ?? null;
+    }
+
+    public function getOriginalPriceFormatted(): ?string
+    {
+        return $this->original === null ? null : CurrencyHelper::toString(
+            $this->original['price'],
+            locale: $this->original['locale'],
+            iso: $this->original['currency']
+        );
+    }
+
+    public function getOriginalUnitPriceFormatted(): ?string
+    {
+        return $this->original === null ? null : CurrencyHelper::toString(
+            $this->original['unit_price'],
+            locale: $this->original['locale'],
+            iso: $this->original['currency']
+        );
+    }
+
+    /**
+     * How the price was converted, e.g. "Converted from USD at 1 USD = 1.4258 CAD".
+     */
+    public function getConversionDescription(): ?string
+    {
+        if ($this->original === null) {
+            return null;
+        }
+
+        $rate = $this->getExchangeRate();
+
+        return $rate === null
+            ? __('Converted from :currency', ['currency' => $this->original['currency']])
+            : __('Converted from :from at 1 :from = :rate :to', [
+                'from' => $this->original['currency'],
+                'rate' => rtrim(rtrim(number_format($rate, 6, '.', ''), '0'), '.'),
+                'to' => $this->currency,
+            ]);
+    }
+
     public function matchesNotification(Product $product): bool
     {
         if ($this->isUnavailable()) {
@@ -268,12 +389,21 @@ class PriceCacheDto
             $data['price_factor'] ?? 1,
             $data['unit_of_measure'] ?? null,
             $data['availability'] ?? null,
+            $data['variant'] ?? null,
+            $data['price_breakdown'] ?? null,
+            isset($data['original_currency']) ? [
+                'price' => (float) ($data['original_price'] ?? 0),
+                'unit_price' => (float) ($data['original_unit_price'] ?? $data['original_price'] ?? 0),
+                'currency' => (string) $data['original_currency'],
+                'locale' => (string) ($data['original_locale'] ?? CurrencyHelper::getLocale()),
+                'rate' => isset($data['exchange_rate']) ? (float) $data['exchange_rate'] : null,
+            ] : null,
         );
     }
 
     public function toArray(): array
     {
-        return [
+        $data = [
             'store_id' => $this->getStoreId(),
             'store_name' => $this->getStoreName(),
             'url_id' => $this->getUrlId(),
@@ -295,6 +425,23 @@ class PriceCacheDto
             'currency' => $this->currency,
             'unit_of_measure' => $this->getUnitOfMeasure(),
             'availability' => $this->stockStatus === StockStatus::InStock ? null : $this->stockStatus->value,
+            'variant' => $this->getVariant(),
+            'price_breakdown' => $this->priceBreakdown,
         ];
+
+        // Only converted prices carry the original, so unconverted output is unchanged.
+        if ($this->original !== null) {
+            $data += [
+                'original_price' => $this->original['price'],
+                'original_price_formatted' => $this->getOriginalPriceFormatted(),
+                'original_unit_price' => $this->original['unit_price'],
+                'original_unit_price_formatted' => $this->getOriginalUnitPriceFormatted(),
+                'original_currency' => $this->original['currency'],
+                'original_locale' => $this->original['locale'],
+                'exchange_rate' => $this->original['rate'],
+            ];
+        }
+
+        return $data;
     }
 }

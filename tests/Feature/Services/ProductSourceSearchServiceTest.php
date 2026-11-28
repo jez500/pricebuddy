@@ -19,15 +19,21 @@ class ProductSourceSearchServiceTest extends TestCase
      * make() returns a fake whose body is the full results page; http() returns
      * a fresh fake each call so each item's HTML can be re-parsed offline.
      *
-     * AbstractWebScraper::from() resolves a new instance via the container, so we
-     * also bind WebScraperFake in the container so that resolved instance carries
-     * the same body (the body is set after from() by the service's own setBody call
-     * on the per-item scraper; for the list scraper the body must survive from()).
+     * AbstractWebScraper::from() clones the scraper and clears its body, so the
+     * list fake overrides from() to keep the results page body.
      */
     private function fakeSearchPage(string $html): void
     {
-        $fake = (new WebScraperFake)->setBody($html);
-        app()->bind(WebScraperFake::class, fn () => (new WebScraperFake)->setBody($html));
+        $fake = new class extends WebScraperFake
+        {
+            public function from(string $url): self
+            {
+                $this->setUrl($url);
+
+                return $this;
+            }
+        };
+        $fake->setBody($html);
         WebScraper::shouldReceive('make')->andReturn($fake);
         WebScraper::shouldReceive('http')->andReturnUsing(fn () => new WebScraperFake);
     }

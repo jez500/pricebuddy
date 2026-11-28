@@ -8,6 +8,7 @@ use App\Enums\StockStatus;
 use App\Enums\Trend;
 use App\Events\NotifyPriceChangeEvent;
 use App\Filament\Actions\BaseAction;
+use App\Services\CurrencyConverter;
 use App\Services\Helpers\CurrencyHelper;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\Insights\ProductInsights;
@@ -229,7 +230,7 @@ class Product extends Model
      */
     public function urls(): HasMany
     {
-        return $this->hasMany(Url::class);
+        return $this->hasMany(Url::class)->orderBy('urls.id');
     }
 
     /**
@@ -308,6 +309,12 @@ class Product extends Model
      */
     public function scopeLowestPriceInDays(EloquentBuilder $query, int $days = 7): EloquentBuilder
     {
+        // Converted prices only exist in the price cache, so compare there rather
+        // than against the raw prices table, which mixes currencies.
+        if (CurrencyConverter::new()->isEnabled()) {
+            return $query->whereKey(self::idsWithLowestPriceInDays($days));
+        }
+
         return $query->whereHas('prices', function ($priceQuery) use ($days) {
             $priceQuery
                 ->where('prices.created_at', '>=', Carbon::now()->subDays($days)->startOfDay())
@@ -315,6 +322,49 @@ class Product extends Model
                 ->where('prices.price', '>', 0)
                 ->whereColumn('current_price', '<', 'prices.price');
         });
+    }
+
+    /**
+     * Products whose current price is below a price they had in the $days before today,
+     * read from the (converted) daily history in the price cache. Mirrors the SQL in
+     * scopeLowestPriceInDays().
+     *
+     * @return array<int, int>
+     */
+    protected static function idsWithLowestPriceInDays(int $days): array
+    {
+        $converter = CurrencyConverter::new();
+
+        $prices = DB::table('prices')
+            ->join('urls', 'prices.url_id', '=', 'urls.id')
+            ->join('products', 'urls.product_id', '=', 'products.id')
+            ->where('prices.created_at', '>=', Carbon::now()->subDays($days)->startOfDay())
+            ->where('prices.created_at', '<', Carbon::now()->startOfDay())
+            ->where('prices.price', '>', 0)
+            ->get([
+                'prices.price',
+                'prices.created_at',
+                DB::raw('COALESCE(prices.store_id, urls.store_id) as store_id'),
+                'urls.product_id',
+                'products.current_price',
+            ]);
+
+        $currencies = $converter->storeCurrencies($prices->pluck('store_id'));
+
+        return $prices
+            ->filter(function (object $row) use ($converter, $currencies): bool {
+                $currency = $currencies->get($row->store_id);
+                $price = $converter->shouldConvert($currency)
+                    ? ($converter->convert((float) $row->price, (string) $currency, $row->created_at) ?? (float) $row->price)
+                    : (float) $row->price;
+
+                return (float) $row->current_price < $price;
+            })
+            ->pluck('product_id')
+            ->unique()
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
     }
 
     /***************************************************
@@ -354,15 +404,31 @@ class Product extends Model
     }
 
     /**
-     * Price trend for lowest priced store.
+     * Format price aggregates only when linked stores share one currency.
      */
     public function priceAggregates(): Attribute
     {
         return Attribute::make(
-            get: fn (): Collection => collect(['max', 'avg', 'min'])
-                ->mapWithKeys(fn ($method) => [$method => $this->getPriceCacheAggregate($method)])
-                ->filter(fn ($value) => $value > 0)
-                ->mapWithKeys(fn ($value, $method) => [$method => CurrencyHelper::toString($value)])
+            get: function (): Collection {
+                // Read currencies from the price cache to avoid a query per URL.
+                $priceCache = collect($this->price_cache ?? []);
+
+                // Price histories contain amounts without currency conversion.
+                if ($priceCache->pluck('currency')->filter()->unique()->count() > 1) {
+                    return collect();
+                }
+
+                $first = $priceCache->first(fn (array $entry): bool => ! empty($entry['currency']));
+                $locale = $first['locale'] ?? null;
+                $currency = $first['currency'] ?? null;
+
+                return collect(['max', 'avg', 'min'])
+                    ->mapWithKeys(fn ($method) => [$method => $this->getPriceCacheAggregate($method)])
+                    ->filter(fn ($value) => $value > 0)
+                    ->mapWithKeys(fn ($value, $method) => [
+                        $method => CurrencyHelper::toString($value, locale: $locale, iso: $currency),
+                    ]);
+            }
         );
     }
 
@@ -534,7 +600,11 @@ class Product extends Model
      */
     public function buildPriceCache(): Collection
     {
-        $history = $this->getPriceHistory();
+        // Raw history in each store's own currency, kept for the original price, and the
+        // history converted into the default currency when conversion is on.
+        $history = $this->getPriceHistory(convert: false);
+        $converter = CurrencyConverter::new();
+        $convertedHistory = $converter->isEnabled() ? $this->getPriceHistory() : $history;
 
         // Include out-of-stock URLs that have no price history (e.g. price 0).
         /** @var EloquentCollection<int, Url> $outOfStockUrls */
@@ -552,16 +622,21 @@ class Product extends Model
             ->filter(function (Url $url): bool {
                 return $url->store !== null;
             })
-            ->map(function (Url $url) use ($history): array {
-                /** @var Collection $urlHistory */
-                $urlHistory = $history->get($url->getKey(), collect());
+            ->map(function (Url $url) use ($history, $convertedHistory, $converter): array {
+                /** @var Collection $rawHistory */
+                $rawHistory = $history->get($url->getKey(), collect());
                 /** @var Store $store */
                 $store = $url->store;
+
+                $convert = $converter->shouldConvert($store->currency);
+                /** @var Collection $urlHistory */
+                $urlHistory = $convertedHistory->get($url->getKey(), collect());
 
                 // Get last scraped price.
                 /** @var ?Price $lastScrapedPrice */
                 $lastScrapedPrice = $url->prices()->latest('id')->first();
                 $lastScrapedTimestamp = $lastScrapedPrice?->created_at;
+                $adjustedPrice = $lastScrapedPrice?->adjusted_price;
 
                 // Build trend, current price vs average price (skip for URLs with no history).
                 $trend = $urlHistory->isEmpty()
@@ -572,8 +647,11 @@ class Product extends Model
                         $urlHistory->values()->min(),
                     );
 
+                $rawPrice = $rawHistory->isEmpty() ? 0 : $rawHistory->last();
+                $rawUnitPrice = $lastScrapedPrice->unit_price ?? $rawPrice;
+
                 // Build output suitable for dto.
-                return [
+                $cache = [
                     'store_id' => $store->getKey(),
                     'store_name' => $store->name,
                     'url_id' => $url->getKey(),
@@ -588,7 +666,29 @@ class Product extends Model
                     'currency' => $store->currency,
                     'unit_of_measure' => $this->unit_of_measure,
                     'availability' => $url->getAvailabilityStatus()?->value,
+                    'variant' => $url->variantLabel(),
+                    'price_breakdown' => $adjustedPrice?->isAdjusted() ? $adjustedPrice->toBreakdownArray() : null,
                 ];
+
+                if (! $convert) {
+                    return $cache;
+                }
+
+                // Rate of the latest price, for showing how the price was converted.
+                $rateDate = $rawHistory->keys()->last() ?? $lastScrapedTimestamp;
+
+                return array_merge($cache, [
+                    'unit_price' => $lastScrapedPrice
+                        ? $converter->convertPrice($lastScrapedPrice, 'unit_price')
+                        : ($urlHistory->isEmpty() ? 0 : $urlHistory->last()),
+                    'locale' => $converter->targetLocale(),
+                    'currency' => $converter->targetCurrency(),
+                    'original_price' => $rawPrice,
+                    'original_unit_price' => $rawUnitPrice,
+                    'original_locale' => $store->locale,
+                    'original_currency' => $store->currency,
+                    'exchange_rate' => $converter->rate($store->currency, $rateDate),
+                ]);
             })
             ->sort(function ($left, $right): int {
                 $leftStatus = StockStatus::fromScrapedValue($left['availability'] ?? null)->getSortOrder();
@@ -646,7 +746,8 @@ class Product extends Model
                 'prices.price_factor',
                 'prices.created_at',
                 'urls.id as url_id',
-                'urls.store_id'
+                'urls.store_id',
+                'prices.store_id as price_store_id'
             )
             ->join('urls', 'prices.url_id', '=', 'urls.id')
             ->where('urls.product_id', $this->id)
@@ -661,7 +762,7 @@ class Product extends Model
     public function updatePrices(): EloquentCollection
     {
         $failed = $this->urls
-            ->filter(fn (Url $url) => $url->updatePrice() === null) // @pun-ignore analyse/types/argument
+            ->filter(fn (Url $url) => $url->updatePrice(rebuildInsights: false) === null) // @pun-ignore analyse/types/argument
             ->values();
 
         $this->updatePriceCache();
@@ -686,9 +787,14 @@ class Product extends Model
      */
     public function updateInsightsCache(): void
     {
-        // Saved quietly so a pure cache write doesn't re-trigger the saving hook
-        // (which manages next_check_at) or the updated hook.
-        $this->forceFill(['insights_cache' => $this->buildInsightsCache()])->saveQuietly();
+        $state = $this->withPriceHistoryLock(function (Product $product): array {
+            $product->forceFill(['insights_cache' => $product->buildInsightsCache()])->saveQuietly();
+
+            return $product->only(['insights_cache', 'updated_at']);
+        });
+
+        $this->forceFill($state)->syncOriginalAttributes(array_keys($state));
+        $this->unsetRelations();
     }
 
     /**
@@ -696,25 +802,80 @@ class Product extends Model
      */
     public function updatePriceCache(): void
     {
-        $priceCache = $this->buildPriceCache()->toArray();
-        $currentPrice = collect($priceCache)
-            ->first(fn (array $item) => StockStatus::fromScrapedValue($item['availability'] ?? null)->isUnavailable() === false)['unit_price'] ?? 0;
+        $state = $this->withPriceHistoryLock(function (Product $product): array {
+            $priceCache = $product->buildPriceCache()->toArray();
+            $currentPrice = collect($priceCache)
+                ->first(fn (array $item) => StockStatus::fromScrapedValue($item['availability'] ?? null)->isUnavailable() === false)['unit_price'] ?? 0;
 
-        $this->update(['price_cache' => $priceCache, 'current_price' => $currentPrice]);
+            // Cache maintenance must not change the next scheduled scrape.
+            $product->forceFill(['price_cache' => $priceCache, 'current_price' => $currentPrice])->saveQuietly();
+
+            return $product->only(['price_cache', 'current_price', 'updated_at']);
+        });
+
+        $this->forceFill($state)->syncOriginalAttributes(array_keys($state));
+        $this->unsetRelations();
     }
 
     /**
-     * Get the price history for this product.
+     * Serialize history writes and derived-cache calculation for one product.
+     * Acquire this lock before reading history so MySQL's transaction snapshot
+     * cannot predate a writer that was holding the lock.
+     * The callback receives a fresh, locked Product and may be retried on a
+     * concurrency error; keep network requests and external side effects outside it.
+     *
+     * @template T
+     *
+     * @param  callable(Product): T  $callback
+     * @return T
      */
-    public function getPriceHistory(string $column = 'price'): Collection
+    public function withPriceHistoryLock(callable $callback): mixed
+    {
+        return $this->getConnection()->transaction(function () use ($callback) {
+            /** @var Product $product */
+            $product = $this->newQuery()->whereKey($this->getKey())->lockForUpdate()->firstOrFail();
+
+            return $callback($product);
+        }, 3);
+    }
+
+    /**
+     * Get the price history for this product, keyed by URL id then Y-m-d.
+     *
+     * When currency conversion is on, each URL's history is converted into the
+     * default currency using each day's rate. Pass $convert false for the prices
+     * in each store's own currency.
+     */
+    public function getPriceHistory(string $column = 'price', bool $convert = true): Collection
     {
         $priceColumn = $column === 'unit_price' ? 'unit_price' : 'price';
 
-        return $this->getAllPricesQuery()
+        $prices = $this->getAllPricesQuery()
             ->whereDate('prices.created_at', '>=', now()->subYear())
             ->where('prices.price', '>', 0)
             ->orderBy('prices.created_at')
-            ->get()
+            ->get();
+
+        $converter = CurrencyConverter::new();
+
+        // Convert each observation with the currency of the store it was recorded at
+        // (a URL can move to another store) and the rate of its own date.
+        if ($convert && $converter->isEnabled() && $prices->isNotEmpty()) {
+            $currencies = $converter->storeCurrencies($prices->map(fn ($row) => $row->price_store_id ?? $row->store_id));
+
+            $prices->each(function (object $row) use ($converter, $currencies, $priceColumn): void {
+                $currency = $currencies->get($row->price_store_id ?? $row->store_id);
+
+                if ($converter->shouldConvert($currency)) {
+                    // A price saved without a unit price is its own unit price, as in
+                    // CurrencyConverter::convertPrice(). A recorded 0 is kept.
+                    $value = (float) ($row->{$priceColumn} ?? $row->price);
+                    $row->{$priceColumn} = $converter->convert($value, (string) $currency, $row->created_at) ?? $value;
+                }
+            });
+        }
+
+        return $prices
             ->groupBy('url_id')
             ->mapWithKeys(function ($prices, int $storeId) use ($priceColumn) {
                 // All price entries for the store.
@@ -760,7 +921,9 @@ class Product extends Model
 
     public function shouldNotifyOnPrice(Price $price): bool
     {
-        $priceValue = (float) $price->price;
+        // Compare in the default currency, as the target is entered in it.
+        $converter = CurrencyConverter::new();
+        $priceValue = $converter->convertPrice($price);
 
         // Check if price is less than notify price.
         if (! empty($this->notify_price) && $priceValue <= (float) $this->notify_price) {
@@ -771,7 +934,7 @@ class Product extends Model
             // Get first price.
             /** @var ?Price $firstPriceModel */
             $firstPriceModel = $this->prices()->oldest('prices.created_at')->first();
-            $firstPrice = $firstPriceModel?->price;
+            $firstPrice = $firstPriceModel ? $converter->convertPrice($firstPriceModel) : null;
 
             // No first price, can't calculate percent.
             if (is_null($firstPrice)) {
@@ -799,6 +962,18 @@ class Product extends Model
 
         $previous = $price->url?->previousPrice($price);
 
-        return $previous !== null && round((float) $previous->price, 2) !== round((float) $price->price, 2);
+        if ($previous === null) {
+            return false;
+        }
+
+        // The page price and the shipping read from the page are the same, so the price
+        // only moved because the store's price adjustments were changed.
+        if ($previous->scraped_price !== null && $price->scraped_price !== null
+            && round((float) $previous->scraped_price, 2) === round((float) $price->scraped_price, 2)
+            && $previous->getPageShipping() === $price->getPageShipping()) {
+            return false;
+        }
+
+        return round((float) $previous->price, 2) !== round((float) $price->price, 2);
     }
 }

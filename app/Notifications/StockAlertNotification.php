@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\Product;
 use App\Models\Url;
 use App\Models\User;
+use App\Notifications\Messages\DiscordProductMessage;
 use App\Notifications\Messages\GenericNotificationMessage;
 use App\Services\Helpers\NotificationsHelper;
 use Filament\Notifications\Actions\Action;
@@ -24,9 +25,21 @@ class StockAlertNotification extends Notification
 {
     protected ?Product $product;
 
+    protected bool $isTest = false;
+
     public function __construct(protected Url $url)
     {
         $this->product = $url->product;
+    }
+
+    /**
+     * Mark as a test so the title makes it clear the stock status did not change.
+     */
+    public function asTest(): static
+    {
+        $this->isTest = true;
+
+        return $this;
     }
 
     /**
@@ -102,9 +115,11 @@ class StockAlertNotification extends Notification
         return $this->genericMessage();
     }
 
-    public function toDiscord($notifiable)
+    public function toDiscord($notifiable): DiscordProductMessage
     {
-        return $this->genericMessage();
+        $message = DiscordProductMessage::forStockAlert($this->url);
+
+        return $this->isTest ? $message->asTest() : $message;
     }
 
     public function toNtfy($notifiable)
@@ -122,7 +137,7 @@ class StockAlertNotification extends Notification
 
     protected function getTitle(): string
     {
-        return 'Back in stock: '.$this->url->product_name_short;
+        return ($this->isTest ? 'Test: ' : '').'Back in stock: '.$this->url->product_name_short;
     }
 
     protected function getSummary(): string

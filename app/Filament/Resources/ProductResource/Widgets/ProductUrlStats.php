@@ -3,6 +3,10 @@
 namespace App\Filament\Resources\ProductResource\Widgets;
 
 use App\Dto\PriceCacheDto;
+use App\Dto\VariantFilterDto;
+use App\Filament\Concerns\HasIgnoreShippingFields;
+use App\Filament\Forms\UrlSettingsFields;
+use App\Filament\Forms\VariantFilterFields;
 use App\Models\Product;
 use App\Models\Url;
 use App\Rules\StoreUrl;
@@ -13,12 +17,14 @@ use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
+use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Illuminate\Database\Eloquent\Model;
 
 class ProductUrlStats extends BaseWidget implements HasActions, HasForms
 {
+    use HasIgnoreShippingFields;
     use InteractsWithActions;
     use InteractsWithForms;
 
@@ -27,6 +33,13 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
     public Model|Product|null $record = null;
 
     protected static ?string $pollingInterval = null;
+
+    /**
+     * @var array<string, string>
+     */
+    protected $listeners = [
+        PriceHistoryTable::UPDATED_EVENT => '$refresh',
+    ];
 
     protected function getColumns(): int
     {
@@ -102,6 +115,19 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
             });
     }
 
+    /**
+     * One of this product's URLs. The id comes from the browser, so it is only looked up
+     * among this product's URLs.
+     */
+    protected function findProductUrl(mixed $id): ?Url
+    {
+        /** @var ?Product $product */
+        $product = $this->record;
+
+        /** @var ?Url */
+        return $id === null ? null : $product?->urls()->find($id);
+    }
+
     public function editAction(): Action
     {
         return Action::make('edit')
@@ -109,41 +135,73 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
             ->color('gray')
             ->icon('heroicon-o-pencil-square')
             ->outlined(false)
+            ->databaseTransaction()
             ->fillForm(function ($arguments) {
-                $url = Url::find($arguments['url']);
+                $url = $this->findProductUrl($arguments['url'] ?? null);
+
+                if (! $url) {
+                    return [];
+                }
 
                 return [
                     'url' => $url->url,
                     'price_factor' => $url->price_factor,
+                    'variant' => $url->variant,
+                    'ignore_shipping' => $url->ignore_shipping,
                 ];
             })
-            ->form([
+            ->form(fn (array $arguments): array => [
                 TextInput::make('url')
                     ->label('URL')
                     ->required()
-                    ->rules([new StoreUrl]),
-                TextInput::make('price_factor')
-                    ->label('Price Factor')
-                    ->numeric()
-                    ->default(1)
-                    ->minValue(0.01)
-                    ->required(),
+                    ->rules(fn (Get $get): array => [StoreUrl::forVariant((array) $get('variant'))])
+                    ->live(onBlur: true)
+                    ->afterStateUpdated(VariantFilterFields::resetOnUrlChange()),
+                UrlSettingsFields::moreSettings([
+                    UrlSettingsFields::priceFactor(),
+                    VariantFilterFields::make(),
+                    ...self::makeIgnoreShippingFields($this->findProductUrl($arguments['url'] ?? null)),
+                ]),
             ])
-            ->action(function ($arguments, $data) {
-                $url = Url::find($arguments['url']);
+            ->action(function (Action $action, $arguments, $data) {
+                $url = $this->findProductUrl($arguments['url'] ?? null);
 
-                if (trim($data['url']) !== $url->url && ! $url->changeUrl($data['url'])) {
-                    Notification::make('url_update_failed')
-                        ->title('Unable to resolve a store or price for this URL')
+                if (! $url) {
+                    Notification::make('url_not_found')
+                        ->title('URL not found on this product')
                         ->danger()
                         ->send();
 
                     return;
                 }
 
-                $url->update(['price_factor' => $data['price_factor']]);
-                $url->syncStoredPricesForCurrentFactor();
-                $url->product->updatePriceCache();
+                $variant = $data['variant'] ?? null;
+                $wasIgnoringShipping = self::prepareIgnoreShipping($url, $data);
+
+                // A new variant is applied with a new URL, so the new page is scraped for
+                // it, and its stock is a fresh baseline rather than a stock change.
+                if (trim($data['url']) !== $url->url) {
+                    $variantChanged = $url->variantDiffers($variant);
+                    $url->variant = VariantFilterDto::fromArray($variant)?->toArray();
+
+                    if (! $url->changeUrl($data['url'], silentStockChange: $variantChanged)) {
+                        Notification::make('url_update_failed')
+                            ->title('Unable to resolve a store or price for this URL')
+                            ->danger()
+                            ->send();
+
+                        // Keep the form open with the user's input.
+                        $action->halt();
+                    }
+                } elseif (! $url->changeVariant($variant)) {
+                    // Nothing was changed. Keep the form open with the selection, rather
+                    // than save the rest and report success.
+                    UrlsTableWidget::notifyVariantNotFound();
+                    $action->halt();
+                }
+
+                $url->syncStoredPricesForCurrentFactor((float) $data['price_factor']);
+                self::saveIgnoreShipping($url, $data, $wasIgnoringShipping);
 
                 Notification::make('url_updated')
                     ->title('URL updated')

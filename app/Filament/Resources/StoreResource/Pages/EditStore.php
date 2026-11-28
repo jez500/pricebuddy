@@ -4,6 +4,7 @@ namespace App\Filament\Resources\StoreResource\Pages;
 
 use App\Enums\ScraperService;
 use App\Exceptions\AiProviderException;
+use App\Exceptions\PriceRecalculationRunningException;
 use App\Filament\Resources\StoreResource;
 use App\Models\Store;
 use App\Services\AiConfigHealer;
@@ -15,6 +16,8 @@ use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Enums\MaxWidth;
+use Filament\Support\Exceptions\Halt;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -35,6 +38,66 @@ class EditStore extends EditRecord
     /** @var array<string, mixed>|null */
     public ?array $healPreview = null;
 
+    /**
+     * The store's price adjustments before this save, to tell whether saving changed them.
+     *
+     * @var array<int, mixed>|null
+     */
+    protected ?array $priceAdjustmentsBeforeSave = null;
+
+    protected function beforeSave(): void
+    {
+        $this->priceAdjustmentsBeforeSave = $this->getPriceAdjustmentsState();
+    }
+
+    /**
+     * The price adjustments cannot change while the store's prices are being recalculated:
+     * the save is refused, and the form keeps what was typed.
+     */
+    protected function handleRecordUpdate(Model $record, array $data): Model
+    {
+        try {
+            return parent::handleRecordUpdate($record, $data);
+        } catch (PriceRecalculationRunningException $e) {
+            Notification::make()->title('Not saved')->body($e->getMessage())->warning()->send();
+
+            throw new Halt;
+        }
+    }
+
+    /**
+     * Changed price adjustments apply to new prices. Unless "New prices only" was chosen,
+     * past prices are recalculated too, in the background.
+     */
+    protected function afterSave(): void
+    {
+        if ($this->getPriceAdjustmentsState() === $this->priceAdjustmentsBeforeSave) {
+            return;
+        }
+
+        $data = (array) $this->data;
+
+        if (! StoreResource::shouldRecalculatePastPrices($data)) {
+            return;
+        }
+
+        /** @var Store $store */
+        $store = $this->getRecord();
+
+        StoreResource::startPriceRecalculation($store, StoreResource::pastPricesSince($data));
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    protected function getPriceAdjustmentsState(): array
+    {
+        /** @var Store $store */
+        $store = $this->getRecord();
+
+        return [$store->price_adjustments->toArray(), $store->hasShippingStrategy()];
+    }
+
     public function runScrape(string $url, ?string $scraper = null): void
     {
         $this->authorizeAccess();
@@ -52,6 +115,7 @@ class EditStore extends EditRecord
             $scrape = ScrapeUrl::new($url)->scrape([
                 'store' => $store,
                 'use_cache' => false,
+                'with_variants' => true,
             ]);
         } catch (Throwable $e) {
             // @pun-ignore-next-line analyse/undefined/method -- withContext is valid.

@@ -183,11 +183,14 @@ Adds up to 50 URLs to a product in one request. The endpoint requires the
 | --- | --- | --- |
 | `urls` | array of strings | Required. 1 to 50 URLs. |
 | `price_factor` | number | Optional. Applied to every URL. Defaults to `1`. |
+| `variant` | object | Optional. The [variant](/products.html#variants) every URL tracks, see [Tracking a variant](#tracking-a-variant). |
+| `ignore_shipping` | boolean | Optional. Leave the store's shipping out of these URLs' prices ([ignore shipping](/products.html#ignore-shipping)). Defaults to `false`. |
 
 The response lists the queued URLs and the skipped URLs. A skipped URL has a reason:
 `invalid` (not an `http` or `https` URL), `duplicate` (it repeats an earlier URL in the
-list) or `existing` (the product already has it). A queued URL can still fail, for
-example when the page has no price. The user then gets a "URL not added" notification.
+list) or `existing` (the product already has it for the same variant). A queued URL can
+still fail, for example when the page has no price. The user then gets a "URL not added"
+notification.
 
 ```json
 POST /api/products/42/urls
@@ -205,6 +208,31 @@ POST /api/products/42/urls
   "message": "2 URLs queued"
 }
 ```
+
+### Tracking a variant
+
+`POST /api/products` and `POST /api/products/{id}/urls` accept an optional `variant`
+object. Stock and price for the URL then come from the matching
+[variant](/products.html#variants), eg one size, rather than the whole page.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `variant.values` | array of strings | Up to 10 option values that must all match, eg `["Small", "Black"]`. |
+| `variant.id` | string | Optional. Pins one exact variant by its ID, eg SKU. Used while the page still lists it. |
+
+```json
+POST /api/products/42/urls
+{
+  "urls": ["https://example.com/a", "https://example.org/b"],
+  "variant": { "values": ["Small"] }
+}
+```
+
+The same page can be added to a product once per variant. Each `price_cache` entry of a
+product has a `variant` label, and URLs in `GET /api/stores/{id}?include=urls` return
+their `variant`. Both are `null` for URLs that track the whole page. The store needs a
+[variants strategy](/stores.html#variants-strategy) unless its pages list variants in
+schema.org data. Without one the URL is not added.
 
 ### Insights (`GET /api/products/{id}?include=insights`)
 
@@ -284,6 +312,29 @@ Without the parameter the key is absent and the response is unchanged.
 All matching entries are flagged, so a product tracking the same page twice gets `true`
 on both. `current_url` is also accepted on `GET /api/products`.
 
+### Converted prices
+
+When [currency conversion](/settings.html#currency-conversion) is on, a `price_cache` entry
+from a store in another currency is converted: `price`, `unit_price` and `history` are in
+the default currency, and `currency` and `locale` are the default ones. The entry also has
+the store's own values:
+
+```json
+{
+  "price": 2069.3,
+  "unit_price": 2069.3,
+  "currency": "CAD",
+  "original_price": 1453.63,
+  "original_unit_price": 1453.63,
+  "original_currency": "USD",
+  "original_locale": "en_US",
+  "exchange_rate": 1.4235
+}
+```
+
+`exchange_rate` is the rate of the latest price: 1 unit of `original_currency` in
+`currency`. Entries that were not converted have no `original_*` keys.
+
 ## Client config
 
 `GET /api/client-config`
@@ -357,6 +408,50 @@ identically, so any strategy that meta-extraction accepts can be saved as-is.
 
 A stored `schema_org` strategy round-trips without a `value` key at all — the API returns
 `{"type": "schema_org"}`, which is valid input to all three endpoints.
+
+The optional `variants` slot says where the store lists product variants. Its `type` is
+one of `schema_org`, `selector`, `regex`, `json` or `dom`, and `value` is required for
+`selector`, `regex` and `dom`. The other fields are `path`, `options` (array),
+`availability`, `out_of_stock`, `price`, `id` and `price_divisor`. See
+[Variants strategy](/stores.html#variants-strategy).
+
+```json
+"variants": {
+  "type": "selector",
+  "value": "script#__NEXT_DATA__",
+  "path": "props.pageProps.product.variants",
+  "options": ["options.*.value.*.label"],
+  "availability": "inventory.isInStock",
+  "price": "prices.price",
+  "id": "sku"
+}
+```
+
+### Price adjustments
+
+A store's [price adjustments](/stores.html#price-adjustments) are in
+`settings.price_adjustments`, and its shipping strategy is the optional `shipping` slot of
+`scrape_strategy`:
+
+| Field | Rules |
+| --- | --- |
+| `settings.price_adjustments.tax_included_percent` | Number from 0 to 100 |
+| `settings.price_adjustments.tax_percent` | Number from 0 to 100 |
+| `settings.price_adjustments.shipping_cost` | Number, 0 or more, in the store's currency |
+| `settings.price_adjustments.free_shipping_from` | Number, 0 or more (0 is no threshold) |
+| `settings.price_adjustments.tax_on_shipping` | Boolean |
+| `scrape_strategy.shipping.type` | `selector`, `xpath`, `regex` or `json` (not `schema_org`) |
+
+`POST /api/stores` and `PUT /api/stores/{id}` accept them from an admin. For other users, the saved values are kept. A change made through the API
+applies to new prices only: saved prices are not recalculated. While the store's saved prices
+are being recalculated (started from the store page), a `PUT` that changes the price
+adjustments or the shipping strategy returns `409` with `{"message": "Prices for this store are being recalculated. Try again shortly."}`. Other
+changes are saved as usual.
+
+Each price is the price you pay. In a product's `price_cache`, an entry from a store with
+adjustments has a `price_breakdown` of `{"page": …, "tax": …, "shipping": …, "shipping_not_counted": …}`:
+the parts that add up to its price, and whether the listing ignores shipping the store would
+charge. It is `null` when the price is the page price.
 
 ### Currency & locale
 

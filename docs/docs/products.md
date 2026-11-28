@@ -18,6 +18,9 @@ URL to get the product details and price. You can then add more URLs to the prod
 
 You can also add a URL to an existing product.
 
+The product's edit page groups its settings in tabs: **Product**, **URLs** (the
+product's URLs, where you can edit or remove them), **Alerts** and **Tracking**.
+
 To add many URLs at once, paste up to 50 URLs into **Add URL** on the product page,
 one URL per line. A single URL is added straight away. When you add more than one URL,
 PriceBuddy skips URLs that are not valid, that repeat in
@@ -27,8 +30,9 @@ the page has no price, you get a "URL not added" notification.
 
 ## Unit pricing
 
-When a product comes in different pack sizes, you can add a **Price Factor**
-to a URL so PriceBuddy also shows the unit price.
+When a product comes in different pack sizes, you can add a **Price factor**
+to a URL so PriceBuddy also shows the unit price. The field is under **More settings**
+on every form that adds or edits a URL.
 
 Example:
 
@@ -43,16 +47,39 @@ PriceBuddy will then show:
 * The unit price as the main comparison
 * The normal retail price underneath
 
+## Prices with tax and shipping
+
+When a store has [price adjustments](/stores.html#price-adjustments), its prices are the
+price you pay, with tax and shipping added, rather than the price on its page. They are
+marked with `*`: hover over or tap the `*` to see what the price is made of. Target
+prices, alerts, history and insights all use the price you pay. With a price factor,
+the unit price includes the tax and shipping too.
+
+### Ignore shipping
+
+Shipping is charged per order, so it may not apply to how you buy an item: in bulk, or
+together with other things from the same store. Edit the URL, open **More settings**,
+and switch on **Ignore shipping** to leave shipping out of that listing's price. Tax adjustments still apply.
+The switch is only shown when the store adds shipping, and the URL list marks the
+listing with "No shipping".
+
+When shipping would have cost something, the breakdown says so, such as
+`€324.80 + €10.92 tax · shipping not counted`. Turning the switch on or off asks which
+prices it applies to, the same choice as [changing a store's adjustments](/stores.html#applying-changes-to-past-prices),
+and the change is applied straight away. PriceBuddy keeps the shipping read from the
+page even while it is ignored, so turning the switch off counts it again.
+
 ## Check frequency &amp; pausing
 
 By default every product is checked on the global
-[fetch schedule](/settings.html). You can override this per product:
+[fetch schedule](/settings.html). You can override this per product, on the
+**Tracking** tab of the product's edit page:
 
 * **Check frequency** - Pick a custom interval (from every 5 minutes up to every
   24 hours) for an individual product. Leave it empty to follow the global
   schedule. Checks are staggered slightly to avoid hammering a store, and very
   short intervals may get you blocked, so use them sparingly.
-* **Pause checking** - Temporarily stop checking a product without deleting it.
+* **Pause checks** - Temporarily stop checking a product without deleting it.
   Paused products are skipped by both the global schedule and any custom
   frequency, and are clearly marked on the dashboard. You can pause or resume
   many products at once with the bulk actions, and filter the dashboard by
@@ -73,6 +100,53 @@ Possible availability states include:
 * Out of Stock
 * Discontinued
 
+Availability only changes when PriceBuddy can read the product page. If a check
+fails, for example because the store is down or returns an error page, the URL
+keeps its last availability and the check counts as a scrape error. An out of
+stock URL is only marked as in stock again when PriceBuddy finds a price for it,
+so a failed check never sends a back-in-stock alert.
+
+## Variants
+
+Many products come in sizes, colours or other options, and each one can have its
+own stock and price. A store page often says the product is in stock when only some
+sizes are. To track the one you want, set a **variant** on the URL. Stock and price
+then come from that variant, not from the page as a whole.
+
+The variant fields are under **More settings** on every form that adds or edits a URL,
+including **Add URL**. Turn on the **More settings** switch to show them. The switch is
+on already when the URL has a variant, a price factor other than 1, or **Ignore
+shipping** switched on. On the create product page, **More settings** also holds
+**Create a store if none matches**.
+
+* **Type the values**, for example `Small`, `Black` or `55"`. Each value must match one
+  of the variant's options, so `Small` and `Black` together only match the small black
+  one. A value must match a whole option: `Small` does not match `X Small`. Case,
+  hyphens and spaces don't matter, so `x-large` and `XLarge` both match `X Large`.
+* **Or click Detect variants** to scrape the URL and pick from the variants it finds,
+  for example "Small · Out of Stock · 38.99". Picking one also saves its ID (such as
+  its SKU) so that exact variant is tracked. Changing the URL clears the detected
+  variants and the saved ID.
+
+Typed values work across stores, so you can add the same values to many URLs at once
+with **Add URL** or the API. The same page can be added to a product more than once
+for different variants.
+
+When the values match more than one variant, for example `Small` in three colours, the
+URL is in stock when any of them is, at the lowest in-stock price.
+
+When the store lists variants but not yours, the URL is out of stock, because many
+stores remove sold out variants from the page.
+
+When the store doesn't list any variants, the scrape fails. PriceBuddy records no
+price, leaves the stock status as it was and sends no alerts. Set up the store's
+[variants strategy](/stores.html#variants-strategy) to fix it.
+
+Back in stock notifications are sent when the tracked variant comes back. Changing the
+variant on a URL updates its stock straight away without sending one. If the new
+variant's stock can't be found on the page, the change isn't saved and the URL keeps
+tracking the old variant.
+
 ## Price History
 
 Each URL has a price history. This is a list of prices that the product has been
@@ -87,6 +161,22 @@ If a URL is unavailable and there is no current price, PriceBuddy will show the
 availability status instead of displaying a misleading zero price.
 
 Price history charts can also switch between retail price and unit price.
+
+### Remove incorrect readings
+
+Open the **History** tab of a product to inspect its individual recorded prices.
+The tab is shown to the owner of the product.
+The table shows raw readings, so deleting a row does not remove every reading on
+the same day. Choose a listing to filter amounts in its store's currency, and use
+the inclusive date range to narrow the selection.
+
+Delete one record or select up to 1,000 records for a batch. The confirmation fixes
+that selection: prices recorded afterwards are not included. Confirmations expire
+after 15 minutes. Deletion cannot be undone.
+
+PriceBuddy recalculates the product's chart, current price and insights automatically.
+The tracked URLs, stock status, targets and check schedule are kept. Removing all
+readings leaves the product ready for its next normal price check.
 
 ## Price trends
 
@@ -103,18 +193,24 @@ the product without having to constantly check the price yourself.
 Unavailable items do not trigger price alerts until they have a valid current
 price again.
 
+When the store has [price adjustments](/stores.html#price-adjustments), the alert
+compares the price you pay with your target, and a second line shows what that price
+is made of, such as `(page €324.80 + €10.92 tax + €7.65 shipping)`.
+
 Notifications require the following settings:
 
 #### Product settings
 
-* **Notify price** - The price must be equal or less than this value for the 
+Set these on the **Alerts** tab of the product's edit page.
+
+* **Target price** - The price must be equal or less than this value for the
   notification to be sent.
-* OR **Notify percent** - The price must be this percentage less than the initial
+* OR **Price drop** - The price must be this percentage less than the initial
   price for the notification to be sent.
-* **Notify when back in stock** - Get notified when a tracked URL for this product
+* **Back in stock** - Get notified when a tracked URL for this product
   becomes available again after being out of stock. This is independent of the
   price thresholds above.
-* **Notify on any price change** - Get notified every time the price of a tracked
+* **Any price change** - Get notified every time the price of a tracked
   URL goes up or down from its previous price. This is independent of the price
   thresholds above. It is useful when you monitor the prices of competitors.
 
@@ -125,6 +221,23 @@ A notification method configured, eg email smtp settings.
 #### User settings
 
 The user has enabled notification methods they want.
+
+#### Testing your notification setup
+
+The **Notifications** panel on the **Overview** tab of a product lists the alerts set
+on the product, for example the target price or back in stock. Use **Edit** in the
+panel to change them.
+
+Each alert has a **Test** button, to check that alerts actually reach you without
+waiting for a real price change. PriceBuddy sends a sample of that alert (titled
+"Test: ...") for the product to you, through every notification method that is
+enabled globally and in your account settings. You can send 5 tests each minute.
+
+The result lists the methods the test was sent through. If a method fails (for
+example an SMTP host that is not configured), the error it returned is shown so you
+can fix the settings. If nothing is sent, no notification method is enabled for you.
+The test does not change any prices or stock status, and is not added to the
+notification history.
 
 #### Notification history
 

@@ -12,6 +12,10 @@ Stores can be scraped using CSS selectors, regular expressions or JSONPath.
 Add multiple urls to a product to compare prices from different stores
 (or even the same store - eg eBay listings).
 
+Stores can use different currencies. Turn on
+[currency conversion](/settings.html#currency-conversion) to compare them in your
+own currency, using daily exchange rates or rates you set yourself.
+
 ## Availability tracking
 
 PriceBuddy can also track product availability such as in stock, pre-order,
@@ -30,6 +34,14 @@ You can compare products by unit price instead of only the shelf price.
 This is useful for multi-packs, bundles, and products sold in different
 pack sizes. For example, PriceBuddy can show the price per tablet, bag,
 or other unit so cheaper-looking bundles do not hide a worse value.
+
+## Tax and shipping
+
+The price on a page is not always the price you pay. A store can swap the tax
+its page shows for the tax you pay, and add shipping as a flat fee, free from an
+amount, or read from the page. Alerts, history and insights then compare the
+checkout price, and each listing can leave shipping out when you combine orders.
+See [price adjustments](/stores.html#price-adjustments).
 
 ## Flexible scheduling
 
@@ -92,6 +104,9 @@ user.
 
 Each user has their own products, tags and settings. Great for sharing with others
 who want to track their own products.
+
+Users can sign in with your existing identity provider (Pocket ID, Authentik,
+Keycloak, etc) using [single sign-on](/users.html#single-sign-on-oidc).
 
 ## Notifications
 

@@ -2,6 +2,7 @@
     /** @var App\Models\Product $record */
     use App\Services\SearchService;
     $searchEnabled = SearchService::canSearch();
+    $canManageHistory = auth()->user()?->can('update', $record) ?? false;
     $activeTab = ($searchEnabled && request()->get('searchQuery')) ? 'search' : 'overview';
     //dd($record->getPriceCache());
 @endphp
@@ -25,6 +26,16 @@
                     {{ __('Insights') }}
                 </div>
             </x-filament::tabs.item>
+
+            @if ($canManageHistory)
+                <x-filament::tabs.item @click="tab = 'history'" :alpine-active="'tab === \'history\''"
+                                       class="w-full sm:w-auto">
+                    <div class="flex align-center gap-2">
+                        <x-filament::icon icon="heroicon-m-clock" class="w-4"/>
+                        {{ __('History') }}
+                    </div>
+                </x-filament::tabs.item>
+            @endif
 
             @if ($searchEnabled)
                 <x-filament::tabs.item @click="tab = 'search'" :alpine-active="'tab === \'search\''"
@@ -53,6 +64,10 @@
                                 @include('components.price-aggregates', ['aggregates' => $record->price_aggregates, 'trend' => $record->trend])
                             </div>
                         @endif
+
+                        <div class="mb-4">
+                            @livewire(\App\Filament\Resources\ProductResource\Widgets\ProductNotifications::class, ['record' => $record])
+                        </div>
                     </div>
 
                     <div class="flex-1 flex flex-col md:h-full mb-2">
@@ -87,6 +102,12 @@
             <div x-show="tab === 'insights'">
                 @include('filament.pages.product.insights.index', ['record' => $record])
             </div>
+
+            @if ($canManageHistory)
+                <div x-show="tab === 'history'">
+                    @livewire(\App\Filament\Resources\ProductResource\Widgets\PriceHistoryTable::class, ['record' => $record, 'lazy' => true])
+                </div>
+            @endif
 
             @if ($searchEnabled)
                 <div x-show="tab === 'search'">

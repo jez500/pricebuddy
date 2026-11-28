@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Enums\AiFeature;
 use App\Enums\AiProvider;
+use App\Enums\ExchangeRateProvider;
 use App\Enums\Icons;
 use App\Enums\IntegratedServices;
 use App\Enums\NotificationMethods;
@@ -12,23 +13,32 @@ use App\Filament\Actions\Notifications\TestDiscordAction;
 use App\Filament\Actions\Notifications\TestGotifyAction;
 use App\Filament\Actions\Notifications\TestTelegramAction;
 use App\Filament\Traits\FormHelperTrait;
+use App\Jobs\RegeneratePriceCache;
+use App\Jobs\UpdateCurrencyConversionJob;
 use App\Models\UrlResearch;
 use App\Rules\ValidCron;
 use App\Services\AiService;
+use App\Services\CurrencyConverter;
 use App\Services\Helpers\CurrencyHelper;
 use App\Services\Helpers\IntegrationHelper;
 use App\Services\Helpers\LocaleHelper;
 use App\Services\Helpers\ScheduleHelper;
+use App\Services\Helpers\SettingsHelper;
 use App\Services\OllamaService;
 use App\Services\SearchService;
 use App\Settings\AppSettings;
+use Filament\Forms\Components\Actions;
 use Filament\Forms\Components\Actions\Action;
+use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Group;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Tabs;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Notifications\Notification;
@@ -72,10 +82,92 @@ class AppSettingsPage extends SettingsPage
 
     public function save(): void
     {
+        $conversionBefore = $this->currencyConversionState();
+
         parent::save();
 
         Cache::flush();
         Once::flush();
+        SettingsHelper::$settings = null;
+
+        // Changed conversion settings (or the default currency they convert into)
+        // change every displayed price, so fetch rates and rebuild the price caches.
+        if ($conversionBefore !== $this->currencyConversionState()) {
+            UpdateCurrencyConversionJob::dispatch();
+
+            Notification::make()
+                ->title(__('Currency conversion updated'))
+                ->body(__('Prices are being recalculated in the background.'))
+                ->success()
+                ->send();
+        }
+    }
+
+    /**
+     * The saved settings that decide how prices are converted.
+     *
+     * @return array<string, mixed>
+     */
+    protected function currencyConversionState(): array
+    {
+        // Read the settings as saved, not a copy cached earlier in the request.
+        SettingsHelper::$settings = null;
+        $converter = CurrencyConverter::new();
+        $converter->flush();
+
+        if (! $converter->isEnabled()) {
+            return ['enabled' => false];
+        }
+
+        $provider = $converter->provider();
+        $manualRates = $provider->isRemote() ? [] : $converter->manualRates();
+        ksort($manualRates);
+
+        return [
+            'provider' => $provider->value,
+            'currency' => $converter->targetCurrency(),
+            'manual_rates' => $manualRates,
+        ];
+    }
+
+    /**
+     * Download exchange rates now with the saved settings, then rebuild the price caches.
+     */
+    public function fetchExchangeRates(): void
+    {
+        $converter = CurrencyConverter::new();
+
+        if (! $converter->isEnabled() || ! $converter->provider()->isRemote()) {
+            Notification::make()->title(__('Save your settings first.'))->warning()->send();
+
+            return;
+        }
+
+        $results = $converter->syncRates();
+        $errors = collect($results)->filter(fn (array $result): bool => $result['error'] !== null);
+
+        if ($results === []) {
+            Notification::make()->title(__('No store uses a currency other than :currency.', ['currency' => $converter->targetCurrency()]))->info()->send();
+
+            return;
+        }
+
+        if (CurrencyConverter::ratesChanged($results)) {
+            RegeneratePriceCache::dispatch();
+        }
+
+        $summary = collect($results)
+            // The error text comes from the rate provider, so escape it before it is shown as HTML.
+            ->map(fn (array $result, string $currency): string => e($result['error'] === null
+                ? __(':currency: :count new rates', ['currency' => $currency, 'count' => $result['added']])
+                : $currency.': '.$result['error']))
+            ->implode('<br>');
+
+        Notification::make()
+            ->title($errors->isEmpty() ? __('Exchange rates updated') : __('Some exchange rates could not be fetched'))
+            ->body(new HtmlString($summary))
+            ->status($errors->isEmpty() ? 'success' : 'warning')
+            ->send();
     }
 
     /**
@@ -127,11 +219,56 @@ class AppSettingsPage extends SettingsPage
     }
 
     /**
+     * Record on each manual rate the default currency it was entered for (entered_for).
+     * A rate that is new or edited gets the current default currency. A rate that is
+     * unchanged keeps the currency it was entered for, so after the default currency
+     * changes, each rate stays unused until that rate itself is entered again.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function stampManualRates(array $data): array
+    {
+        $key = CurrencyConverter::SETTINGS_KEY.'.manual_rates';
+        $rows = data_get($data, $key);
+
+        if (! is_array($rows)) {
+            return $data;
+        }
+
+        $target = strtoupper((string) data_get($data, 'default_locale_settings.currency', CurrencyHelper::getCurrency()));
+        $saved = collect((array) data_get(AppSettings::new()->toArray(), $key, []))
+            ->filter(fn ($row): bool => is_array($row) && filled($row['currency'] ?? null))
+            ->keyBy(fn (array $row): string => strtoupper((string) $row['currency']));
+
+        foreach ($rows as $index => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $previous = $saved->get(strtoupper((string) ($row['currency'] ?? '')));
+            $unchanged = $previous !== null
+                && filled($previous['entered_for'] ?? null)
+                && is_numeric($previous['rate'] ?? null)
+                && is_numeric($row['rate'] ?? null)
+                && round((float) $previous['rate'], 10) === round((float) $row['rate'], 10);
+
+            $rows[$index]['entered_for'] = $unchanged ? strtoupper((string) $previous['entered_for']) : $target;
+        }
+
+        data_set($data, $key, $rows);
+
+        return $data;
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $data = $this->stampManualRates($data);
+
         $existingProviders = collect(
             data_get(AppSettings::new()->toArray(), 'integrated_services.ai.providers', [])
         );
@@ -202,6 +339,12 @@ class AppSettingsPage extends SettingsPage
                             $this->getNtfySettings(),
                         ]),
 
+                    Tabs\Tab::make('Currency')
+                        ->icon('heroicon-o-currency-dollar')
+                        ->schema([
+                            $this->getCurrencyConversionSection(),
+                        ]),
+
                     Tabs\Tab::make('AI')
                         ->icon('heroicon-o-sparkles')
                         ->schema([
@@ -211,82 +354,143 @@ class AppSettingsPage extends SettingsPage
         ]);
     }
 
-    protected function getScrapeSection(): Group
+    protected function getScrapeSection(): Fieldset
     {
-        return Group::make([
-            self::makeSettingsHeading('Scrape Settings', __('Settings for scraping')),
+        return self::makeFieldset('Scrape Settings', __('When product pages are fetched, and how failed fetches are retried.'), [
+            TextInput::make('scrape_schedule')
+                ->label('Fetch schedule')
+                ->hintIcon(Icons::Help->value, 'Cron expression to control scraping. Use https://crontab.guru to build an expression.')
+                ->rule(new ValidCron)
+                ->live()
+                ->helperText(fn (Get $get) => ScheduleHelper::parseCronExpression($get('scrape_schedule')))
+                ->required(),
+            TextInput::make('scrape_cache_ttl')
+                ->label('Scrape cache ttl')
+                ->hintIcon(Icons::Help->value, 'After a page is scraped, how many minutes will be the page html be cached for')
+                ->numeric()
+                ->minValue(1)
+                ->required(),
+            TextInput::make('sleep_seconds_between_scrape')
+                ->label('Seconds to wait before fetching next page')
+                ->hintIcon(Icons::Help->value, 'It is recommended to wait a few seconds between fetching pages to prevent being blocked')
+                ->numeric()
+                ->minValue(1)
+                ->required(),
+            TextInput::make('max_attempts_to_scrape')
+                ->label('Max scrape attempts')
+                ->hintIcon(Icons::Help->value, 'How many times to attempt to scrape a page before giving up')
+                ->numeric()
+                ->minValue(1)
+                ->required(),
+            TextInput::make('scrape_retry_max_attempts')
+                ->label('Max scrape attempts (incl. retries)')
+                ->hintIcon(Icons::Help->value, 'Total scrape attempts for a failed URL, including the original. Set to 1 to disable delayed retries.')
+                ->integer()
+                ->minValue(1)
+                ->required(),
+            TextInput::make('scrape_retry_delay_minutes')
+                ->label('Minutes between retry attempts')
+                ->hintIcon(Icons::Help->value, 'How long to wait before retrying a failed URL scrape')
+                ->integer()
+                ->minValue(1)
+                ->required(),
+        ]);
+    }
+
+    protected function getLocaleSection(): Fieldset
+    {
+        return self::makeFieldset('Locale', __('The default locale and currency for reading and showing prices.'), self::getLocaleFormFields('default_locale_settings'));
+    }
+
+    protected function getCurrencyConversionSection(): Fieldset
+    {
+        $target = CurrencyHelper::getCurrency();
+
+        return self::makeFieldset('Currency conversion', __(
+            'Show prices from stores in other currencies in :currency, so you can compare stores and alerts work across currencies. Each price uses the exchange rate from the day it was found. Stored prices do not change, so turning this off shows the original prices again.',
+            ['currency' => $target]
+        ), [
             Group::make([
-                TextInput::make('scrape_schedule')
-                    ->label('Fetch schedule')
-                    ->hintIcon(Icons::Help->value, 'Cron expression to control scraping. Use https://crontab.guru to build an expression.')
-                    ->rule(new ValidCron)
-                    ->live()
-                    ->helperText(fn (Get $get) => ScheduleHelper::parseCronExpression($get('scrape_schedule')))
-                    ->required(),
-                TextInput::make('scrape_cache_ttl')
-                    ->label('Scrape cache ttl')
-                    ->hintIcon(Icons::Help->value, 'After a page is scraped, how many minutes will be the page html be cached for')
-                    ->numeric()
-                    ->minValue(1)
-                    ->required(),
-                TextInput::make('sleep_seconds_between_scrape')
-                    ->label('Seconds to wait before fetching next page')
-                    ->hintIcon(Icons::Help->value, 'It is recommended to wait a few seconds between fetching pages to prevent being blocked')
-                    ->numeric()
-                    ->minValue(1)
-                    ->required(),
-                TextInput::make('max_attempts_to_scrape')
-                    ->label('Max scrape attempts')
-                    ->hintIcon(Icons::Help->value, 'How many times to attempt to scrape a page before giving up')
-                    ->numeric()
-                    ->minValue(1)
-                    ->required(),
-                TextInput::make('scrape_retry_max_attempts')
-                    ->label('Max scrape attempts (incl. retries)')
-                    ->hintIcon(Icons::Help->value, 'Total scrape attempts for a failed URL, including the original. Set to 1 to disable delayed retries.')
-                    ->integer()
-                    ->minValue(1)
-                    ->required(),
-                TextInput::make('scrape_retry_delay_minutes')
-                    ->label('Minutes between retry attempts')
-                    ->hintIcon(Icons::Help->value, 'How long to wait before retrying a failed URL scrape')
-                    ->integer()
-                    ->minValue(1)
-                    ->required(),
-            ])->columns(2),
-        ]);
+                Toggle::make('enabled')
+                    ->label(__('Convert prices to :currency', ['currency' => $target]))
+                    ->live(),
+
+                Group::make([
+                    Radio::make('provider')
+                        ->label('Exchange rates')
+                        ->options(collect(ExchangeRateProvider::cases())
+                            ->mapWithKeys(fn (ExchangeRateProvider $provider): array => [$provider->value => $provider->getLabel()])
+                            ->all())
+                        ->descriptions(collect(ExchangeRateProvider::cases())
+                            ->mapWithKeys(fn (ExchangeRateProvider $provider): array => [$provider->value => $provider->getDescription()])
+                            ->all())
+                        ->default(ExchangeRateProvider::Frankfurter->value)
+                        ->required()
+                        ->live(),
+
+                    Repeater::make('manual_rates')
+                        ->label('Manual rates')
+                        ->addActionLabel('Add rate')
+                        ->helperText(fn (): string => ($stale = CurrencyConverter::new()->staleManualRates())
+                            ? __('The rates for :list were entered for another default currency, so they are not used. Enter them again in :currency.', ['list' => implode(', ', array_keys($stale)), 'currency' => $target])
+                            : __('How many :currency one unit of each currency is worth.', ['currency' => $target]))
+                        ->visible(fn (Get $get): bool => $get('provider') === ExchangeRateProvider::Manual->value)
+                        ->schema([
+                            Select::make('currency')
+                                ->label('Currency')
+                                ->searchable()
+                                ->options(LocaleHelper::getAllCurrencyLocalesAsOptions())
+                                ->required()
+                                ->distinct(),
+                            TextInput::make('rate')
+                                ->label(__('Value of 1 unit in :currency', ['currency' => $target]))
+                                ->numeric()
+                                ->minValue(0.000001)
+                                ->required(),
+                        ])
+                        ->columns(2),
+
+                    Fieldset::make(__('Rates in use'))
+                        ->schema([
+                            Placeholder::make('rates_status')
+                                ->hiddenLabel()
+                                ->columnSpanFull()
+                                ->content(fn (): HtmlString => new HtmlString(view('filament.pages.settings.exchange-rates-status', [
+                                    'converter' => CurrencyConverter::new(),
+                                ])->render())),
+
+                            Actions::make([
+                                Action::make('fetchExchangeRates')
+                                    ->label('Fetch rates now')
+                                    ->icon('heroicon-m-arrow-path')
+                                    ->color('gray')
+                                    ->action(fn (AppSettingsPage $livewire) => $livewire->fetchExchangeRates()),
+                            ])->visible(fn (Get $get): bool => $get('provider') !== ExchangeRateProvider::Manual->value),
+                        ]),
+                ])->hidden(fn (Get $get): bool => ! $get('enabled')),
+            ])->statePath(CurrencyConverter::SETTINGS_KEY)->columnSpanFull(),
+        ], columns: 1);
     }
 
-    protected function getLocaleSection(): Group
+    protected function getLoggingSection(): Fieldset
     {
-        return Group::make([
-            self::makeSettingsHeading('Locale', __('Default region and locale settings')),
-            Group::make(self::getLocaleFormFields('default_locale_settings'))->columns(2),
+        return self::makeFieldset('Logging', __('How long log messages are kept.'), [
+            Select::make('log_retention_days')
+                ->label('Log retention days')
+                ->options([
+                    7 => '7 days',
+                    14 => '14 days',
+                    30 => '30 days',
+                    90 => '90 days',
+                    180 => '180 days',
+                    365 => '365 days',
+                ])
+                ->hintIcon(Icons::Help->value, 'How many days to keep logs for')
+                ->required(),
         ]);
     }
 
-    protected function getLoggingSection(): Group
-    {
-        return Group::make([
-            self::makeSettingsHeading('Logging', __('Settings for logging')),
-            Group::make([
-                Select::make('log_retention_days')
-                    ->label('Log retention days')
-                    ->options([
-                        7 => '7 days',
-                        14 => '14 days',
-                        30 => '30 days',
-                        90 => '90 days',
-                        180 => '180 days',
-                        365 => '365 days',
-                    ])
-                    ->hintIcon(Icons::Help->value, 'How many days to keep logs for')
-                    ->required(),
-            ])->columns(2),
-        ]);
-    }
-
-    protected function getEmailSettings(): Group
+    protected function getEmailSettings(): Fieldset
     {
         return self::makeSettingsSection(
             'Email',
@@ -327,7 +531,7 @@ class AppSettingsPage extends SettingsPage
         );
     }
 
-    protected function getPushoverSettings(): Group
+    protected function getPushoverSettings(): Fieldset
     {
         return self::makeSettingsSection(
             'Pushover',
@@ -344,7 +548,7 @@ class AppSettingsPage extends SettingsPage
         );
     }
 
-    protected function getGotifySettings(): Group
+    protected function getGotifySettings(): Fieldset
     {
         return self::makeSettingsSection(
             'Gotify',
@@ -369,7 +573,7 @@ class AppSettingsPage extends SettingsPage
         );
     }
 
-    protected function getAppriseSettings(): Group
+    protected function getAppriseSettings(): Fieldset
     {
         return self::makeSettingsSection(
             'Apprise',
@@ -393,7 +597,7 @@ class AppSettingsPage extends SettingsPage
         );
     }
 
-    protected function getTelegramSettings(): Group
+    protected function getTelegramSettings(): Fieldset
     {
         return self::makeSettingsSection(
             'Telegram',
@@ -416,7 +620,7 @@ class AppSettingsPage extends SettingsPage
         );
     }
 
-    protected function getDiscordSettings(): Group
+    protected function getDiscordSettings(): Fieldset
     {
         return self::makeSettingsSection(
             'Discord',
@@ -440,7 +644,7 @@ class AppSettingsPage extends SettingsPage
         );
     }
 
-    protected function getNtfySettings(): Group
+    protected function getNtfySettings(): Fieldset
     {
         return self::makeSettingsSection(
             'ntfy',
@@ -465,7 +669,7 @@ class AppSettingsPage extends SettingsPage
         );
     }
 
-    protected function getSearXngSettings(): Group
+    protected function getSearXngSettings(): Fieldset
     {
         return self::makeSettingsSection(
             'SearXng',
@@ -525,7 +729,7 @@ class AppSettingsPage extends SettingsPage
         );
     }
 
-    protected function getAiSettings(): Group
+    protected function getAiSettings(): Fieldset
     {
         return self::makeSettingsSection(
             'AI',

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\StoreResource\Api\Requests;
 
 use App\Enums\ScraperService;
 use App\Enums\ScraperStrategyType;
+use App\Enums\VariantSourceType;
 use App\Rules\ScrapeStrategyValue;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -42,7 +43,52 @@ class CreateStoreRequest extends FormRequest
             'settings.locale_settings.locale' => 'nullable|string',
             'settings.locale_settings.currency' => 'nullable|string',
             'notes' => 'nullable|string',
-        ], self::getStrategyRules());
+        ], self::getStrategyRules(), self::getVariantStrategyRules(), self::getPriceAdjustmentRules());
+    }
+
+    /**
+     * Optional variants strategy: where the store lists product variants (sizes,
+     * colours, ...). Only used by URLs that track a variant.
+     */
+    public static function getVariantStrategyRules(): array
+    {
+        return [
+            'scrape_strategy.variants' => 'nullable|array',
+            'scrape_strategy.variants.type' => 'required_with:scrape_strategy.variants|in:'.implode(',', VariantSourceType::values()),
+            'scrape_strategy.variants.value' => 'nullable|string|required_if:scrape_strategy.variants.type,selector,regex,dom',
+            'scrape_strategy.variants.path' => 'nullable|string',
+            'scrape_strategy.variants.options' => 'nullable|array',
+            'scrape_strategy.variants.options.*' => 'string',
+            'scrape_strategy.variants.availability' => 'nullable|string',
+            'scrape_strategy.variants.out_of_stock' => 'nullable|string',
+            'scrape_strategy.variants.price' => 'nullable|string',
+            'scrape_strategy.variants.id' => 'nullable|string',
+            'scrape_strategy.variants.price_divisor' => 'nullable|numeric|gt:0',
+        ];
+    }
+
+    /**
+     * The optional price adjustments and shipping strategy, shared with UpdateStoreRequest.
+     * A shipping strategy cannot use schema_org.
+     *
+     * @return array<string, mixed>
+     */
+    public static function getPriceAdjustmentRules(): array
+    {
+        $shippingTypes = array_diff(ScraperStrategyType::values(), [ScraperStrategyType::SchemaOrg->value]);
+
+        return [
+            'settings.price_adjustments' => 'sometimes|array',
+            'settings.price_adjustments.tax_included_percent' => 'nullable|numeric|min:0|max:100',
+            'settings.price_adjustments.tax_percent' => 'nullable|numeric|min:0|max:100',
+            'settings.price_adjustments.shipping_cost' => 'nullable|numeric|min:0',
+            'settings.price_adjustments.free_shipping_from' => 'nullable|numeric|min:0',
+            'settings.price_adjustments.tax_on_shipping' => 'nullable|boolean',
+            'scrape_strategy.shipping.type' => 'sometimes|in:'.implode(',', $shippingTypes),
+            'scrape_strategy.shipping.value' => [new ScrapeStrategyValue],
+            'scrape_strategy.shipping.prepend' => 'nullable|string',
+            'scrape_strategy.shipping.append' => 'nullable|string',
+        ];
     }
 
     public static function getStrategyRules(): array

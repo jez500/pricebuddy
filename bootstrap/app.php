@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\KeepSsoRedirectOnSite;
 use App\Services\Helpers\ScheduleHelper;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
@@ -32,6 +33,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // AuthenticateSession logs the user out after a password change, and the next
         // request then failed with "Route [login] not defined" (#236).
         $middleware->redirectGuestsTo(fn () => route('filament.admin.auth.login'));
+
+        // The SSO plugin redirects to the Referer after a login. Keep that on this site.
+        $middleware->appendToGroup('web', KeepSsoRedirectOnSite::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

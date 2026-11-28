@@ -7,6 +7,7 @@ use App\Models\Store;
 use App\Services\AutoCreateStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AutoCreateStoreTest extends TestCase
@@ -295,6 +296,34 @@ class AutoCreateStoreTest extends TestCase
     protected function getHtml(string $name): string
     {
         return file_get_contents(__DIR__.'/../../Fixtures/AutoCreateStore/'.$name.'.html');
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string, 2: float}>
+     */
+    public static function regexPriceProvider(): array
+    {
+        return [
+            'quoted json price with grouping' => ['<script>{"price": "1,299.00"}</script>', '~\"price\"\:\s?\"(.*?)\"~', 1299.0],
+            'quoted json price with symbol' => ['<script>{"price": "$49.95"}</script>', '~\"price\"\:\s?\"(.*?)\"~', 49.95],
+            'unquoted json price' => ['<script>{"price": 99.9}</script>', '~\"price\"\:\s?(\d[\d,]*(?:\.\d{1,2})?)~', 99.9],
+            'dollar price wins over a token that contains Rs' => ['<p data-nonce="N9Rs5ZQ">x</p><span>$149.99</span>', '~>\$([\d,]+(\.\d{2})?)<~', 149.99],
+            'rupee symbol' => ['<span>₹1,999</span>', '~₹\s*(\d[\d,]*(?:\.\d{2})?)~', 1999.0],
+            'rupee abbreviation' => ['<span>Rs. 2,499.00</span>', '~(?<![A-Za-z0-9])Rs\.?\s*(\d[\d,]*(?:\.\d{2})?)~', 2499.0],
+        ];
+    }
+
+    #[DataProvider('regexPriceProvider')]
+    public function test_default_price_regexes(string $body, string $expectedRegex, float $expectedPrice): void
+    {
+        $html = '<html><head><title>My product</title></head><body><h1>My product</h1>'.$body.'</body></html>';
+        $autoCreateStore = new AutoCreateStore($this->testUrl, $html);
+
+        $price = $autoCreateStore->strategyParse()['price'];
+
+        $this->assertSame('regex', $price['type']);
+        $this->assertSame($expectedRegex, $price['value']);
+        $this->assertEquals($expectedPrice, $price['data']);
     }
 
     protected function fakeResponse(string $name, string $domain = 'example.com*'): void

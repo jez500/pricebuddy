@@ -60,6 +60,8 @@ class AddUrlsHandler extends Handlers
             $request->validated('urls'),
             (int) auth()->id(),
             (float) $request->validated('price_factor', 1),
+            $request->validated('variant'),
+            (bool) $request->validated('ignore_shipping', false),
         );
 
         return response()->json([
