@@ -9,6 +9,17 @@ it will be available to all users. Any user can edit a store. Only an admin
 can delete a store, because deleting it also deletes every user's URLs and
 prices for that store.
 
+The store page groups its settings in tabs:
+
+* **Store** - The name, domains, locale and currency, and notes.
+* **Product data** - Where to find the title, price and image on a product page.
+* **Stock & variants** - The [availability strategy](#availability-strategy), the
+  option to treat a missing price as out of stock, the text that maps to each stock
+  status, and the [variants strategy](#variants-strategy).
+* **Price adjustments** - [Tax and shipping](#price-adjustments), including the
+  [shipping strategy](#shipping-strategy).
+* **Advanced** - The [scraper service](#scraper-service), cookies and AI options.
+
 Below will go into more detail on how to add or configure your own stores.
 
 ## Flipkart and Amazon India
@@ -150,7 +161,7 @@ pre-order, back order, sold out, or discontinued.
 To configure it:
 
 * Add an availability strategy to scrape the availability text from the page
-* Add match values to map that scraped text to a status
+* Under **Stock status text**, add match values to map that scraped text to a status
 * Choose a default status when no match is found
 
 This lets PriceBuddy show stock information in the product view and avoid
@@ -440,7 +451,7 @@ after 30 minutes the recalculation is taken as abandoned: saving goes ahead, and
 one can start.
 
 To recalculate later, use **Recalculate prices** at the end of the **Price adjustments**
-section of the store page. It works
+tab of the store page. It works
 out saved prices again with the saved settings, for all past prices or since a date.
 Use it if a recalculation stopped with an error, or after changing settings with "New
 prices only". It cannot start while another one is under way.

@@ -12,6 +12,8 @@ use App\Filament\Resources\ProductResource\Actions\ResumeBulkAction;
 use App\Filament\Resources\ProductResource\Api\Transformers\ProductTransformer;
 use App\Filament\Resources\ProductResource\Columns\ProductCardColumn;
 use App\Filament\Resources\ProductResource\Pages;
+use App\Filament\Resources\ProductResource\Widgets\UrlsTableWidget;
+use App\Filament\Traits\FormHelperTrait;
 use App\Models\Product;
 use App\Models\Tag;
 use App\Providers\Filament\AdminPanelProvider;
@@ -38,6 +40,8 @@ use Illuminate\View\ComponentAttributeBag;
 
 class ProductResource extends Resource
 {
+    use FormHelperTrait;
+
     protected static ?string $model = Product::class;
 
     protected static ?int $navigationSort = -1;
@@ -169,124 +173,152 @@ class ProductResource extends Resource
     public static function editForm(Form $form): array
     {
         return [
-            Forms\Components\Section::make('Basics')->schema([
-                TextInput::make('title')
-                    ->label('Product title')
-                    ->hintIcon(Icons::Help->value, 'The name of the product'),
+            Forms\Components\Tabs::make('Product')
+                ->persistTabInQueryString()
+                ->columnSpanFull()
+                ->tabs([
+                    Forms\Components\Tabs\Tab::make('Product')
+                        ->icon('heroicon-o-shopping-bag')
+                        ->schema([
+                            self::makeFormDescription('product', __('The name and image shown for this product.')),
+                            Forms\Components\Group::make([
+                                TextInput::make('title')
+                                    ->label('Title')
+                                    ->columnSpanFull(),
 
-                TextInput::make('image')
-                    ->label('Image Url')
-                    ->hintIcon(Icons::Help->value, 'The Image URL of the product'),
+                                TextInput::make('image')
+                                    ->label('Image URL')
+                                    ->columnSpanFull(),
 
-                TextInput::make('unit_of_measure')
-                    ->label('Sold as')
-                    ->placeholder('e.g. tablets, bags, 100g')
-                    ->maxLength(50)
-                    ->hintIcon(Icons::Help->value, 'Displayed after the price factor, e.g. (2 tablets)'),
+                                Select::make('tags')
+                                    ->label('Tags')
+                                    ->multiple()
+                                    ->relationship(
+                                        'tags',
+                                        'name',
+                                        modifyQueryUsing: fn (Builder $query) => $query->where('user_id', auth()->id())
+                                    )
+                                    ->searchable()
+                                    ->preload()
+                                    ->native(false)
+                                    ->createOptionForm([
+                                        TextInput::make('name')
+                                            ->label('Tag name')
+                                            ->required()
+                                            ->maxLength(255)
+                                            ->unique(
+                                                Tag::class,
+                                                'name',
+                                                ignoreRecord: true,
+                                                modifyRuleUsing: fn ($rule) => $rule->where('user_id', auth()->id())
+                                            ),
 
-                Select::make('status')
-                    ->options(Statuses::class)
-                    ->default(Statuses::Published)
-                    ->preload()
-                    ->hintIcon(Icons::Help->value, 'Only published products get price history')
-                    ->native(false),
+                                        TextInput::make('weight')
+                                            ->label('Sort weight')
+                                            ->numeric()
+                                            ->default(0)
+                                            ->helperText(TagResource::getWeightHelperText()),
 
-                Select::make('tags')
-                    ->label('Tags')
-                    ->multiple()
-                    ->relationship(
-                        'tags',
-                        'name',
-                        modifyQueryUsing: fn (Builder $query) => $query->where('user_id', auth()->id())
-                    )
-                    ->searchable()
-                    ->preload()
-                    ->native(false)
-                    ->createOptionForm([
-                        TextInput::make('name')
-                            ->label('Tag name')
-                            ->required()
-                            ->maxLength(255)
-                            ->unique(
-                                Tag::class,
-                                'name',
-                                ignoreRecord: true,
-                                modifyRuleUsing: fn ($rule) => $rule->where('user_id', auth()->id())
-                            ),
+                                        Hidden::make('user_id')
+                                            ->default(auth()->id()),
+                                    ])
+                                    ->createOptionUsing(fn (array $data) => Tag::create($data)->id)
+                                    ->getOptionLabelsUsing(fn (array $values): array => Tag::whereIn('id', $values)
+                                        ->where('user_id', auth()->id())
+                                        ->pluck('name', 'id')
+                                        ->toArray()
+                                    )
+                                    ->placeholder('Search tags or create new...')
+                                    ->noSearchResultsMessage('No tags found'),
 
-                        TextInput::make('weight')
-                            ->label('Sort weight')
-                            ->numeric()
-                            ->default(0)
-                            ->helperText(TagResource::getWeightHelperText()),
+                                TextInput::make('unit_of_measure')
+                                    ->label('Sold as')
+                                    ->placeholder('e.g. tablets, bags, 100g')
+                                    ->maxLength(50)
+                                    ->hintIcon(Icons::Help->value, 'The unit of the price factor, shown after it, for example "(2 tablets)"'),
+                            ])->columns(2),
+                        ]),
 
-                        Hidden::make('user_id')
-                            ->default(auth()->id()),
-                    ])
-                    ->createOptionUsing(fn (array $data) => Tag::create($data)->id)
-                    ->getOptionLabelsUsing(fn (array $values): array => Tag::whereIn('id', $values)
-                        ->where('user_id', auth()->id())
-                        ->pluck('name', 'id')
-                        ->toArray()
-                    )
-                    ->placeholder('Search tags or create new...')
-                    ->noSearchResultsMessage('No tags found'),
+                    Forms\Components\Tabs\Tab::make('URLs')
+                        ->icon('heroicon-o-link')
+                        ->schema([
+                            Forms\Components\Livewire::make(UrlsTableWidget::class)
+                                ->key('product-urls'),
+                        ]),
 
-                Select::make('weight')
-                    ->label('Homepage sort order')
-                    ->hintIcon(Icons::Help->value, 'The lower the number the higher it will appear on the homepage')
-                    ->default('0')
-                    ->options(collect(range(-50, 50))->mapWithKeys(fn ($value) => [strval($value) => strval($value)])->all()),
+                    Forms\Components\Tabs\Tab::make('Alerts')
+                        ->icon('heroicon-o-bell')
+                        ->schema([
+                            self::makeFormDescription('alerts', __('When to send you a notification. Choose how you get notifications in your account settings.')),
+                            Forms\Components\Group::make([
+                                TextInput::make('notify_price')
+                                    ->label('Target price')
+                                    ->nullable()
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->prefix(CurrencyHelper::getSymbol())
+                                    ->hintIcon(Icons::Help->value, 'Notify you when the price is at or below this amount'),
 
-                Forms\Components\Toggle::make('favourite')
-                    ->label('Favourite')
-                    ->hintIcon(Icons::Help->value, 'Mark this product as favourite')
-                    ->default(true),
-            ])
-                ->columns(2)
-                ->description('Product info'),
+                                TextInput::make('notify_percent')
+                                    ->label('Price drop')
+                                    ->nullable()
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->maxValue(100)
+                                    ->suffix('%')
+                                    ->hintIcon(Icons::Help->value, 'Notify you when the price is this percentage below the first price recorded'),
 
-            Forms\Components\Section::make('Notifications')->schema([
-                TextInput::make('notify_price')
-                    ->nullable()
-                    ->suffix(CurrencyHelper::getSymbol())
-                    ->hintIcon(Icons::Help->value, 'Get notified when price is equal or less than this value')
-                    ->numeric(),
+                                Forms\Components\Toggle::make('notify_in_stock')
+                                    ->label('Back in stock')
+                                    ->helperText('Notify you when a URL that was out of stock is available again.')
+                                    ->columnSpanFull(),
 
-                TextInput::make('notify_percent')
-                    ->nullable()
-                    ->hintIcon(Icons::Help->value, 'Get notified when price drops below specified percentage')
-                    ->suffix('%')
-                    ->numeric(),
+                                Forms\Components\Toggle::make('notify_on_change')
+                                    ->label('Any price change')
+                                    ->helperText('Notify you each time a price goes up or down, also when the target price and price drop are not reached.')
+                                    ->columnSpanFull(),
+                            ])->columns(2),
+                        ]),
 
-                Forms\Components\Toggle::make('notify_in_stock')
-                    ->label('Notify when back in stock')
-                    ->hintIcon(Icons::Help->value, 'Get notified when a tracked url for this product becomes available again after being out of stock')
-                    ->columnSpanFull(),
+                    Forms\Components\Tabs\Tab::make('Tracking')
+                        ->icon('heroicon-o-clock')
+                        ->schema([
+                            self::makeFieldset('Price checks', __('When this product is checked for new prices.'), [
+                                Select::make('status')
+                                    ->options(Statuses::class)
+                                    ->default(Statuses::Published)
+                                    ->required()
+                                    ->native(false)
+                                    ->hintIcon(Icons::Help->value, 'Only published products are checked and shown on the dashboard'),
 
-                Forms\Components\Toggle::make('notify_on_change')
-                    ->label('Notify on any price change')
-                    ->hintIcon(Icons::Help->value, 'Get notified every time the price of a tracked url goes up or down, regardless of the price and percent above')
-                    ->columnSpanFull(),
+                                Select::make('refresh_interval')
+                                    ->label('Check frequency')
+                                    ->placeholder('Use the global schedule')
+                                    ->options(self::REFRESH_INTERVALS)
+                                    ->native(false)
+                                    ->hintIcon(Icons::Help->value, 'Leave empty to use the global schedule. Some stores block very frequent checks'),
 
-            ])
-                ->columns(2)
-                ->description('Notification settings'),
+                                Forms\Components\Toggle::make('paused')
+                                    ->label('Pause checks')
+                                    ->helperText('Stop checking this product until you turn this off.')
+                                    ->columnSpanFull(),
+                            ]),
 
-            Forms\Components\Section::make('Schedule')->schema([
-                Select::make('refresh_interval')
-                    ->label('Check frequency')
-                    ->placeholder('Use global schedule (default)')
-                    ->options(self::REFRESH_INTERVALS)
-                    ->native(false)
-                    ->hintIcon(Icons::Help->value, 'How often to check this product. Leave empty to follow the global fetch schedule. Very short intervals may get you blocked by some stores.'),
+                            self::makeFieldset('Dashboard', __('How this product shows on the dashboard.'), [
+                                Forms\Components\Toggle::make('favourite')
+                                    ->label('Favourite')
+                                    ->helperText('Show this product in the product groups on the dashboard.')
+                                    ->default(true)
+                                    ->columnSpanFull(),
 
-                Forms\Components\Toggle::make('paused')
-                    ->label('Pause checking')
-                    ->hintIcon(Icons::Help->value, 'Temporarily stop checking this product. It is skipped by both the global schedule and any custom frequency.'),
-            ])
-                ->columns(2)
-                ->description('How often this product is checked'),
+                                Select::make('weight')
+                                    ->label('Sort order')
+                                    ->hintIcon(Icons::Help->value, 'Lower numbers show first')
+                                    ->default('0')
+                                    ->options(collect(range(-50, 50))->mapWithKeys(fn ($value) => [strval($value) => strval($value)])->all()),
+                            ]),
+                        ]),
+                ]),
         ];
     }
 

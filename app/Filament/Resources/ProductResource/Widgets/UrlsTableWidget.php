@@ -32,7 +32,7 @@ class UrlsTableWidget extends BaseWidget
         $product = $this->record;
 
         return $table
-            ->heading('Product Urls')
+            ->heading('Product URLs')
             ->query(
                 $product->urls()->with('store')->getQuery()
             )

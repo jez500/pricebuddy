@@ -26,10 +26,43 @@ class StoreAvailabilitySchemaOrgTest extends TestCase
         ]);
 
         Livewire::test(EditStore::class, ['record' => $store->getKey()])
-            ->assertSee('Match values')
+            ->assertSee('Stock status text')
             ->assertSee('Default status')
             ->set('data.scrape_strategy.availability.type', 'schema_org')
-            ->assertDontSee('Match values')
+            ->assertDontSee('Stock status text')
             ->assertDontSee('Default status');
+    }
+
+    public function test_the_store_form_groups_its_fields_in_tabs(): void
+    {
+        $store = Store::factory()->create();
+
+        Livewire::test(EditStore::class, ['record' => $store->getKey()])
+            ->assertSeeText('Store')
+            ->assertSeeText('Product data')
+            ->assertSeeText('Stock & variants')
+            ->assertSeeText('Price adjustments')
+            ->assertSeeText('Advanced');
+    }
+
+    public function test_saved_stock_text_is_kept_while_the_availability_value_is_empty(): void
+    {
+        $store = Store::factory()->create([
+            'settings' => ['locale_settings' => ['locale' => 'en', 'currency' => 'AUD']],
+            'scrape_strategy' => array_merge(Store::factory()->make()->scrape_strategy->toArray(), [
+                'availability' => [
+                    'type' => 'selector',
+                    'value' => '',
+                    'match' => ['out_of_stock' => ['type' => 'match', 'value' => 'Sold out'], 'default' => 'in_stock'],
+                ],
+            ]),
+        ]);
+
+        Livewire::test(EditStore::class, ['record' => $store->getKey()])
+            ->assertDontSee('Stock status text')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('Sold out', data_get($store->fresh()->scrape_strategy->toArray(), 'availability.match.out_of_stock.value'));
     }
 }

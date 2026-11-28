@@ -42,7 +42,7 @@ class StoreSelfHealingToggleTest extends TestCase
         $store = Store::factory()->create(['settings' => ['scraper_service' => 'http']]);
 
         Livewire::test(EditStore::class, ['record' => $store->getKey()])
-            ->assertSee('Disable AI self-healing for this store');
+            ->assertSee('Turn off AI self-healing for this store');
     }
 
     public function test_opt_out_toggle_persists(): void
