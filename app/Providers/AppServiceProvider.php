@@ -15,7 +15,9 @@ use App\Services\CurrencyConverter;
 use App\Services\Helpers\NotificationsHelper;
 use App\Services\Helpers\QueueHelper;
 use App\Services\Helpers\SettingsHelper;
+use App\Services\Oidc\OidcClaims;
 use App\Services\Scrapers\Utf8WebScraperHttp;
+use ChrisReedIO\Socialment\Models\ConnectedAccount;
 use Filament\Facades\Filament;
 use Filament\Navigation\MenuItem;
 use Filament\Support\Facades\FilamentView;
@@ -35,11 +37,14 @@ class AppServiceProvider extends ServiceProvider
 
         // Scoped so loaded exchange rates are dropped between requests and queued jobs.
         $this->app->scoped(CurrencyConverter::class);
+        // Claims from the current OIDC login, shared between provider and role sync.
+        $this->app->scoped(OidcClaims::class);
     }
 
     public function boot(): void
     {
         $this->registerPolicies();
+        $this->doNotStoreOidcTokens();
         $this->registerFilamentSettings();
         $this->setConfigFromAppSettings();
         $this->registerAbout();
@@ -123,6 +128,18 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::define('viewApiDocs', function (?User $user) {
             return ! is_null($user);
+        });
+    }
+
+    /**
+     * Socialment saves the provider's access and refresh tokens in plain text.
+     * PriceBuddy never calls the provider after login, so don't keep them.
+     */
+    protected function doNotStoreOidcTokens(): void
+    {
+        ConnectedAccount::saving(function (ConnectedAccount $account): void {
+            $account->setAttribute('token', '');
+            $account->setAttribute('refresh_token', null);
         });
     }
 }
