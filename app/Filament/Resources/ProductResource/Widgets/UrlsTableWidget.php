@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\ProductResource\Widgets;
 
 use App\Dto\VariantFilterDto;
+use App\Filament\Concerns\HasIgnoreShippingFields;
 use App\Filament\Forms\VariantFilterFields;
 use App\Models\Product;
 use App\Models\Url;
@@ -20,6 +21,8 @@ use Illuminate\Validation\ValidationException;
 
 class UrlsTableWidget extends BaseWidget
 {
+    use HasIgnoreShippingFields;
+
     public Model|Product|null $record = null;
 
     public function table(Table $table): Table
@@ -50,6 +53,12 @@ class UrlsTableWidget extends BaseWidget
                         ->badge()
                         ->icon('heroicon-m-tag')
                         ->color('gray'),
+                    Tables\Columns\TextColumn::make('ignore_shipping')
+                        ->label('Shipping')
+                        ->getStateUsing(fn (Url $record): ?string => $record->ignore_shipping ? __('No shipping') : null)
+                        ->grow(false)
+                        ->badge()
+                        ->color('gray'),
                     Tables\Columns\TextColumn::make('price_factor')
                         ->label('Price Factor')
                         ->grow(false)
@@ -60,7 +69,7 @@ class UrlsTableWidget extends BaseWidget
             ])
             ->actions([
                 Tables\Actions\EditAction::make()
-                    ->form([
+                    ->form(fn (Url $record): array => [
                         TextInput::make('url')
                             ->label('URL')
                             ->required()
@@ -74,9 +83,12 @@ class UrlsTableWidget extends BaseWidget
                             ->minValue(0.01)
                             ->required(),
                         VariantFilterFields::make(),
+                        ...self::makeIgnoreShippingFields($record),
                     ])
+                    ->databaseTransaction()
                     ->using(function (Tables\Actions\EditAction $action, Url $record, array $data): Url {
                         $variant = $data['variant'] ?? null;
+                        $wasIgnoringShipping = self::prepareIgnoreShipping($record, $data);
 
                         // Validate/apply the URL change first so a failed change leaves
                         // nothing persisted (changeUrl fails closed) before price_factor.
@@ -101,6 +113,8 @@ class UrlsTableWidget extends BaseWidget
                         }
 
                         $record->syncStoredPricesForCurrentFactor((float) $data['price_factor']);
+
+                        self::saveIgnoreShipping($record, $data, $wasIgnoringShipping);
 
                         return $record;
                     })

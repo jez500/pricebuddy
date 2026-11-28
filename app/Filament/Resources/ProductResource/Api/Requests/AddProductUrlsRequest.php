@@ -31,6 +31,8 @@ class AddProductUrlsRequest extends FormRequest
             'price_factor' => 'sometimes|numeric|min:0.01',
             // The same variant is tracked on every URL, eg size "Small" across stores.
             ...CreateProductRequest::variantRules(),
+            // Only matters at stores that add shipping (see store price adjustments).
+            'ignore_shipping' => 'sometimes|boolean',
         ];
     }
 }

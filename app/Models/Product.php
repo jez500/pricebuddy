@@ -578,6 +578,7 @@ class Product extends Model
                 /** @var ?Price $lastScrapedPrice */
                 $lastScrapedPrice = $url->prices()->latest('id')->first();
                 $lastScrapedTimestamp = $lastScrapedPrice?->created_at;
+                $adjustedPrice = $lastScrapedPrice?->adjusted_price;
 
                 // Build trend, current price vs average price (skip for URLs with no history).
                 $trend = $urlHistory->isEmpty()
@@ -605,6 +606,7 @@ class Product extends Model
                     'unit_of_measure' => $this->unit_of_measure,
                     'availability' => $url->getAvailabilityStatus()?->value,
                     'variant' => $url->variantLabel(),
+                    'price_breakdown' => $adjustedPrice?->isAdjusted() ? $adjustedPrice->toBreakdownArray() : null,
                 ];
             })
             ->sort(function ($left, $right): int {
@@ -851,6 +853,18 @@ class Product extends Model
 
         $previous = $price->url?->previousPrice($price);
 
-        return $previous !== null && round((float) $previous->price, 2) !== round((float) $price->price, 2);
+        if ($previous === null) {
+            return false;
+        }
+
+        // The page price and the shipping read from the page are the same, so the price
+        // only moved because the store's price adjustments were changed.
+        if ($previous->scraped_price !== null && $price->scraped_price !== null
+            && round((float) $previous->scraped_price, 2) === round((float) $price->scraped_price, 2)
+            && $previous->getPageShipping() === $price->getPageShipping()) {
+            return false;
+        }
+
+        return round((float) $previous->price, 2) !== round((float) $price->price, 2);
     }
 }

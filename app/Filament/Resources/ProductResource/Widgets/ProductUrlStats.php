@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ProductResource\Widgets;
 
 use App\Dto\PriceCacheDto;
 use App\Dto\VariantFilterDto;
+use App\Filament\Concerns\HasIgnoreShippingFields;
 use App\Filament\Forms\VariantFilterFields;
 use App\Models\Product;
 use App\Models\Url;
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ProductUrlStats extends BaseWidget implements HasActions, HasForms
 {
+    use HasIgnoreShippingFields;
     use InteractsWithActions;
     use InteractsWithForms;
 
@@ -105,6 +107,19 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
             });
     }
 
+    /**
+     * One of this product's URLs. The id comes from the browser, so it is only looked up
+     * among this product's URLs.
+     */
+    protected function findProductUrl(mixed $id): ?Url
+    {
+        /** @var ?Product $product */
+        $product = $this->record;
+
+        /** @var ?Url */
+        return $id === null ? null : $product?->urls()->find($id);
+    }
+
     public function editAction(): Action
     {
         return Action::make('edit')
@@ -112,16 +127,22 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
             ->color('gray')
             ->icon('heroicon-o-pencil-square')
             ->outlined(false)
+            ->databaseTransaction()
             ->fillForm(function ($arguments) {
-                $url = Url::find($arguments['url']);
+                $url = $this->findProductUrl($arguments['url'] ?? null);
+
+                if (! $url) {
+                    return [];
+                }
 
                 return [
                     'url' => $url->url,
                     'price_factor' => $url->price_factor,
                     'variant' => $url->variant,
+                    'ignore_shipping' => $url->ignore_shipping,
                 ];
             })
-            ->form([
+            ->form(fn (array $arguments): array => [
                 TextInput::make('url')
                     ->label('URL')
                     ->required()
@@ -135,10 +156,22 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
                     ->minValue(0.01)
                     ->required(),
                 VariantFilterFields::make(),
+                ...self::makeIgnoreShippingFields($this->findProductUrl($arguments['url'] ?? null)),
             ])
             ->action(function (Action $action, $arguments, $data) {
-                $url = Url::find($arguments['url']);
+                $url = $this->findProductUrl($arguments['url'] ?? null);
+
+                if (! $url) {
+                    Notification::make('url_not_found')
+                        ->title('URL not found on this product')
+                        ->danger()
+                        ->send();
+
+                    return;
+                }
+
                 $variant = $data['variant'] ?? null;
+                $wasIgnoringShipping = self::prepareIgnoreShipping($url, $data);
 
                 // A new variant is applied with a new URL, so the new page is scraped for
                 // it, and its stock is a fresh baseline rather than a stock change.
@@ -163,6 +196,7 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
                 }
 
                 $url->syncStoredPricesForCurrentFactor((float) $data['price_factor']);
+                self::saveIgnoreShipping($url, $data, $wasIgnoringShipping);
 
                 Notification::make('url_updated')
                     ->title('URL updated')

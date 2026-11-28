@@ -27,7 +27,7 @@ class AddUrlsToProductAction
      * @param  array<string, mixed>|null  $variant  the variant every URL tracks, see VariantFilterDto
      * @return array{queued: array<int, string>, skipped: array<int, array{url: string, reason: string}>}
      */
-    public function __invoke(Product $product, string|array $urls, int $userId, float $priceFactor = 1, ?array $variant = null): array
+    public function __invoke(Product $product, string|array $urls, int $userId, float $priceFactor = 1, ?array $variant = null, bool $ignoreShipping = false): array
     {
         $variant = VariantFilterDto::fromArray($variant);
 
@@ -58,7 +58,7 @@ class AddUrlsToProductAction
         }
 
         foreach ($queued as $url) {
-            AddUrlToProductJob::dispatch($product->getKey(), $url, $userId, $priceFactor, $variant?->toArray());
+            AddUrlToProductJob::dispatch($product->getKey(), $url, $userId, $priceFactor, $variant?->toArray(), $ignoreShipping);
         }
 
         return ['queued' => $queued, 'skipped' => $skipped];
