@@ -360,22 +360,23 @@ class Product extends Model
     {
         return Attribute::make(
             get: function (): Collection {
-                /** @var EloquentCollection<int, Url> $urls */
-                $urls = $this->urls;
-                $stores = $urls->map(fn (Url $url): ?Store => $url->store)->filter();
+                // Read currencies from the price cache to avoid a query per URL.
+                $priceCache = collect($this->price_cache ?? []);
 
                 // Price histories contain amounts without currency conversion.
-                if ($stores->pluck('currency')->unique()->count() > 1) {
+                if ($priceCache->pluck('currency')->filter()->unique()->count() > 1) {
                     return collect();
                 }
 
-                $store = $stores->first();
+                $first = $priceCache->first(fn (array $entry): bool => ! empty($entry['currency']));
+                $locale = $first['locale'] ?? null;
+                $currency = $first['currency'] ?? null;
 
                 return collect(['max', 'avg', 'min'])
                     ->mapWithKeys(fn ($method) => [$method => $this->getPriceCacheAggregate($method)])
                     ->filter(fn ($value) => $value > 0)
                     ->mapWithKeys(fn ($value, $method) => [
-                        $method => CurrencyHelper::toString($value, locale: $store?->locale, iso: $store?->currency),
+                        $method => CurrencyHelper::toString($value, locale: $locale, iso: $currency),
                     ]);
             }
         );

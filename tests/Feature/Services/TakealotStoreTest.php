@@ -10,6 +10,7 @@ use App\Services\ScrapeUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class TakealotStoreTest extends TestCase
@@ -64,7 +65,7 @@ class TakealotStoreTest extends TestCase
         Http::assertNothingSent();
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('singleImageProducts')]
+    #[DataProvider('singleImageProducts')]
     public function test_single_image_products_use_the_main_photo_instead_of_thumbnails_or_recommendations(string $fixture, string $url, string $image): void
     {
         $this->fakeBrowserResponse(file_get_contents(base_path('tests/Fixtures/Takealot/'.$fixture)));

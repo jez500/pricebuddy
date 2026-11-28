@@ -138,6 +138,15 @@ class CurrencyHelperTest extends TestCase
         ], 'ZAR');
     }
 
+    public function test_euro_prices_keep_decimal_and_grouping_meaning(): void
+    {
+        $this->assertCurrencyToFloat([
+            ['val' => '12,99 €', 'expected' => 12.99, 'locale' => 'fr_FR'],
+            ['val' => '1.234,56 €', 'expected' => 1234.56, 'locale' => 'de_DE'],
+            ['val' => '1.234 €', 'expected' => 1234.0, 'locale' => 'de_DE'],
+        ], 'EUR');
+    }
+
     public function test_to_float_preserves_three_decimal_currency_precision(): void
     {
         $this->assertSame(1.234, CurrencyHelper::toFloat('1.234', 'en_US', 'BHD'));
