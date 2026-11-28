@@ -48,8 +48,9 @@ docker compose exec app php artisan buddy:create-stores south-africa
 
 If a GeeWiz store was previously auto-created from a product URL, it keeps
 matching `geewiz.co.za` first (the oldest matching store wins), so the new preset
-will not be used for products already linked to it. Either run the command with
-`--update` after checking the store has no custom settings you want to keep, or
+will not be used for products already linked to it. The `--update` option only
+updates a store whose slug is `geewiz`. An auto-created store has a different slug,
+so the command creates a second store and leaves the old one unchanged. Instead,
 copy the preset's strategy and scraper settings onto the existing store. Do not
 delete a store that has tracked URLs.
 
