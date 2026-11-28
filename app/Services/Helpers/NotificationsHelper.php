@@ -4,6 +4,9 @@ namespace App\Services\Helpers;
 
 use App\Enums\NotificationMethods;
 use App\Models\User;
+use App\Notifications\Channels\DiscordChannel;
+use App\Notifications\Channels\NtfyChannel;
+use App\Notifications\Channels\TelegramChannel;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
@@ -85,6 +88,14 @@ class NotificationsHelper
                 continue;
             }
 
+            // These channels skip a send without an error when a setting is missing, so
+            // a test would report them as sent.
+            if ($missing = self::missingTestSetting($user, $serviceName)) {
+                $results[$serviceName] = $missing;
+
+                continue;
+            }
+
             try {
                 $user->notifyNow($notification, [$service['channel']]);
                 $results[$serviceName] = null;
@@ -94,6 +105,27 @@ class NotificationsHelper
         }
 
         return $results;
+    }
+
+    /**
+     * The error for a channel that would skip the send because a required setting is
+     * missing, or null when the channel can send.
+     */
+    protected static function missingTestSetting(User $user, string $serviceName): ?string
+    {
+        return match ($serviceName) {
+            NotificationMethods::Discord->value => empty(DiscordChannel::getSettings($user)['webhook_url'] ?? null)
+                ? __('No Discord webhook URL is set')
+                : null,
+            NotificationMethods::Telegram->value => empty(TelegramChannel::getSettings($user)['bot_token'] ?? null)
+                || empty(TelegramChannel::getSettings($user)['chat_id'] ?? null)
+                ? __('The Telegram bot token or chat ID is not set')
+                : null,
+            NotificationMethods::Ntfy->value => empty(NtfyChannel::getSettings($user)['topic'] ?? null)
+                ? __('No ntfy topic is set')
+                : null,
+            default => null,
+        };
     }
 
     public static function getSettings(string|NotificationMethods $service): array

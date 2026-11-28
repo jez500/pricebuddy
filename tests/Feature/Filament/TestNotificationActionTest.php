@@ -4,6 +4,7 @@ namespace Tests\Feature\Filament;
 
 use App\Enums\NotificationMethods;
 use App\Enums\Role;
+use App\Filament\Resources\ProductResource\Actions\TestNotificationAction;
 use App\Filament\Resources\ProductResource\Pages\ViewProduct;
 use App\Models\Product;
 use App\Models\User;
@@ -147,5 +148,48 @@ class TestNotificationActionTest extends TestCase
             ->assertNotified('Add a URL to this product to send a test notification');
 
         Notification::assertNothingSent();
+    }
+
+    public function test_limits_test_sends_per_user(): void
+    {
+        Notification::fake();
+
+        $page = Livewire::test(ViewProduct::class, ['record' => $this->product->getKey()]);
+
+        for ($i = 0; $i < TestNotificationAction::MAX_SENDS_PER_MINUTE; $i++) {
+            $page->callAction('test_notification', ['type' => 'price']);
+        }
+
+        $page->callAction('test_notification', ['type' => 'price'])
+            ->assertNotified('Too many test notifications');
+
+        Notification::assertSentToTimes($this->user, PriceAlertNotification::class, TestNotificationAction::MAX_SENDS_PER_MINUTE);
+    }
+
+    public function test_reports_a_channel_with_missing_settings_as_failed(): void
+    {
+        Notification::fake();
+
+        NotificationsHelper::setSetting(NotificationMethods::Discord, value: ['enabled' => true, 'webhook_url' => '']);
+        $this->user->update(['settings' => array_merge($this->user->settings ?? [], [
+            'notifications' => [
+                NotificationMethods::Mail->value => ['enabled' => false],
+                NotificationMethods::Discord->value => ['enabled' => true, 'webhook_url' => ''],
+            ],
+        ])]);
+        NotificationsHelper::$userSettings = null;
+
+        Livewire::test(ViewProduct::class, ['record' => $this->product->getKey()])
+            ->callAction('test_notification', ['type' => 'price'])
+            ->assertNotified('Test notification failed');
+
+        Notification::assertNothingSent();
+    }
+
+    public function test_redacts_urls_from_logged_errors(): void
+    {
+        $message = TestNotificationAction::redactUrls('cURL error 6 for https://discord.com/api/webhooks/123/secret-token');
+
+        $this->assertSame('cURL error 6 for [url removed]', $message);
     }
 }
