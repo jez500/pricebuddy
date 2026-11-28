@@ -48,6 +48,7 @@
                                 {{ __('Unavailable') }}
                             @endif
                         </strong>
+                        <x-original-price :cache="$cache" brackets />
                         @if ($cache->hasVisiblePrice() && $cache->hasPriceFactor())
                             <span class="text-xs text-inherit">
                                 (<x-price-factor-price :cache="$cache" />)

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Product;
+use App\Services\CurrencyConverter;
 use Illuminate\Console\Command;
 
 class RegeneratePriceCache extends Command
@@ -24,6 +25,9 @@ class RegeneratePriceCache extends Command
      */
     public function handle()
     {
+        // Convert with the settings and rates as saved now.
+        CurrencyConverter::new()->flush();
+
         Product::all()
             ->each(fn (Product $product) => $this->components->task(
                 '(ID: '.$product->getKey().') '.$product->title_short,
