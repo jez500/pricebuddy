@@ -11,7 +11,6 @@ use App\Services\AiConfigHealer;
 use App\Services\AiExtractionService;
 use App\Services\Helpers\IntegrationHelper;
 use App\Services\ScrapeUrl;
-use Carbon\CarbonInterface;
 use Filament\Actions;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
@@ -82,21 +81,10 @@ class EditStore extends EditRecord
             return;
         }
 
-        $this->startPriceRecalculation(StoreResource::pastPricesSince($data));
-    }
-
-    protected function startPriceRecalculation(?CarbonInterface $since): void
-    {
         /** @var Store $store */
         $store = $this->getRecord();
 
-        if (! $store->queuePriceRecalculation($since)) {
-            Notification::make()->title('Prices not recalculated')->body($store->priceRecalculationStatus())->warning()->send();
-
-            return;
-        }
-
-        Notification::make()->title($store->priceRecalculationEstimate($since))->info()->send();
+        StoreResource::startPriceRecalculation($store, StoreResource::pastPricesSince($data));
     }
 
     /**
@@ -267,29 +255,10 @@ class EditStore extends EditRecord
         return $store;
     }
 
-    /**
-     * Recalculate saved prices with the store's saved price adjustments. For a
-     * recalculation that stopped, or after changing settings with "New prices only".
-     */
-    protected function getRecalculatePricesAction(): Actions\Action
-    {
-        return Actions\Action::make('recalculatePrices')
-            ->label('Recalculate prices')
-            ->color('gray')
-            ->icon('heroicon-o-calculator')
-            ->modalHeading('Recalculate prices')
-            ->modalDescription('Work out saved prices from this store again, from their page price, with the saved price adjustments. Save any changes first.')
-            ->modalSubmitActionLabel('Recalculate')
-            ->visible(fn (): bool => Store::canChangePriceAdjustments())
-            ->form(StoreResource::pastPricesFormFields())
-            ->action(fn (array $data) => $this->startPriceRecalculation(StoreResource::pastPricesSince($data)));
-    }
-
     protected function getHeaderActions(): array
     {
         return [
             StoreResource\Actions\ShareStoreAction::make(),
-            $this->getRecalculatePricesAction(),
             Actions\Action::make('test')
                 ->label('Test')->color('gray')
                 ->icon('heroicon-o-rocket-launch')

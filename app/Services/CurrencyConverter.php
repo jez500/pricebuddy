@@ -305,7 +305,9 @@ class CurrencyConverter
      **************************************************/
 
     /**
-     * Currencies used by stores that have URLs, other than the default currency.
+     * Currencies used by any store, other than the default currency.
+     *
+     * Stores without URLs are included, so the rates are ready when the first URL is added.
      *
      * @return array<int, string>
      */
@@ -314,7 +316,6 @@ class CurrencyConverter
         $target = $this->targetCurrency();
 
         return Store::query()
-            ->whereHas('urls')
             ->get()
             ->map(fn (Store $store): string => strtoupper((string) $store->currency))
             ->filter(fn (string $currency): bool => $currency !== '' && $currency !== $target)

@@ -82,6 +82,35 @@ class UrlVariantFormTest extends TestCase
             ->assertSee('Small / Black');
     }
 
+    public function test_more_settings_are_closed_for_a_url_with_default_settings()
+    {
+        Livewire::test(ProductUrlStats::class, ['record' => $this->product])
+            ->mountAction('edit', arguments: ['url' => $this->url->getKey()])
+            ->assertSee('More settings')
+            ->assertSeeHtml('{ moreSettings: false }');
+    }
+
+    public function test_more_settings_are_open_for_a_url_with_a_variant()
+    {
+        $this->url->update(['variant' => ['values' => ['Small']]]);
+
+        Livewire::test(ProductUrlStats::class, ['record' => $this->product->fresh()])
+            ->mountAction('edit', arguments: ['url' => $this->url->getKey()])
+            ->assertSeeHtml('{ moreSettings: true }');
+    }
+
+    public function test_closed_more_settings_still_save_the_price_factor()
+    {
+        Livewire::test(ProductUrlStats::class, ['record' => $this->product])
+            ->callAction('edit', data: [
+                'url' => self::URL,
+                'price_factor' => 2,
+            ], arguments: ['url' => $this->url->getKey()])
+            ->assertHasNoActionErrors();
+
+        $this->assertEquals(2, $this->url->fresh()->price_factor);
+    }
+
     public function test_show_page_widget_sets_and_clears_the_variant()
     {
         Livewire::test(ProductUrlStats::class, ['record' => $this->product])

@@ -3,7 +3,7 @@
 namespace Tests\Feature\Filament;
 
 use App\Filament\Resources\ProductResource;
-use App\Filament\Resources\ProductResource\Pages\ManagePriceHistory;
+use App\Filament\Resources\ProductResource\Widgets\PriceHistoryTable;
 use App\Models\Price;
 use App\Models\Product;
 use App\Models\Url;
@@ -14,7 +14,7 @@ use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyExceptio
 use Livewire\Livewire;
 use Tests\TestCase;
 
-class ManagePriceHistoryTest extends TestCase
+class PriceHistoryTableTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -36,7 +36,7 @@ class ManagePriceHistoryTest extends TestCase
     public function test_owner_sees_raw_records_and_can_delete_a_single_reading(): void
     {
         $rows = $this->product->prices()->get();
-        Livewire::test(ManagePriceHistory::class, ['record' => $this->product->id])
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
             ->assertSuccessful()
             ->assertCanSeeTableRecords($rows)
             ->callTableAction('delete', $rows->first())
@@ -50,7 +50,7 @@ class ManagePriceHistoryTest extends TestCase
     public function test_bulk_confirmation_cannot_be_changed_by_a_later_selection(): void
     {
         $rows = $this->product->prices()->reorder('id')->get();
-        $component = Livewire::test(ManagePriceHistory::class, ['record' => $this->product->id])
+        $component = Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
             ->mountTableBulkAction('delete', [$rows[0], $rows[1]])
             ->assertTableBulkActionMounted('delete');
         $new = $this->product->urls()->firstOrFail()->updatePrice(30);
@@ -68,7 +68,7 @@ class ManagePriceHistoryTest extends TestCase
     {
         $url = $this->product->urls()->firstOrFail();
         $rows = $url->prices()->reorder('id')->get();
-        Livewire::test(ManagePriceHistory::class, ['record' => $this->product->id])
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
             ->set('filters.listing_id', $url->id)
             ->set('filters.max_price', 50)
             ->call('applyFilters')
@@ -83,7 +83,7 @@ class ManagePriceHistoryTest extends TestCase
 
     public function test_invalid_filters_have_inline_errors_and_keep_the_previous_query(): void
     {
-        Livewire::test(ManagePriceHistory::class, ['record' => $this->product->id])
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
             ->set('filters.from', '2026-10-03')
             ->set('filters.until', '2026-10-01')
             ->call('applyFilters')
@@ -96,7 +96,7 @@ class ManagePriceHistoryTest extends TestCase
         $listing = $this->product->urls()->firstOrFail();
         $remaining = Url::factory()->for($this->product)->withPrices([80])->create();
         $foreign = Product::factory()->for(User::factory())->addUrlWithPrices('https://foreign.example/item', [10])->create();
-        $component = Livewire::test(ManagePriceHistory::class, ['record' => $this->product->id])
+        $component = Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
             ->set('filters.listing_id', $listing->id)
             ->set('filters.max_price', 70)
             ->call('applyFilters')
@@ -121,7 +121,7 @@ class ManagePriceHistoryTest extends TestCase
         $listing = $this->product->urls()->firstOrFail();
         $remaining = Url::factory()->for($this->product)->withPrices([80])->create();
         $foreign = Product::factory()->for(User::factory())->addUrlWithPrices('https://foreign.example/item', [10])->create();
-        $component = Livewire::test(ManagePriceHistory::class, ['record' => $this->product->id])
+        $component = Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
             ->set('filters.listing_id', $listing->id)
             ->set('filters.max_price', 70)
             ->call('applyFilters')
@@ -146,7 +146,7 @@ class ManagePriceHistoryTest extends TestCase
         $url = $this->product->urls()->firstOrFail();
         Price::withoutEvents(fn () => Price::factory()->count(30)->for($url)->create(['store_id' => $url->store_id]));
 
-        $component = Livewire::test(ManagePriceHistory::class, ['record' => $this->product->id]);
+        $component = Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id]);
 
         $this->assertSame(33, $component->instance()->getTableRecords()->total());
         $this->assertCount(25, $component->instance()->getTableRecords());
@@ -158,21 +158,36 @@ class ManagePriceHistoryTest extends TestCase
         $url->store->update(['settings' => ['locale_settings' => ['locale' => 'en_US', 'currency' => 'KWD']]]);
         $url->updatePrice(0.125);
 
-        Livewire::test(ManagePriceHistory::class, ['record' => $this->product->id])
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
             ->assertSee('KWD')
             ->assertSee('0.125');
     }
 
-    public function test_other_users_cannot_open_the_history_page(): void
+    public function test_other_users_cannot_open_the_history_table(): void
     {
         $this->actingAs(User::factory()->create());
-        $this->get(ProductResource::getUrl('history', ['record' => $this->product]))->assertForbidden();
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])->assertForbidden();
+    }
+
+    public function test_the_product_page_shows_the_history_tab_to_the_owner(): void
+    {
+        $this->get(ProductResource::getUrl('view', ['record' => $this->product]))
+            ->assertSuccessful()
+            ->assertSeeText('History')
+            ->assertSeeLivewire(PriceHistoryTable::class);
+    }
+
+    public function test_deleting_a_record_tells_the_product_page_to_refresh(): void
+    {
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->callTableAction('delete', $this->product->prices()->firstOrFail())
+            ->assertDispatched(PriceHistoryTable::UPDATED_EVENT);
     }
 
     public function test_confirmation_can_be_cancelled_without_deleting_anything(): void
     {
         $row = $this->product->prices()->firstOrFail();
-        Livewire::test(ManagePriceHistory::class, ['record' => $this->product->id])
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
             ->mountTableAction('delete', $row)
             ->call('unmountTableAction');
 
@@ -182,7 +197,7 @@ class ManagePriceHistoryTest extends TestCase
     public function test_the_browser_cannot_replace_the_sealed_confirmation(): void
     {
         $this->expectException(CannotUpdateLockedPropertyException::class);
-        Livewire::test(ManagePriceHistory::class, ['record' => $this->product->id])
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
             ->mountTableAction('delete', $this->product->prices()->firstOrFail())
             ->set('pendingDeletion', 'a different selection');
     }
@@ -191,7 +206,7 @@ class ManagePriceHistoryTest extends TestCase
     {
         $row = $this->product->prices()->firstOrFail();
         $foreign = Product::factory()->addUrlWithPrices('https://other.example/item', [15])->create();
-        Livewire::test(ManagePriceHistory::class, ['record' => $this->product->id])
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
             ->mountTableAction('delete', $row)
             ->call('unmountTableAction')
             ->mountTableBulkAction('delete', [$foreign->prices()->firstOrFail()])
@@ -206,7 +221,7 @@ class ManagePriceHistoryTest extends TestCase
     public function test_empty_history_does_not_remove_the_tracking_url(): void
     {
         $rows = $this->product->prices()->get();
-        Livewire::test(ManagePriceHistory::class, ['record' => $this->product->id])
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
             ->callTableBulkAction('delete', $rows)
             ->assertHasNoTableBulkActionErrors()
             ->assertSee('No matching price records');

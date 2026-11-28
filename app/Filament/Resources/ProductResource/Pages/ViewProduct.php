@@ -5,10 +5,12 @@ namespace App\Filament\Resources\ProductResource\Pages;
 use App\Enums\Icons;
 use App\Filament\Actions\BaseAction;
 use App\Filament\Resources\ProductResource;
+use App\Filament\Resources\ProductResource\Widgets\PriceHistoryTable;
 use App\Models\Product;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
+use Livewire\Attributes\On;
 
 /**
  * @property Product $record
@@ -42,14 +44,20 @@ class ViewProduct extends ViewRecord
         return [
             ProductResource\Actions\AddUrlAction::make(),
             ProductResource\Actions\FetchAction::make(),
-            ProductResource\Actions\TestNotificationAction::make(),
-            BaseAction::make('price_history')->label(__('Price history'))->icon('heroicon-o-clock')
-                ->url(ProductResource::getUrl('history', ['record' => $this->record])),
             BaseAction::make('edit_product')->icon(Icons::Edit->value)
                 ->label(__('Edit'))
                 ->resourceName('product')
                 ->resourceUrl('edit', $this->record),
         ];
+    }
+
+    /**
+     * Price records were deleted in the "History" tab, so load the new price cache.
+     */
+    #[On(PriceHistoryTable::UPDATED_EVENT)]
+    public function refreshPriceHistory(): void
+    {
+        $this->record->refresh();
     }
 
     public function getFooterWidgetsColumns(): int|array

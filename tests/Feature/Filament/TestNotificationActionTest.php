@@ -4,8 +4,9 @@ namespace Tests\Feature\Filament;
 
 use App\Enums\NotificationMethods;
 use App\Enums\Role;
+use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProductResource\Actions\TestNotificationAction;
-use App\Filament\Resources\ProductResource\Pages\ViewProduct;
+use App\Filament\Resources\ProductResource\Widgets\ProductNotifications;
 use App\Models\Product;
 use App\Models\User;
 use App\Notifications\PriceAlertNotification;
@@ -52,8 +53,8 @@ class TestNotificationActionTest extends TestCase
     {
         Notification::fake();
 
-        Livewire::test(ViewProduct::class, ['record' => $this->product->getKey()])
-            ->callAction('test_notification', ['type' => 'price'])
+        Livewire::test(ProductNotifications::class, ['record' => $this->product])
+            ->callAction('testNotification', arguments: ['type' => 'price'])
             ->assertHasNoActionErrors()
             ->assertNotified('Test notification sent');
 
@@ -69,8 +70,8 @@ class TestNotificationActionTest extends TestCase
     {
         Notification::fake();
 
-        Livewire::test(ViewProduct::class, ['record' => $this->product->getKey()])
-            ->callAction('test_notification', ['type' => 'stock'])
+        Livewire::test(ProductNotifications::class, ['record' => $this->product])
+            ->callAction('testNotification', arguments: ['type' => 'stock'])
             ->assertNotified('Test notification sent');
 
         Notification::assertSentTo(
@@ -104,8 +105,8 @@ class TestNotificationActionTest extends TestCase
         $settings = ['notifications' => [NotificationMethods::Gotify->value => ['enabled' => true]]];
 
         $this->user->update(['role' => Role::User, 'settings' => $settings]);
-        Livewire::test(ViewProduct::class, ['record' => $this->product->getKey()])
-            ->callAction('test_notification', ['type' => 'price'])
+        Livewire::test(ProductNotifications::class, ['record' => $this->product])
+            ->callAction('testNotification', arguments: ['type' => 'price'])
             ->assertNotified(
                 FilamentNotification::make()
                     ->title('Test notification failed')
@@ -115,8 +116,8 @@ class TestNotificationActionTest extends TestCase
             );
 
         $this->user->update(['role' => Role::Admin]);
-        Livewire::test(ViewProduct::class, ['record' => $this->product->getKey()])
-            ->callAction('test_notification', ['type' => 'price'])
+        Livewire::test(ProductNotifications::class, ['record' => $this->product])
+            ->callAction('testNotification', arguments: ['type' => 'price'])
             ->assertNotified(
                 FilamentNotification::make()
                     ->title('Test notification failed')
@@ -131,8 +132,8 @@ class TestNotificationActionTest extends TestCase
         Notification::fake();
         $this->user->update(['settings' => ['notifications' => []]]);
 
-        Livewire::test(ViewProduct::class, ['record' => $this->product->getKey()])
-            ->callAction('test_notification', ['type' => 'price'])
+        Livewire::test(ProductNotifications::class, ['record' => $this->product])
+            ->callAction('testNotification', arguments: ['type' => 'price'])
             ->assertNotified('No notification methods to test');
 
         Notification::assertNothingSent();
@@ -143,8 +144,8 @@ class TestNotificationActionTest extends TestCase
         Notification::fake();
         $product = Product::factory()->create(['user_id' => $this->user->getKey()]);
 
-        Livewire::test(ViewProduct::class, ['record' => $product->getKey()])
-            ->callAction('test_notification', ['type' => 'price'])
+        Livewire::test(ProductNotifications::class, ['record' => $product])
+            ->callAction('testNotification', arguments: ['type' => 'price'])
             ->assertNotified('Add a URL to this product to send a test notification');
 
         Notification::assertNothingSent();
@@ -154,13 +155,13 @@ class TestNotificationActionTest extends TestCase
     {
         Notification::fake();
 
-        $page = Livewire::test(ViewProduct::class, ['record' => $this->product->getKey()]);
+        $page = Livewire::test(ProductNotifications::class, ['record' => $this->product]);
 
         for ($i = 0; $i < TestNotificationAction::MAX_SENDS_PER_MINUTE; $i++) {
-            $page->callAction('test_notification', ['type' => 'price']);
+            $page->callAction('testNotification', arguments: ['type' => 'price']);
         }
 
-        $page->callAction('test_notification', ['type' => 'price'])
+        $page->callAction('testNotification', arguments: ['type' => 'price'])
             ->assertNotified('Too many test notifications');
 
         Notification::assertSentToTimes($this->user, PriceAlertNotification::class, TestNotificationAction::MAX_SENDS_PER_MINUTE);
@@ -179,11 +180,49 @@ class TestNotificationActionTest extends TestCase
         ])]);
         NotificationsHelper::$userSettings = null;
 
-        Livewire::test(ViewProduct::class, ['record' => $this->product->getKey()])
-            ->callAction('test_notification', ['type' => 'price'])
+        Livewire::test(ProductNotifications::class, ['record' => $this->product])
+            ->callAction('testNotification', arguments: ['type' => 'price'])
             ->assertNotified('Test notification failed');
 
         Notification::assertNothingSent();
+    }
+
+    public function test_lists_the_alerts_set_on_the_product_with_a_test_button(): void
+    {
+        $this->product->update([
+            'notify_price' => 99,
+            'notify_percent' => 10,
+            'notify_on_change' => false,
+            'notify_in_stock' => true,
+        ]);
+
+        Livewire::test(ProductNotifications::class, ['record' => $this->product->fresh()])
+            ->assertSeeText('Target price')
+            ->assertSeeText('10% below the first price')
+            ->assertSeeText('Back in stock')
+            ->assertDontSeeText('Price change')
+            ->assertActionVisible('testNotification');
+    }
+
+    public function test_shows_when_no_alerts_are_set(): void
+    {
+        $this->product->update([
+            'notify_price' => null,
+            'notify_percent' => null,
+            'notify_on_change' => false,
+            'notify_in_stock' => false,
+        ]);
+
+        Livewire::test(ProductNotifications::class, ['record' => $this->product->fresh()])
+            ->assertSeeText('No alerts are set for this product.')
+            ->assertSeeText('Edit');
+    }
+
+    public function test_the_product_page_shows_the_notifications_panel(): void
+    {
+        $this->get(ProductResource::getUrl('view', ['record' => $this->product]))
+            ->assertSuccessful()
+            ->assertSeeLivewire(ProductNotifications::class);
     }
 
     public function test_redacts_urls_from_logged_errors(): void

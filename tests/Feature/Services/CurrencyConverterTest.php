@@ -160,7 +160,7 @@ class CurrencyConverterTest extends TestCase
         $this->assertSame('$100.00', $this->converter->formatWithOriginal(100, 'USD', 'en_US'));
     }
 
-    public function test_needed_currencies_are_store_currencies_in_use_other_than_the_default(): void
+    public function test_needed_currencies_are_store_currencies_other_than_the_default(): void
     {
         $this->enableCurrencyConversion();
         $product = Product::factory()->create();
@@ -168,10 +168,10 @@ class CurrencyConverterTest extends TestCase
         Url::factory()->for($this->storeInCurrency('USD'))->for($product)->create();
         Url::factory()->for($this->storeInCurrency('EUR'))->for($product)->create();
         Url::factory()->for($this->storeInCurrency('CAD'))->for($product)->create();
-        // A store without URLs needs no rates.
+        // A store without URLs also needs rates, so they are ready for its first URL.
         $this->storeInCurrency('GBP');
 
-        $this->assertSame(['EUR', 'USD'], $this->converter->neededCurrencies());
+        $this->assertSame(['EUR', 'GBP', 'USD'], $this->converter->neededCurrencies());
     }
 
     public function test_sync_rates_fetches_back_to_the_oldest_price_and_stores_them(): void

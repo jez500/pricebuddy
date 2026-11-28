@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ProductResource\Widgets;
 
 use App\Dto\VariantFilterDto;
 use App\Filament\Concerns\HasIgnoreShippingFields;
+use App\Filament\Forms\UrlSettingsFields;
 use App\Filament\Forms\VariantFilterFields;
 use App\Models\Product;
 use App\Models\Url;
@@ -76,14 +77,11 @@ class UrlsTableWidget extends BaseWidget
                             ->rules(fn (Get $get): array => [StoreUrl::forVariant((array) $get('variant'))])
                             ->live(onBlur: true)
                             ->afterStateUpdated(VariantFilterFields::resetOnUrlChange()),
-                        TextInput::make('price_factor')
-                            ->label('Price Factor')
-                            ->numeric()
-                            ->default(1)
-                            ->minValue(0.01)
-                            ->required(),
-                        VariantFilterFields::make(),
-                        ...self::makeIgnoreShippingFields($record),
+                        UrlSettingsFields::moreSettings([
+                            UrlSettingsFields::priceFactor(),
+                            VariantFilterFields::make(),
+                            ...self::makeIgnoreShippingFields($record),
+                        ]),
                     ])
                     ->databaseTransaction()
                     ->using(function (Tables\Actions\EditAction $action, Url $record, array $data): Url {

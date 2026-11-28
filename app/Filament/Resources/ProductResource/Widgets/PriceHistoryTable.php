@@ -1,14 +1,12 @@
 <?php
 
-namespace App\Filament\Resources\ProductResource\Pages;
+namespace App\Filament\Resources\ProductResource\Widgets;
 
-use App\Filament\Resources\ProductResource;
 use App\Models\Price;
 use App\Models\Product;
 use App\Models\Url;
 use App\Models\User;
 use App\Services\PriceHistoryCleanup;
-use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -17,8 +15,6 @@ use Filament\Forms\Contracts\HasForms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Notifications\Notification;
-use Filament\Resources\Pages\Concerns\InteractsWithRecord;
-use Filament\Resources\Pages\Page;
 use Filament\Support\Exceptions\Cancel;
 use Filament\Support\Exceptions\Halt;
 use Filament\Tables\Actions\Action as TableAction;
@@ -27,8 +23,8 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Filament\Widgets\Widget;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
@@ -38,19 +34,26 @@ use Livewire\Attributes\Locked;
 use Throwable;
 
 /**
- * @property Form $filtersForm
+ * The raw price records of a product, with filters and deletion. Shown in the
+ * "History" tab of the product page.
  *
- * @method Product getRecord()
+ * @property Form $filtersForm
  */
-class ManagePriceHistory extends Page implements HasForms, HasTable
+class PriceHistoryTable extends Widget implements HasForms, HasTable
 {
     use InteractsWithForms;
-    use InteractsWithRecord;
     use InteractsWithTable;
 
-    protected static string $resource = ProductResource::class;
+    /**
+     * Sent after price records are deleted, so the rest of the product page can refresh.
+     */
+    public const string UPDATED_EVENT = 'price-history-updated';
 
-    protected static string $view = 'filament.resources.product-resource.pages.price-history';
+    protected static string $view = 'filament.resources.product-resource.widgets.price-history-table';
+
+    protected int|string|array $columnSpan = 'full';
+
+    public Product $product;
 
     /** @var array<string, mixed> */
     public array $filters = [];
@@ -65,21 +68,16 @@ class ManagePriceHistory extends Page implements HasForms, HasTable
     #[Locked]
     public int $pendingDeletionCount = 0;
 
-    public function mount(int|string $record): void
+    public function mount(Product|int|string $record): void
     {
-        $this->record = $this->resolveRecord($record);
-        Gate::authorize('update', $this->getRecord());
+        $this->product = $record instanceof Product ? $record : Product::query()->findOrFail($record);
+        Gate::authorize('update', $this->product);
         $this->filtersForm->fill();
     }
 
-    public function getTitle(): string|Htmlable
+    public function getRecord(): Product
     {
-        return __('Price history');
-    }
-
-    public function getSubheading(): ?string
-    {
-        return $this->getRecord()->title;
+        return $this->product;
     }
 
     protected function getForms(): array
@@ -168,11 +166,6 @@ class ManagePriceHistory extends Page implements HasForms, HasTable
             ]);
     }
 
-    protected function getHeaderActions(): array
-    {
-        return [Action::make('view')->label(__('Back to product'))->url(ProductResource::getUrl('view', ['record' => $this->getRecord()]))];
-    }
-
     /** @return array<int, string> */
     protected function listingOptions(): array
     {
@@ -234,9 +227,10 @@ class ManagePriceHistory extends Page implements HasForms, HasTable
         }
         $this->pendingDeletion = null;
         $this->pendingDeletionCount = 0;
-        $this->record->refresh();
+        $this->product->refresh();
         $this->resetPage();
         $this->flushCachedTableRecords();
+        $this->dispatch(self::UPDATED_EVENT);
         Notification::make()->title($count === 1 ? __('Price record deleted') : __(':count price records deleted', ['count' => $count]))->success()->send();
     }
 

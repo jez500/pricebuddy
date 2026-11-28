@@ -8,7 +8,6 @@ use App\Notifications\PriceAlertNotification;
 use App\Notifications\StockAlertNotification;
 use App\Services\Helpers\NotificationsHelper;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Radio;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -17,6 +16,8 @@ use Illuminate\Support\Str;
 /**
  * Sends a sample alert for the product to the current user through their enabled notification
  * methods, so notification settings can be verified without waiting for a real price change.
+ *
+ * The "type" argument selects the alert: a price alert (the default) or a back-in-stock alert.
  */
 class TestNotificationAction extends Action
 {
@@ -32,37 +33,24 @@ class TestNotificationAction extends Action
 
     public static function getDefaultName(): ?string
     {
-        return 'test_notification';
+        return 'testNotification';
     }
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->label(__('Test notification'));
+        $this->label(__('Test'));
 
-        $this->color('gray');
+        $this->tooltip(__('Send a sample of this alert to you'));
 
-        $this->icon('heroicon-o-bell-alert');
+        $this->link();
 
-        $this->modalHeading(__('Send a test notification'));
+        $this->size('sm');
 
-        $this->modalDescription(__('Sends a sample alert for this product to you, using the notification methods you have enabled. No price or stock status is changed.'));
+        $this->icon('heroicon-o-paper-airplane');
 
-        $this->modalSubmitActionLabel(__('Send'));
-
-        $this->form([
-            Radio::make('type')
-                ->label(__('Alert type'))
-                ->options([
-                    self::TYPE_PRICE => __('Price alert'),
-                    self::TYPE_STOCK => __('Back in stock alert'),
-                ])
-                ->default(self::TYPE_PRICE)
-                ->required(),
-        ]);
-
-        $this->action(function (array $data): void {
+        $this->action(function (array $arguments): void {
             /** @var Product $product */
             $product = $this->getRecord();
             $user = auth()->user();
@@ -91,7 +79,7 @@ class TestNotificationAction extends Action
 
             RateLimiter::hit('test-notification:'.$user->getKey(), 60);
 
-            $notification = ($data['type'] ?? self::TYPE_PRICE) === self::TYPE_STOCK
+            $notification = ($arguments['type'] ?? self::TYPE_PRICE) === self::TYPE_STOCK
                 ? (new StockAlertNotification($url))->asTest()
                 : (new PriceAlertNotification($url))->asTest();
 

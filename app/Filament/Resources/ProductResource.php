@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Enums\Icons;
 use App\Enums\Statuses;
+use App\Filament\Forms\UrlSettingsFields;
 use App\Filament\Forms\VariantFilterFields;
 use App\Filament\Resources\ProductResource\Actions\FetchBulkAction;
 use App\Filament\Resources\ProductResource\Actions\PauseBulkAction;
@@ -105,19 +106,15 @@ class ProductResource extends Resource
 
         $components[] = self::createTagsSelect();
 
-        $components[] = TextInput::make('price_factor')
-            ->label(__('Price Factor'))
-            ->numeric()
-            ->default(1)
-            ->minValue(0.01)
-            ->helperText(__('Number of items (unit price = price / factor)'));
-
-        $components[] = VariantFilterFields::make();
-
         $components[] = Forms\Components\Toggle::make('create_store')
             ->label('Create store if it doesn\'t exist')
             ->hintIcon(Icons::Help->value, 'Attempt to create automatically create a store. Does not always work')
             ->default(true);
+
+        $components[] = UrlSettingsFields::moreSettings([
+            UrlSettingsFields::priceFactor(),
+            VariantFilterFields::make(),
+        ]);
 
         return [
             Forms\Components\Section::make(__('Url of the product'))->schema($components)
@@ -399,7 +396,6 @@ class ProductResource extends Resource
             'index' => Pages\ListProducts::route('/'),
             'create' => Pages\CreateProduct::route('/create'),
             'edit' => Pages\EditProduct::route('/{record}/edit'),
-            'history' => Pages\ManagePriceHistory::route('/{record}/history'),
             'view' => Pages\ViewProduct::route('/{record}'),
         ];
     }

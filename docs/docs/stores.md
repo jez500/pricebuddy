@@ -439,7 +439,8 @@ typed, so you can save again a moment later. Other store settings save as usual.
 after 30 minutes the recalculation is taken as abandoned: saving goes ahead, and a new
 one can start.
 
-To recalculate later, use **Recalculate prices** at the top of the store page. It works
+To recalculate later, use **Recalculate prices** at the end of the **Price adjustments**
+section of the store page. It works
 out saved prices again with the saved settings, for all past prices or since a date.
 Use it if a recalculation stopped with an error, or after changing settings with "New
 prices only". It cannot start while another one is under way.

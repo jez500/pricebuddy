@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ProductResource\Actions;
 
 use App\Actions\AddUrlsToProductAction;
 use App\Enums\Icons;
+use App\Filament\Forms\UrlSettingsFields;
 use App\Filament\Forms\VariantFilterFields;
 use App\Models\Product;
 use App\Models\Url;
@@ -12,7 +13,6 @@ use Closure;
 use Exception;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 
@@ -62,13 +62,10 @@ class AddUrlAction extends Action
                         }
                     },
                 ]),
-            TextInput::make('price_factor')
-                ->label(__('Price Factor'))
-                ->numeric()
-                ->default(1)
-                ->minValue(0.01)
-                ->helperText(__('Number of items (unit price = price / factor)')),
-            VariantFilterFields::make(),
+            UrlSettingsFields::moreSettings([
+                UrlSettingsFields::priceFactor(),
+                VariantFilterFields::make(),
+            ]),
         ]);
 
         $this->color('gray');

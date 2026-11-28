@@ -186,7 +186,7 @@ class StorePriceAdjustmentsFormTest extends TestCase
         $this->travel(12)->minutes();
 
         Livewire::test(EditStore::class, ['record' => $this->store->getKey()])
-            ->callAction('recalculatePrices', data: ['price_adjustments_apply' => 'all'])
+            ->callFormComponentAction('recalculatePricesAction', 'recalculatePrices', data: ['price_adjustments_apply' => 'all'])
             ->assertNotified(Notification::make()->title('Prices not recalculated')->body('Still recalculating, no progress for 12 min. Is the queue worker running?')->warning());
 
         Queue::assertPushed(RecalculateStorePrices::class, 1);
@@ -199,8 +199,8 @@ class StorePriceAdjustmentsFormTest extends TestCase
         $url->prices()->create(['price' => 100, 'store_id' => $this->store->id, 'created_at' => '2026-11-01 00:00:00']);
 
         Livewire::test(EditStore::class, ['record' => $this->store->getKey()])
-            ->callAction('recalculatePrices', data: ['price_adjustments_apply' => 'since', 'price_adjustments_since' => '2026-11-01'])
-            ->assertHasNoActionErrors()
+            ->callFormComponentAction('recalculatePricesAction', 'recalculatePrices', data: ['price_adjustments_apply' => 'since', 'price_adjustments_since' => '2026-11-01'])
+            ->assertHasNoFormComponentActionErrors()
             ->assertNotified('Recalculating 1 price, usually a few seconds.');
 
         $run = $this->store->fresh()->price_recalculation_run;
@@ -289,10 +289,12 @@ class StorePriceAdjustmentsFormTest extends TestCase
         ])]);
         $this->actingAs(User::factory()->create());
 
-        Livewire::test(EditStore::class, ['record' => $this->store->getKey()])
+        $livewire = Livewire::test(EditStore::class, ['record' => $this->store->getKey()]);
+        $this->assertNull($livewire->instance()->form->getComponent('data.recalculatePricesAction'), 'the recalculate button is hidden');
+
+        $livewire
             ->assertFormFieldIsDisabled('settings.price_adjustments.tax_percent')
             ->assertFormFieldIsDisabled('scrape_strategy.shipping.value')
-            ->assertActionHidden('recalculatePrices')
             ->fillForm(['name' => 'Renamed', 'domains' => [['domain' => 'example.com']]])
             ->call('save')
             ->assertHasNoFormErrors();

@@ -20,6 +20,7 @@ use App\Models\Url;
 use App\Providers\Filament\AdminPanelProvider;
 use App\Rules\StoreUrl;
 use App\Services\Helpers\IntegrationHelper;
+use Carbon\CarbonInterface;
 use Filament\Forms;
 use Filament\Forms\Components\Actions;
 use Filament\Forms\Components\Actions\Action as FormAction;
@@ -31,6 +32,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\View;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Enums\FontWeight;
 use Filament\Tables\Actions\BulkAction;
@@ -256,8 +258,8 @@ class StoreResource extends Resource
     {
         return Section::make('Price adjustments')
             ->description(fn (): string => Store::canChangePriceAdjustments()
-                ? __('Optional: save the price you pay instead of the page price, with tax and shipping added. Applies to every user\'s prices from this store.')
-                : __('Optional: save the price you pay instead of the page price, with tax and shipping added. Only an admin can change these, because they apply to every user\'s prices from this store.'))
+                ? __('Optional: add tax and shipping to the page price, to track the price you pay. Applies to the prices of all users')
+                : __('Optional: add tax and shipping to the page price, to track the price you pay. Only an admin can change these settings, because they apply to the prices of all users'))
             ->disabled(fn (): bool => ! Store::canChangePriceAdjustments())
             ->schema([
                 TextInput::make('settings.price_adjustments.tax_included_percent')
@@ -266,7 +268,7 @@ class StoreResource extends Resource
                     ->minValue(0)
                     ->maxValue(100)
                     ->placeholder('0')
-                    ->hintIcon(Icons::Help->value, 'The tax already in the price on the page, e.g. 19 on a German store')
+                    ->hintIcon(Icons::Help->value, 'The tax that the page price already includes, e.g. 19 for a German store')
                     ->live(onBlur: true),
                 TextInput::make('settings.price_adjustments.tax_percent')
                     ->label('Tax you pay (%)')
@@ -274,31 +276,36 @@ class StoreResource extends Resource
                     ->minValue(0)
                     ->maxValue(100)
                     ->placeholder('0')
-                    ->hintIcon(Icons::Help->value, 'The tax you pay at checkout, e.g. 23 with delivery to Portugal. Leave both at 0 when the page shows the tax you pay')
+                    ->hintIcon(Icons::Help->value, 'The tax you pay at checkout, e.g. 23 for delivery to Portugal. Leave both tax fields at 0 if the page price already has the tax you pay')
                     ->live(onBlur: true),
                 TextInput::make('settings.price_adjustments.shipping_cost')
                     ->label('Flat shipping fee')
                     ->numeric()
                     ->minValue(0)
                     ->placeholder('0')
-                    ->hintIcon(Icons::Help->value, 'In the store currency. Used when there is no shipping strategy, or when it finds nothing')
+                    ->hintIcon(Icons::Help->value, 'The shipping cost in the store currency. Used when the shipping strategy is empty or finds no value')
                     ->live(onBlur: true),
                 TextInput::make('settings.price_adjustments.free_shipping_from')
                     ->label('Free shipping from')
                     ->numeric()
                     ->minValue(0)
                     ->placeholder('0')
-                    ->hintIcon(Icons::Help->value, 'The flat shipping fee is free when the price after tax reaches this amount. Leave at 0 for no threshold')
+                    ->hintIcon(Icons::Help->value, 'Shipping is free when the price after tax reaches this amount. Leave at 0 for no threshold')
                     ->live(onBlur: true),
                 Toggle::make('settings.price_adjustments.tax_on_shipping')
                     ->label('Apply tax to shipping')
-                    ->helperText('Off: shipping is added as entered. On: shipping gets the same tax adjustment as the page price.')
+                    ->hintIcon(Icons::Help->value, 'Apply the same tax adjustment to the shipping cost as to the page price')
                     ->live()
                     ->columnSpanFull(),
                 ...self::makePastPricesFields(
                     fn (Get $get, ?Store $record): bool => self::priceAdjustmentsChanged($get, $record),
                     dehydrated: false,
                 ),
+                Actions::make([
+                    self::getRecalculatePricesAction(),
+                ])
+                    ->columnSpanFull()
+                    ->visible(fn (string $operation): bool => $operation === 'edit' && Store::canChangePriceAdjustments()),
             ])
             ->columns(2)
             ->collapsed(fn (Get $get): bool => PriceAdjustmentsDto::fromArray((array) $get('settings.price_adjustments'))->isEmpty());
@@ -312,6 +319,43 @@ class StoreResource extends Resource
     public static function pastPricesFormFields(): array
     {
         return self::makePastPricesFields(fn (): bool => true, offerNewOnly: false, label: 'Recalculate');
+    }
+
+    /**
+     * Recalculate saved prices with the store's saved price adjustments. For a
+     * recalculation that stopped, or after changing settings with "New prices only".
+     */
+    protected static function getRecalculatePricesAction(): FormAction
+    {
+        return FormAction::make('recalculatePrices')
+            ->label('Recalculate prices')
+            ->color('gray')
+            ->icon('heroicon-o-calculator')
+            ->modalHeading('Recalculate prices')
+            ->modalDescription('Work out saved prices from this store again, from their page price, with the saved price adjustments. Save any changes first.')
+            ->modalSubmitActionLabel('Recalculate')
+            ->form(self::pastPricesFormFields())
+            ->action(function (array $data, Store $record): void {
+                if (! Store::canChangePriceAdjustments()) {
+                    return;
+                }
+
+                self::startPriceRecalculation($record, self::pastPricesSince($data));
+            });
+    }
+
+    /**
+     * Queue a recalculation of the store's saved prices and tell the user the result.
+     */
+    public static function startPriceRecalculation(Store $store, ?CarbonInterface $since): void
+    {
+        if (! $store->queuePriceRecalculation($since)) {
+            Notification::make()->title('Prices not recalculated')->body($store->priceRecalculationStatus())->warning()->send();
+
+            return;
+        }
+
+        Notification::make()->title($store->priceRecalculationEstimate($since))->info()->send();
     }
 
     /**

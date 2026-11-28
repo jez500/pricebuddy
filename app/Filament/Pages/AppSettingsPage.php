@@ -29,6 +29,7 @@ use App\Services\SearchService;
 use App\Settings\AppSettings;
 use Filament\Forms\Components\Actions;
 use Filament\Forms\Components\Actions\Action;
+use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Group;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
@@ -456,19 +457,23 @@ class AppSettingsPage extends SettingsPage
                         ])
                         ->columns(2),
 
-                    Placeholder::make('rates_status')
-                        ->label('Rates in use')
-                        ->content(fn (): HtmlString => new HtmlString(view('filament.pages.settings.exchange-rates-status', [
-                            'converter' => CurrencyConverter::new(),
-                        ])->render())),
+                    Fieldset::make(__('Rates in use'))
+                        ->schema([
+                            Placeholder::make('rates_status')
+                                ->hiddenLabel()
+                                ->columnSpanFull()
+                                ->content(fn (): HtmlString => new HtmlString(view('filament.pages.settings.exchange-rates-status', [
+                                    'converter' => CurrencyConverter::new(),
+                                ])->render())),
 
-                    Actions::make([
-                        Action::make('fetchExchangeRates')
-                            ->label('Fetch rates now')
-                            ->icon('heroicon-m-arrow-path')
-                            ->color('gray')
-                            ->action(fn (AppSettingsPage $livewire) => $livewire->fetchExchangeRates()),
-                    ])->visible(fn (Get $get): bool => $get('provider') !== ExchangeRateProvider::Manual->value),
+                            Actions::make([
+                                Action::make('fetchExchangeRates')
+                                    ->label('Fetch rates now')
+                                    ->icon('heroicon-m-arrow-path')
+                                    ->color('gray')
+                                    ->action(fn (AppSettingsPage $livewire) => $livewire->fetchExchangeRates()),
+                            ])->visible(fn (Get $get): bool => $get('provider') !== ExchangeRateProvider::Manual->value),
+                        ]),
                 ])->hidden(fn (Get $get): bool => ! $get('enabled')),
             ])->statePath(CurrencyConverter::SETTINGS_KEY),
         ]);

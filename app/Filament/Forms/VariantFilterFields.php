@@ -8,7 +8,7 @@ use App\Enums\Icons;
 use App\Services\ScrapeUrl;
 use Closure;
 use Filament\Forms\Components\Actions\Action;
-use Filament\Forms\Components\Fieldset;
+use Filament\Forms\Components\Group;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
@@ -30,9 +30,9 @@ class VariantFilterFields
     /**
      * @param  string  $urlField  the sibling field holding the product URL
      */
-    public static function make(string $urlField = 'url'): Fieldset
+    public static function make(string $urlField = 'url'): Group
     {
-        return Fieldset::make(__('Variant'))
+        return Group::make()
             ->schema([
                 TagsInput::make('variant.values')
                     ->label(__('Track only this variant'))

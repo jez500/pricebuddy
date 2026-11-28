@@ -8,8 +8,9 @@ return [
     'providers' => [],
 
     'view' => [
-        'prompt' => 'Or log in with',
-        'providers-list' => 'socialment::providers-list',
+        'prompt' => 'or',
+        'providers-list' => 'filament.auth.sso-providers',
+        'login-error' => 'filament.auth.sso-error',
     ],
 
     'models' => [

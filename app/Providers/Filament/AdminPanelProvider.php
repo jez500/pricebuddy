@@ -46,7 +46,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->brandLogo(fn () => view('filament.logo'))
-            ->favicon(asset('/favicon.ico'))
+            ->favicon('/favicon.ico')
             ->login(Login::class)
             ->maxContentWidth(MaxWidth::Full)
             ->colors([

@@ -27,8 +27,9 @@ the page has no price, you get a "URL not added" notification.
 
 ## Unit pricing
 
-When a product comes in different pack sizes, you can add a **Price Factor**
-to a URL so PriceBuddy also shows the unit price.
+When a product comes in different pack sizes, you can add a **Price factor**
+to a URL so PriceBuddy also shows the unit price. The field is under **More settings**
+on every form that adds or edits a URL.
 
 Example:
 
@@ -54,8 +55,8 @@ the unit price includes the tax and shipping too.
 ### Ignore shipping
 
 Shipping is charged per order, so it may not apply to how you buy an item: in bulk, or
-together with other things from the same store. Edit the URL and switch on **Ignore
-shipping** to leave shipping out of that listing's price. Tax adjustments still apply.
+together with other things from the same store. Edit the URL, open **More settings**,
+and switch on **Ignore shipping** to leave shipping out of that listing's price. Tax adjustments still apply.
 The switch is only shown when the store adds shipping, and the URL list marks the
 listing with "No shipping".
 
@@ -108,7 +109,9 @@ own stock and price. A store page often says the product is in stock when only s
 sizes are. To track the one you want, set a **variant** on the URL. Stock and price
 then come from that variant, not from the page as a whole.
 
-The variant field is on every form that adds or edits a URL, including **Add URL**.
+The variant fields are under **More settings** on every form that adds or edits a URL,
+including **Add URL**. **More settings** opens by itself when the URL already has a
+variant, a price factor other than 1, or **Ignore shipping** switched on.
 
 * **Type the values**, for example `Small`, `Black` or `55"`. Each value must match one
   of the variant's options, so `Small` and `Black` together only match the small black
@@ -155,7 +158,8 @@ Price history charts can also switch between retail price and unit price.
 
 ### Remove incorrect readings
 
-Open **Price history** from a product to inspect its individual recorded prices.
+Open the **History** tab of a product to inspect its individual recorded prices.
+The tab is shown to the owner of the product.
 The table shows raw readings, so deleting a row does not remove every reading on
 the same day. Choose a listing to filter amounts in its store's currency, and use
 the inclusive date range to narrow the selection.
@@ -212,11 +216,14 @@ The user has enabled notification methods they want.
 
 #### Testing your notification setup
 
-Use the **Test notification** button in the header of a product page to check that
-alerts actually reach you, without waiting for a real price change. Choose a price
-alert or a back-in-stock alert and PriceBuddy sends a sample (titled "Test: ...")
-for that product to you through every notification method that is enabled globally
-and in your account settings.
+The **Notifications** panel on the **Overview** tab of a product lists the alerts set
+on the product, for example the target price or back in stock. Use **Edit** in the
+panel to change them.
+
+Each alert has a **Test** button, to check that alerts actually reach you without
+waiting for a real price change. PriceBuddy sends a sample of that alert (titled
+"Test: ...") for the product to you, through every notification method that is
+enabled globally and in your account settings. You can send 5 tests each minute.
 
 The result lists the methods the test was sent through. If a method fails (for
 example an SMTP host that is not configured), the error it returned is shown so you

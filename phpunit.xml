@@ -30,6 +30,10 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="OIDC_ENABLED" value="false" force="true"/>
+        <env name="OIDC_AUTO_REGISTER" value="false" force="true"/>
+        <env name="OIDC_LINK_BY_EMAIL" value="false" force="true"/>
+        <env name="OIDC_ADMIN_GROUP" value="" force="true"/>
         <!-- Match memory limit to github -->
         <ini name="memory_limit" value="512M"/>
     </php>
