@@ -29,6 +29,7 @@
 
 * Documentation files for this project are found in `ls docs/docs/*.md` (from project root)
 * You should consult these docs if you require more context about the project and its functionality
+* For development tasks, such as local setup, coding standards, tests, Docker image builds and releases, read `docs/docs/development.md` first
 * You should check if the documentation needs creating or updating after completing major tasks
 * All exposed API routes must be documented via scramble
 
