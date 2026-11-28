@@ -115,7 +115,7 @@ class DeterministicHealTest extends TestCase
 
         $url = $this->urlForNewStore();
 
-        $result = AiConfigHealer::new()->heal($url, ['store' => $url->store, ScrapeUrl::SCRAPE_FAILED_KEY => true]);
+        $result = AiConfigHealer::new()->heal($url, $this->blockedFetchResult($url));
 
         $this->assertSame('api', data_get($url->store->fresh()->settings, 'scraper_service'));
         $this->assertNotEmpty($result['price'] ?? null);
@@ -130,16 +130,82 @@ class DeterministicHealTest extends TestCase
 
         $url = $this->urlForNewStore();
 
-        $result = AiConfigHealer::new()->heal($url, ['store' => $url->store, ScrapeUrl::SCRAPE_FAILED_KEY => true]);
+        $result = AiConfigHealer::new()->heal($url, $this->blockedFetchResult($url));
 
         $this->assertTrue($result[ScrapeUrl::SCRAPE_FAILED_KEY]);
         $this->assertSame('http', data_get($url->store->fresh()->settings, 'scraper_service'));
         $this->assertNotNull($url->store->fresh()->getAiHealFailedAt());
     }
 
-    private function urlForNewStore(): Url
+    public function test_does_not_heal_a_failed_fetch_caused_by_an_outage(): void
     {
-        $store = Store::factory()->create(['scrape_strategy' => [], 'settings' => ['scraper_service' => 'http']]);
+        $this->mock(AiService::class, fn ($m) => $m->shouldReceive('runAgent')->never());
+        WebScraper::shouldReceive('make')->never();
+
+        $url = $this->urlForNewStore();
+
+        $result = AiConfigHealer::new()->heal($url, [
+            'store' => $url->store,
+            'errors' => [['message' => 'HTTP 503 response', 'code' => 503]],
+            ScrapeUrl::SCRAPE_FAILED_KEY => true,
+        ]);
+
+        $this->assertTrue($result[ScrapeUrl::SCRAPE_FAILED_KEY]);
+        $this->assertNull($url->store->fresh()->getAiHealFailedAt());
+    }
+
+    /**
+     * The healed page shows the product as sold out through the store's availability
+     * selector. The healed result must read that, not default to in stock.
+     */
+    public function test_healed_failed_fetch_reads_availability_from_the_healed_page(): void
+    {
+        $this->mock(AiService::class, fn ($m) => $m->shouldReceive('runAgent')->never());
+
+        $html = str_replace('<body></body>', '<body><p id="avail">Sold out</p></body>', $this->schemaOrgHtml());
+        $html = str_replace(',"availability":"https:\\/\\/schema.org\\/InStock"', '', $html);
+
+        WebScraper::shouldReceive('make')->andReturnUsing(
+            fn (string $service) => (new WebScraperFake)->setBody($service === 'api' ? $html : ''),
+        );
+
+        $url = $this->urlForNewStore([
+            'availability' => [
+                'type' => 'selector',
+                'value' => '#avail',
+                'match' => [
+                    'out_of_stock' => ['type' => 'match', 'value' => 'Sold out'],
+                    'default' => 'in_stock',
+                ],
+            ],
+        ]);
+
+        $result = AiConfigHealer::new()->heal($url, $this->blockedFetchResult($url));
+        $store = $url->store->fresh();
+
+        $this->assertNotEmpty($result['price'] ?? null);
+        $this->assertArrayNotHasKey(ScrapeUrl::SCRAPE_FAILED_KEY, $result);
+        $this->assertTrue(ScrapeUrl::resolveStockStatus($result, $store->scrape_strategy->availability)->isUnavailable());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function blockedFetchResult(Url $url): array
+    {
+        return [
+            'store' => $url->store,
+            'errors' => [['message' => 'HTTP 403 response', 'code' => 403]],
+            ScrapeUrl::SCRAPE_FAILED_KEY => true,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $scrapeStrategy
+     */
+    private function urlForNewStore(array $scrapeStrategy = []): Url
+    {
+        $store = Store::factory()->create(['scrape_strategy' => $scrapeStrategy, 'settings' => ['scraper_service' => 'http']]);
 
         return Url::factory()->for($store)->create(['url' => 'https://shop.test/widget']);
     }

@@ -242,6 +242,7 @@ class ScrapeUrl
                 ]);
                 $this->errorNotification('Error scraping URL check logs');
 
+                $output['errors'] = $errors;
                 $output[self::SCRAPE_FAILED_KEY] = true;
 
                 return $output;
