@@ -508,13 +508,27 @@ class Product extends Model
      */
     public function absoluteImageUrl(): ?string
     {
-        if (empty($this->image)) {
+        $image = $this->cleanImage();
+
+        if ($image === null) {
             return null;
         }
 
-        return str_starts_with($this->image, '/') && ! str_starts_with($this->image, '//')
-            ? url($this->image)
-            : $this->image;
+        return str_starts_with($image, '/') && ! str_starts_with($image, '//')
+            ? url($image)
+            : $image;
+    }
+
+    /**
+     * The product image without control and invisible characters, or null when
+     * nothing printable is left. Scraped image URLs can carry a trailing newline,
+     * a tab or a zero width space.
+     */
+    protected function cleanImage(): ?string
+    {
+        $image = trim((string) preg_replace('/\p{C}+/u', '', (string) $this->image));
+
+        return $image === '' ? null : $image;
     }
 
     /**
