@@ -158,16 +158,14 @@
     margin-bottom: 14px;
 }
 
-// Price range meter: low (teal) to high (rose), with a gray average tick.
+// Price range meter: a gray track with a gray average tick. Only the dot has a
+// colour, and it matches the verdict pill: teal to buy, gray for fair, rose to avoid.
 .pb-meter {
     position: relative;
     height: 6px;
     border-radius: 999px;
-    background: linear-gradient(90deg, #99F6E4 0%, #E4E7EC 50%, #FECDD3 100%);
-
-    .dark & {
-        background: linear-gradient(90deg, #14532D 0%, #3F3F46 50%, #881337 100%);
-    }
+    background: var(--pb-hover);
+    box-shadow: inset 0 0 0 1px var(--pb-border);
 
     &__avg {
         position: absolute;
@@ -192,6 +190,14 @@
 
         &--good { background: var(--pb-good); }
         &--bad { background: var(--pb-bad); }
+    }
+
+    // The verdict in words, above the track.
+    &__summary {
+        margin: 0 0 10px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--pb-text-2);
     }
 
     &__labels {

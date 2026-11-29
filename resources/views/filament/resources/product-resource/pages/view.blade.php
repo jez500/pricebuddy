@@ -106,6 +106,9 @@
                         @if ($aggregates->isNotEmpty())
                             <div class="product-price-summary">
                                 <p class="pb-verdict__side-title">{{ __('Where today\'s price sits') }}</p>
+                                @if ($card->meterSummary)
+                                    <p class="pb-meter__summary">{{ $card->meterSummary }}</p>
+                                @endif
                                 <div
                                     class="pb-meter pb-meter--lg"
                                     role="img"
@@ -115,7 +118,7 @@
                                     @if ($page->target)
                                         <span class="pb-meter__target" style="left: {{ $page->target['position'] }}%"></span>
                                     @endif
-                                    <span class="pb-meter__dot pb-meter__dot--{{ $card->priceTone }}" style="left: {{ $card->pricePosition }}%"></span>
+                                    <span class="pb-meter__dot pb-meter__dot--{{ $card->meterTone }}" style="left: {{ $card->pricePosition }}%"></span>
                                 </div>
                                 <div class="pb-meter__labels">
                                     <span>{{ __('Low') }} {{ $aggregates['min'] ?? '—' }}</span>

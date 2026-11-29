@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Dto\ProductCardDto;
 use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProductResource\Widgets\ProductUrlStats;
 use App\Models\Product;
@@ -53,6 +54,23 @@ class ViewProductOverviewTest extends TestCase
             ->assertSee('pb-btn-neutral pb-btn-buy', false)
             ->assertSee('href="https://example.com/item"', false)
             ->assertSee('product-price-summary', false);
+    }
+
+    public function test_meter_summary_states_the_distance_from_the_average(): void
+    {
+        $this->assertSame('41% below average', ProductCardDto::meterSummary(21, 35.67));
+        $this->assertSame('74% above average', ProductCardDto::meterSummary(62, 35.67));
+        $this->assertSame('About average', ProductCardDto::meterSummary(35, 35.67));
+        $this->assertNull(ProductCardDto::meterSummary(10, 0));
+    }
+
+    public function test_meter_states_the_verdict_and_colours_only_the_dot(): void
+    {
+        // Prices 120 then 100: the average is 110, so today is 9% below it.
+        $this->get(ProductResource::getUrl('view', ['record' => $this->product()]))
+            ->assertOk()
+            ->assertSee('9% below average')
+            ->assertSee('pb-meter__dot pb-meter__dot--good', false);
     }
 
     public function test_overview_tabs_are_overview_insights_and_price_history(): void

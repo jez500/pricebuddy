@@ -64,13 +64,16 @@
 
     @if ($card->low && $card->high)
         <div class="pb-card__meter-wrap">
+            @if ($card->meterSummary)
+                <p class="pb-meter__summary">{{ $card->meterSummary }}</p>
+            @endif
             <div
                 class="pb-meter"
                 role="img"
                 aria-label="{{ __('Today :price, range :low to :high, average :avg', ['price' => $latestPrice?->getPriceFormatted(), 'low' => $card->low, 'high' => $card->high, 'avg' => $card->avg]) }}"
             >
                 <span class="pb-meter__avg" style="left: {{ $card->avgPosition }}%"></span>
-                <span class="pb-meter__dot pb-meter__dot--{{ $card->priceTone }}" style="left: {{ $card->pricePosition }}%"></span>
+                <span class="pb-meter__dot pb-meter__dot--{{ $card->meterTone }}" style="left: {{ $card->pricePosition }}%"></span>
             </div>
             <div class="pb-meter__labels">
                 <span>{{ __('Low') }} {{ $card->low }}</span>

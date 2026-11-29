@@ -38,6 +38,8 @@ class ProductCardDto
         public readonly ?string $deltaPercent = null,
         public readonly ?string $sparkline = null,
         public readonly int $failedListingCount = 0,
+        public readonly string $meterTone = 'flat',
+        public readonly ?string $meterSummary = null,
     ) {}
 
     /** @var ?\WeakMap<Product, self> */
@@ -98,6 +100,8 @@ class ProductCardDto
             deltaPercent: self::deltaPercent($current, $avg),
             sparkline: self::sparklinePath(self::dailyLowest($prices, 90)),
             failedListingCount: $prices->reject(fn (PriceCacheDto $price): bool => $price->isLastScrapeSuccessful())->count(),
+            meterTone: self::meterTone(self::verdictTone($verdictKey, $lowConfidence), self::priceTone($current, $avg)),
+            meterSummary: self::meterSummary($current, $avg),
         );
     }
 
@@ -214,7 +218,43 @@ class ProductCardDto
     }
 
     /**
-     * Green when the price is below the average, rose when it is above.
+     * The colour of the meter dot. It follows the verdict, so the dot and the
+     * verdict pill always agree. Without a verdict, it compares the price with
+     * the average.
+     *
+     * @return 'good'|'bad'|'flat'
+     */
+    public static function meterTone(string $verdictTone, string $priceTone): string
+    {
+        return match ($verdictTone) {
+            'great', 'good' => 'good',
+            'pricey', 'wait' => 'bad',
+            'fair' => 'flat',
+            default => $priceTone,
+        };
+    }
+
+    /**
+     * The distance from the average in words, such as "41% below average".
+     * A price within 3% of the average is "About average".
+     */
+    public static function meterSummary(float $current, float $avg): ?string
+    {
+        if ($avg <= 0 || $current <= 0) {
+            return null;
+        }
+
+        $percent = (int) round(($current - $avg) / $avg * 100);
+
+        return match (true) {
+            abs($percent) < 3 => __('About average'),
+            $percent < 0 => __(':percent% below average', ['percent' => abs($percent)]),
+            default => __(':percent% above average', ['percent' => $percent]),
+        };
+    }
+
+    /**
+     * Teal when the price is below the average, rose when it is above.
      *
      * @return 'good'|'bad'|'flat'
      */

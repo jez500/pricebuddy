@@ -58,6 +58,21 @@ class ProductCardDtoTest extends TestCase
         $this->assertSame('flat', ProductCardDto::priceTone(100, 0));
     }
 
+    public function test_meter_tone_follows_the_verdict(): void
+    {
+        $this->assertSame('good', ProductCardDto::meterTone('great', 'bad'));
+        $this->assertSame('good', ProductCardDto::meterTone('good', 'flat'));
+        $this->assertSame('flat', ProductCardDto::meterTone('fair', 'good'));
+        $this->assertSame('bad', ProductCardDto::meterTone('pricey', 'good'));
+        $this->assertSame('bad', ProductCardDto::meterTone('wait', 'flat'));
+    }
+
+    public function test_meter_tone_uses_the_price_tone_without_a_verdict(): void
+    {
+        $this->assertSame('good', ProductCardDto::meterTone('unknown', 'good'));
+        $this->assertSame('bad', ProductCardDto::meterTone('unknown', 'bad'));
+    }
+
     public function test_sparkline_path_scales_values_into_the_box(): void
     {
         // Highest value at the top (y=2), lowest at the bottom (y=26), in a 100x28 box.
