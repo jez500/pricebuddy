@@ -24,14 +24,15 @@ class HomeDashboardTest extends TestCase
 
     public function test_customize_action_seeds_current_section_visibility(): void
     {
-        // Defaults: only buy_now visible.
+        // Defaults: the panels on the "Dashboard · desktop" board are visible.
         Livewire::test(HomeDashboard::class)
             ->mountAction('customize')
             ->assertActionDataSet([
                 'stat_bar' => false,
                 'buy_now' => true,
                 'recently_dropped' => false,
-                'needs_attention' => false,
+                'needs_attention' => true,
+                'alerts' => true,
             ]);
     }
 
@@ -43,6 +44,7 @@ class HomeDashboardTest extends TestCase
                 'buy_now' => false,
                 'recently_dropped' => true,
                 'needs_attention' => false,
+                'alerts' => false,
             ])
             ->assertDispatched('dashboard-sections-updated');
 
@@ -51,5 +53,6 @@ class HomeDashboardTest extends TestCase
         $this->assertFalse($layout->isSectionVisible('buy_now'));
         $this->assertTrue($layout->isSectionVisible('recently_dropped'));
         $this->assertFalse($layout->isSectionVisible('needs_attention'));
+        $this->assertFalse($layout->isSectionVisible('alerts'));
     }
 }

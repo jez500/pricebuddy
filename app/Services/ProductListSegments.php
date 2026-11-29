@@ -47,6 +47,15 @@ class ProductListSegments
 
     private function matches(string $segment, Product $product): bool
     {
+        return self::productMatches($segment, $product);
+    }
+
+    /**
+     * Whether one product is in a segment. The dashboard watchlist uses this
+     * to filter the cards it already loaded.
+     */
+    public static function productMatches(string $segment, Product $product): bool
+    {
         return match ($segment) {
             'all' => true,
             'good' => in_array(data_get($product->insights_cache, 'dealScore.verdictKey'), ['great', 'good'], true),

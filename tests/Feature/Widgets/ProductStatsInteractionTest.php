@@ -232,7 +232,7 @@ class ProductStatsInteractionTest extends TestCase
 
         Livewire::test(ProductStats::class)
             ->assertSeeHtml('data-category-signature="'.$tag->id.'"')
-            ->assertSeeHtml('class="fi-wi-stats-overview-stats-ctn grid gap-6 md:grid-cols-2 2xl:grid-cols-3 hidden"');
+            ->assertSeeHtml('class="pb-dash-grid hidden"');
     }
 
     public function test_category_group_exposes_sortable_containers(): void
@@ -323,12 +323,12 @@ class ProductStatsInteractionTest extends TestCase
         Livewire::test(ProductStats::class)
             // The drag handle is the inner span (icon + text) carrying the resize cursor.
             ->assertSeeHtml('x-sortable-handle')
-            ->assertSeeHtml('class="flex gap-2 items-center cursor-ns-resize"')
-            // The <h3> heading row itself no longer carries the resize cursor / handle.
-            ->assertDontSeeHtml('dark:text-white cursor-ns-resize')
-            // Collapse chevron stays outside the handle, pushed to the right.
+            ->assertSeeHtml('class="pb-dash-group__name cursor-ns-resize"')
+            // The <h3> heading row itself does not carry the resize cursor / handle.
+            ->assertDontSeeHtml('pb-dash-group__head cursor-ns-resize')
+            // The collapse chevron stays outside the handle.
             ->assertSeeHtml('wire:click="toggleCategoryCollapse(\''.$tag->id.'\')"')
-            ->assertSeeHtml('ml-auto text-gray-400')
+            ->assertSeeHtml('class="pb-dash-group__toggle"')
             ->assertDontSeeHtml('Drag to reorder');
     }
 }

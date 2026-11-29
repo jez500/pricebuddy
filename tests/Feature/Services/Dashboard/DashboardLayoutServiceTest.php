@@ -21,7 +21,8 @@ class DashboardLayoutServiceTest extends TestCase
         $this->assertTrue($service->isSectionVisible('buy_now'));
         $this->assertFalse($service->isSectionVisible('stat_bar'));
         $this->assertFalse($service->isSectionVisible('recently_dropped'));
-        $this->assertFalse($service->isSectionVisible('needs_attention'));
+        $this->assertTrue($service->isSectionVisible('needs_attention'));
+        $this->assertTrue($service->isSectionVisible('alerts'));
         $this->assertSame([], $service->categoryOrder());
         $this->assertFalse($service->isCategoryCollapsed('3-7'));
     }
@@ -88,7 +89,7 @@ class DashboardLayoutServiceTest extends TestCase
 
         $service->toggleSection('not_a_section');
 
-        $this->assertCount(4, $service->sections());
+        $this->assertCount(5, $service->sections());
     }
 
     public function test_collapse_persists(): void

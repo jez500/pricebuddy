@@ -6,7 +6,7 @@ use App\Models\User;
 
 class DashboardLayoutService
 {
-    public const SECTION_KEYS = ['stat_bar', 'buy_now', 'recently_dropped', 'needs_attention'];
+    public const SECTION_KEYS = ['stat_bar', 'buy_now', 'recently_dropped', 'needs_attention', 'alerts'];
 
     /**
      * Default visibility per section for users with no stored preference.
@@ -17,7 +17,8 @@ class DashboardLayoutService
         'stat_bar' => false,
         'buy_now' => true,
         'recently_dropped' => false,
-        'needs_attention' => false,
+        'needs_attention' => true,
+        'alerts' => true,
     ];
 
     public function __construct(private readonly User $user) {}
