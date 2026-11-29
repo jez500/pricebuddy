@@ -4,9 +4,21 @@
     margin-bottom: .5rem;
 }
 
-.dark .fi-btn-color-primary .fi-btn-icon,
-.dark .fi-btn-color-primary {
+// Dark text on the light teal of primary buttons in dark mode. Toggle buttons
+// are <label> elements: only the selected one is teal, so only it gets dark text.
+.dark .fi-btn-color-primary:not(label) .fi-btn-icon,
+.dark .fi-btn-color-primary:not(label),
+.dark input:checked + label.fi-btn-color-primary,
+.dark input:checked + label.fi-btn-color-primary .fi-btn-icon {
     color: rgba(var(--gray-950), var(--tw-bg-opacity, 1)) !important;
+}
+
+// In light mode, white on teal-600 is below 4.5:1. The selected toggle uses the
+// brand teal-700 instead, also on hover.
+html:not(.dark) input:checked + label.fi-btn-color-primary {
+    background-color: rgba(var(--primary-700), 1);
+
+    &:hover { background-color: rgba(var(--primary-700), 1); }
 }
 
 .product-view-image .fi-section-content {
