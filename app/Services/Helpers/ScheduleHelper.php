@@ -35,25 +35,34 @@ class ScheduleHelper
     }
 
     /**
-     * cron-translator only ships language folders (de, en, fr, ...), so a regional
-     * locale like de_DE or en-AU is reduced to its language. Unknown languages fall
-     * back to English instead of failing the whole description.
+     * cron-translator ships language folders (de, en, fr, ...) plus a few regional ones
+     * (zh-TW). Try the full locale first so those keep their translation, then the
+     * language alone (de_DE -> de), and fall back to English if neither exists.
      */
     public static function cronTranslatorLocale(string $locale): string
     {
-        $language = strtolower((string) strtok(str_replace('-', '_', $locale), '_'));
+        $parts = explode('_', str_replace('-', '_', trim($locale)));
+        $language = strtolower($parts[0]);
 
         if ($language === '') {
             return 'en';
         }
 
-        try {
-            new LanguageLoader($language);
+        $candidates = isset($parts[1]) && $parts[1] !== ''
+            ? [$language.'-'.strtoupper($parts[1]), $language]
+            : [$language];
 
-            return $language;
-        } catch (Throwable) {
-            return 'en';
+        foreach ($candidates as $candidate) {
+            try {
+                new LanguageLoader($candidate);
+
+                return $candidate;
+            } catch (Throwable) {
+                // Not shipped by cron-translator, try the next candidate.
+            }
         }
+
+        return 'en';
     }
 
     /**
