@@ -15,7 +15,7 @@
         ? $converter->targetCurrency()
         : ($record->urls->first()?->store?->currency ?? 'USD');
     $money = fn ($value) => Number::currency((float) $value, in: $currency);
-    // The hero is tinted by the answer: green for a good price, rose for a bad one.
+    // The hero is tinted by the answer: teal for a good price, rose for a bad one.
     $heroTones = [
         'great' => 'good',
         'good' => 'good',

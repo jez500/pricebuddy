@@ -1,8 +1,8 @@
 // PriceBuddy design tokens.
 //
 // One colour has one meaning:
-// - brand (teal): brand and actions only
-// - good (green): a good price
+// - brand (teal): brand and actions
+// - good (teal): a good price. It uses the brand colour, so the UI has no second green.
 // - bad (rose): a bad price
 // - alert (violet): user alerts
 // - warn (amber): system health, such as scrape errors and stale data
@@ -29,10 +29,10 @@
     --pb-nav-hover: #F2F4F7;
     --pb-nav-active: #EEF1F4;
 
-    --pb-good: #15803D;
-    --pb-good-solid: #15803D;
-    --pb-good-bg: #DCFCE7;
-    --pb-good-text: #166534;
+    --pb-good: #0F766E;
+    --pb-good-solid: #0F766E;
+    --pb-good-bg: #CCFBF1;
+    --pb-good-text: #115E59;
 
     --pb-bad: #BE123C;
     --pb-bad-bg: #FFE4E6;
@@ -73,10 +73,10 @@
     --pb-nav-hover: #18181B;
     --pb-nav-active: #1C1C1F;
 
-    --pb-good: #4ADE80;
-    --pb-good-solid: #22C55E;
-    --pb-good-bg: #052E16;
-    --pb-good-text: #86EFAC;
+    --pb-good: #2DD4BF;
+    --pb-good-solid: #14B8A6;
+    --pb-good-bg: #042F2E;
+    --pb-good-text: #5EEAD4;
 
     --pb-bad: #FB7185;
     --pb-bad-bg: #4C0519;

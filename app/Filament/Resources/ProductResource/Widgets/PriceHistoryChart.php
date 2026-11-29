@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
 class PriceHistoryChart extends ChartWidget
 {
     /**
-     * Store line colours. They avoid teal (brand), green and rose (price verdicts),
+     * Store line colours. They avoid teal (brand and good price), green, rose (bad price),
      * violet (alerts) and amber (system health), so each colour keeps one meaning.
      */
     const CHART_COLORS = [

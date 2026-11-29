@@ -51,12 +51,13 @@ class AdminPanelProvider extends PanelProvider
             ->maxContentWidth(MaxWidth::Full)
             // Scale the sidebar with the screen, so it does not take a quarter of a laptop screen.
             ->sidebarWidth('clamp(14rem, 16vw, 17rem)')
-            // One colour has one meaning: teal is brand and actions, green is a good price,
-            // rose is a bad price, violet is a user alert, amber is system health.
+            // Teal is brand, actions and a good price. Success uses the brand colour, so the
+            // panel has no second green. Rose is a bad price, violet is a user alert,
+            // amber is system health.
             ->colors([
                 'primary' => self::PRIMARY_COLOR,
                 'gray' => Color::Zinc,
-                'success' => Color::Green,
+                'success' => self::PRIMARY_COLOR,
                 'danger' => Color::Rose,
                 'warning' => Color::Amber,
                 'info' => Color::Violet,

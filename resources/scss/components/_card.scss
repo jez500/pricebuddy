@@ -27,7 +27,7 @@
     &--health { background: var(--pb-warn-bg); color: var(--pb-warn-text); }
 }
 
-.dark .pb-pill--great { color: #052E16; }
+.dark .pb-pill--great { color: #042F2E; }
 .dark .pb-pill--wait { color: #4C0519; }
 
 .pb-card {
@@ -158,12 +158,12 @@
     margin-bottom: 14px;
 }
 
-// Price range meter: low (green) to high (rose), with a gray average tick.
+// Price range meter: low (teal) to high (rose), with a gray average tick.
 .pb-meter {
     position: relative;
     height: 6px;
     border-radius: 999px;
-    background: linear-gradient(90deg, #BBF7D0 0%, #E4E7EC 50%, #FECDD3 100%);
+    background: linear-gradient(90deg, #99F6E4 0%, #E4E7EC 50%, #FECDD3 100%);
 
     .dark & {
         background: linear-gradient(90deg, #14532D 0%, #3F3F46 50%, #881337 100%);
@@ -203,7 +203,7 @@
     }
 }
 
-// Buy is the only green button.
+// Buy is the only filled brand-colour button.
 .pb-btn-neutral.pb-btn-buy {
     background: var(--pb-good-solid);
     box-shadow: none;
@@ -212,7 +212,7 @@
     &:hover { filter: brightness(.95); color: #FFFFFF; }
 }
 
-.dark .pb-btn-neutral.pb-btn-buy { color: #052E16; }
+.dark .pb-btn-neutral.pb-btn-buy { color: #042F2E; }
 
 // Compare stores modal.
 .pb-compare {
