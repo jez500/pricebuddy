@@ -8,6 +8,7 @@ use App\Console\Commands\FetchExchangeRates;
 use App\Models\UrlResearch;
 use Illuminate\Console\Scheduling\Schedule;
 use Lorisleiva\CronTranslator\CronTranslator;
+use Lorisleiva\CronTranslator\LanguageLoader;
 use Throwable;
 use Yoeriboven\LaravelLogDb\Models\LogMessage;
 
@@ -27,9 +28,31 @@ class ScheduleHelper
     public static function parseCronExpression(?string $expression): string
     {
         try {
-            return CronTranslator::translate($expression, CurrencyHelper::getLocale());
+            return CronTranslator::translate($expression, self::cronTranslatorLocale(CurrencyHelper::getLocale()));
         } catch (Throwable $e) {
             return self::getInvalidCronText();
+        }
+    }
+
+    /**
+     * cron-translator only ships language folders (de, en, fr, ...), so a regional
+     * locale like de_DE or en-AU is reduced to its language. Unknown languages fall
+     * back to English instead of failing the whole description.
+     */
+    public static function cronTranslatorLocale(string $locale): string
+    {
+        $language = strtolower((string) strtok(str_replace('-', '_', $locale), '_'));
+
+        if ($language === '') {
+            return 'en';
+        }
+
+        try {
+            new LanguageLoader($language);
+
+            return $language;
+        } catch (Throwable) {
+            return 'en';
         }
     }
 
