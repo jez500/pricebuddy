@@ -47,6 +47,7 @@ class ProductImageColumnTest extends TestCase
         $this->assertSame($placeholder, Product::factory()->make(['image' => null])->primary_image);
         $this->assertSame($placeholder, Product::factory()->make(['image' => ''])->primary_image);
         $this->assertSame($placeholder, Product::factory()->make(['image' => " \n\t\u{200B}"])->primary_image);
+        $this->assertSame($placeholder, Product::factory()->make(['image' => "\u{200B} \u{200B}"])->primary_image);
         $this->assertSame($placeholder, Product::factory()->make(['image' => "https://example.com/\xFF.jpg"])->primary_image);
     }
 }
