@@ -434,12 +434,18 @@ class Product extends Model
 
     /**
      * Get main image with fallback.
+     *
+     * Control and invisible characters (a trailing newline, a tab, a zero width space) are
+     * removed because scraped image urls can carry them and the products table would otherwise
+     * fail to render, as the image column passes such a value to the filesystem.
      */
     public function getPrimaryImageAttribute(): string
     {
-        return empty($this->image)
+        $image = preg_replace('/\p{C}+/u', '', trim((string) $this->image));
+
+        return empty($image)
             ? asset('/images/placeholder.png')
-            : $this->image;
+            : $image;
     }
 
     /**
