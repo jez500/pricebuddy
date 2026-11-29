@@ -441,7 +441,7 @@ class Product extends Model
      */
     public function getPrimaryImageAttribute(): string
     {
-        $image = preg_replace('/\p{C}+/u', '', trim((string) $this->image));
+        $image = trim((string) preg_replace('/\p{C}+/u', '', (string) $this->image));
 
         return empty($image)
             ? asset('/images/placeholder.png')
