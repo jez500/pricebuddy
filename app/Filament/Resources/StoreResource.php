@@ -67,6 +67,8 @@ class StoreResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-building-storefront';
 
+    protected static ?string $navigationGroup = 'Scraping';
+
     protected static ?string $recordTitleAttribute = 'name';
 
     protected static ?int $navigationSort = 20;

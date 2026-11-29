@@ -2,6 +2,7 @@
 
 namespace App\Services\Dashboard;
 
+use App\Dto\PriceCacheDto;
 use App\Enums\StockStatus;
 use App\Enums\Trend;
 use App\Models\Product;
@@ -118,6 +119,23 @@ class DashboardSections
             ->filter(fn (Product $p): bool => $this->isTracked($p) && ! $p->is_last_scrape_successful)
             ->values()
             ->take(self::NEEDS_ATTENTION_LIMIT);
+    }
+
+    /**
+     * Number of listings (URLs) whose last check failed or is stale, across the
+     * user's published products that are not paused. The sidebar health card
+     * shows this number.
+     */
+    public function failedListingCount(): int
+    {
+        return Product::query()
+            ->where('user_id', $this->user->id)
+            ->published()
+            ->where('paused', false)
+            ->get()
+            ->sum(fn (Product $p): int => $p->getPriceCache()
+                ->reject(fn (PriceCacheDto $price): bool => $price->isLastScrapeSuccessful())
+                ->count());
     }
 
     /**

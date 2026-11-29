@@ -228,4 +228,79 @@ class PriceHistoryTableTest extends TestCase
         $this->assertSame(1, $this->product->urls()->count());
         $this->assertEquals(0, $this->product->fresh()->current_price);
     }
+
+    public function test_filters_apply_as_they_change_without_the_apply_button(): void
+    {
+        $url = $this->product->urls()->firstOrFail();
+        $rows = $url->prices()->reorder('id')->get();
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->set('filters.listing_id', $url->id)
+            ->set('filters.max_price', 50)
+            ->assertHasNoErrors()
+            ->assertCanSeeTableRecords([$rows[0], $rows[1]])
+            ->assertCanNotSeeTableRecords([$rows[2]])
+            ->assertDontSee('Apply filters')
+            ->assertSee('Filters apply as you change them.');
+    }
+
+    public function test_the_range_shortcut_limits_records_to_recent_days(): void
+    {
+        $url = $this->product->urls()->firstOrFail();
+        $old = $url->prices()->create(['price' => 70, 'unit_price' => 70, 'store_id' => $url->store_id, 'created_at' => now()->subDays(20)]);
+        $component = Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->assertCanSeeTableRecords([$old])
+            ->set('filters.range', '7d')
+            ->assertHasNoErrors()
+            ->assertCanNotSeeTableRecords([$old])
+            ->assertCanSeeTableRecords($url->prices()->whereKeyNot($old->id)->get());
+
+        $component->set('filters.range', 'all')->assertCanSeeTableRecords([$old]);
+    }
+
+    public function test_only_changes_hides_readings_that_repeat_the_previous_price(): void
+    {
+        $product = Product::factory()->for($this->user)
+            ->addUrlWithPrices('https://repeat.example/item', [40, 40, 50])->create();
+        $rows = $product->prices()->reorder('id')->get();
+        Livewire::test(PriceHistoryTable::class, ['record' => $product->id])
+            ->assertCanSeeTableRecords($rows)
+            ->set('filters.changes_only', true)
+            ->assertCanSeeTableRecords([$rows[0], $rows[2]])
+            ->assertCanNotSeeTableRecords([$rows[1]]);
+    }
+
+    public function test_the_change_column_compares_with_the_previous_reading(): void
+    {
+        $rows = $this->product->prices()->reorder('id')->get();
+        $component = Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id]);
+        $changes = $component->instance()->priceChanges();
+
+        $this->assertNull($changes[$rows[0]->id]);
+        $this->assertEqualsWithDelta(10.0, $changes[$rows[1]->id], 0.001);
+        $this->assertEqualsWithDelta(10.0, $changes[$rows[2]->id], 0.001);
+        $component->assertSee('pb-change--up', false);
+    }
+
+    public function test_rows_are_grouped_by_day(): void
+    {
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->assertSet('tableGrouping', 'created_at')
+            ->assertSee('Every recorded price');
+    }
+
+    public function test_suspect_zero_prices_show_a_banner_that_selects_them(): void
+    {
+        $url = $this->product->urls()->firstOrFail();
+        $zero = $url->prices()->create(['price' => 0, 'unit_price' => 0, 'store_id' => $url->store_id]);
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->assertSee('1 reading of zero or less')
+            ->call('selectSuspectPrices')
+            ->assertSet('selectedTableRecords', [(string) $zero->getKey()]);
+    }
+
+    public function test_no_banner_without_suspect_prices(): void
+    {
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->assertDontSee('of zero or less');
+    }
 }

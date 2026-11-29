@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Dto\ProductCardDto;
 use App\Enums\Icons;
 use App\Enums\Statuses;
 use App\Filament\Forms\UrlSettingsFields;
@@ -10,10 +11,10 @@ use App\Filament\Resources\ProductResource\Actions\FetchBulkAction;
 use App\Filament\Resources\ProductResource\Actions\PauseBulkAction;
 use App\Filament\Resources\ProductResource\Actions\ResumeBulkAction;
 use App\Filament\Resources\ProductResource\Api\Transformers\ProductTransformer;
-use App\Filament\Resources\ProductResource\Columns\ProductCardColumn;
 use App\Filament\Resources\ProductResource\Pages;
 use App\Filament\Resources\ProductResource\Widgets\UrlsTableWidget;
 use App\Filament\Traits\FormHelperTrait;
+use App\Jobs\UpdateAllPricesJob;
 use App\Models\Product;
 use App\Models\Tag;
 use App\Providers\Filament\AdminPanelProvider;
@@ -25,18 +26,16 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Colors\Color;
-use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\HtmlString;
-use Illuminate\Support\Str;
-use Illuminate\View\ComponentAttributeBag;
 
 class ProductResource extends Resource
 {
@@ -326,45 +325,39 @@ class ProductResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\Layout\Split::make([
-                    Tables\Columns\Layout\Split::make([
-                        Tables\Columns\ImageColumn::make('primary_image')
-                            ->width(60)
-                            ->height(60)
-                            ->extraImgAttributes([
-                                'class' => 'rounded-md p-1 bg-white mr-2',
-                                'onerror' => "this.onerror=null;this.src='/images/placeholder.png';",
-                            ])
-                            ->label('Image')
-                            ->url(fn ($record): string => $record->action_urls['view'])
-                            ->grow(false),
-
-                        Tables\Columns\Layout\Stack::make([
-                            TextColumn::make('title')
-                                ->searchable()
-                                ->formatStateUsing(fn ($state): HtmlString => new HtmlString('<span title="'.$state.'">'.Str::limit($state, 50).'</span>'))
-                                ->sortable()
-                                ->weight(FontWeight::Bold)
-                                ->extraAttributes(['class' => 'pr-4 min-w-40'])
-                                ->url(fn (Product $record): string => $record->action_urls['view']),
-
-                            Tables\Columns\ViewColumn::make('badges')
-                                ->view('components.product-badges')
-                                ->viewData(['attributes' => new ComponentAttributeBag(['class' => 'flex md:gap-3 flex-col md:flex-row'])]),
-
-                            TextColumn::make('tags')
-                                ->color(Color::Gray)
-                                ->formatStateUsing(fn ($record): string => $record->tags->pluck('name')->join(', '))
-                                ->label('Tags')
-                                ->url(null)
-                                ->grow(false)
-                                ->extraAttributes(['class' => 'mt-2 text-xs']),
-                        ]),
-                    ])->extraAttributes(['class' => 'max-w-md mb-2']),
-
-                    ProductCardColumn::make('product_card')
-                        ->label('Detail'),
-                ])->extraAttributes(['class' => 'w-full'])->from('sm'),
+                ViewColumn::make('product')
+                    ->label(__('Product'))
+                    ->view('filament.resources.product-resource.columns.list-product')
+                    ->searchable(['title'])
+                    ->sortable(['title']),
+                ViewColumn::make('verdict')
+                    ->label(__('Verdict'))
+                    ->view('filament.resources.product-resource.columns.list-verdict'),
+                ViewColumn::make('best_price')
+                    ->label(__('Best price'))
+                    ->view('filament.resources.product-resource.columns.list-best-price')
+                    ->alignEnd()
+                    ->sortable(['current_price']),
+                ViewColumn::make('vs_average')
+                    ->label(__('vs average'))
+                    ->view('filament.resources.product-resource.columns.list-vs-average')
+                    ->alignEnd(),
+                ViewColumn::make('trend_90')
+                    ->label(__('Last 90 days'))
+                    ->view('filament.resources.product-resource.columns.list-sparkline')
+                    ->visibleFrom('lg'),
+                TextColumn::make('stores')
+                    ->label(__('Stores'))
+                    ->state(fn (Product $record): string => trans_choice(':count store|:count stores', $c = ProductCardDto::for($record)->storeCount, ['count' => $c]))
+                    ->color('gray')
+                    ->visibleFrom('md'),
+                TextColumn::make('checked')
+                    ->label(__('Checked'))
+                    ->state(fn (Product $record): ?string => ProductCardDto::for($record)->checkedAgo)
+                    ->placeholder('—')
+                    ->color('gray')
+                    ->size(TextColumn\TextColumnSize::Small)
+                    ->visibleFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('status')
@@ -399,7 +392,30 @@ class ProductResource extends Resource
             ->paginated(AdminPanelProvider::DEFAULT_PAGINATION)
             ->defaultSort('created_at', 'desc')
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\ActionGroup::make([
+                    Tables\Actions\Action::make('buy')
+                        ->label(__('Buy at best store'))
+                        ->icon('heroicon-o-arrow-top-right-on-square')
+                        ->url(fn (Product $record): ?string => ProductCardDto::for($record)->latestPrice?->getUrl())
+                        ->openUrlInNewTab()
+                        ->hidden(fn (Product $record): bool => ProductCardDto::for($record)->latestPrice?->getUrl() === null),
+                    Tables\Actions\Action::make('fetch')
+                        ->label(__('Check now'))
+                        ->icon('heroicon-o-arrow-path')
+                        ->action(function (Product $record): void {
+                            UpdateAllPricesJob::dispatch([$record->id]);
+
+                            Notification::make()
+                                ->title(__('Prices updating in the background'))
+                                ->success()
+                                ->send();
+                        }),
+                    Tables\Actions\EditAction::make(),
+                    Tables\Actions\DeleteAction::make(),
+                ])
+                    ->label(__('Actions'))
+                    ->icon('heroicon-m-ellipsis-horizontal')
+                    ->color('gray'),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
@@ -412,7 +428,7 @@ class ProductResource extends Resource
             ->modifyQueryUsing(function (Builder $query) {
                 $query->currentUser()->with(['tags']);
             })
-            ->recordUrl(null);
+            ->recordUrl(fn (Product $record): string => static::getUrl('view', ['record' => $record]));
     }
 
     public static function getRelations(): array

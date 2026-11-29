@@ -1,85 +1,136 @@
 @php
-    use App\Enums\Trend;
-    use function Filament\Support\get_color_css_variables;
+    use App\Dto\ProductCardDto;
 
     /** @var \App\Models\Product $product */
-    /** @var \App\Dto\PriceCacheDto $latestPrice */
-    $latestPrice = $product->getPriceCache()->first();
-
+    $card = ProductCardDto::fromProduct($product);
+    $latestPrice = $card->latestPrice;
+    // Filament colour name for the verdict. Tests and the old badge use it.
+    $verdictColor = match ($card->verdictTone) {
+        'great', 'good' => 'success',
+        'pricey', 'wait' => 'danger',
+        default => 'gray',
+    };
+    $modalId = 'compare-'.$product->id.'-'.($draggable ? 'grid' : 'section');
 @endphp
-<div
-    style="{{ Filament\Support\get_color_css_variables(Trend::getColor($product->trend), shades: [300, 500, 400, 600, 800]) }}"
-    {{ $attributes->merge(['class' => 'pb-expandable-stat display-block w-full rounded-xl bg-gray-100 dark:bg-gray-800/30 shadow-sm ring-1 ring-gray-950/5 dark:ring-white/10']) }}
-    x-data="{ expanded: false }"
->
-    <div class="flex">
-        <div
-            class="flex-1 bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 rounded-r-xl"
-            :class="expanded ? 'rounded-bl-none' : ''"
+<article {{ $attributes->merge(['class' => 'pb-card']) }}>
+    <div class="pb-card__head">
+        <a
+            href="{{ $product->view_url }}"
+            @class(['pb-card__thumb', 'cursor-grab' => $draggable])
+            @if ($draggable) x-sortable-handle @endif
+            tabindex="-1"
         >
-            <a class="flex gap-2" href="{{ $product->view_url }}">
-                <div @class(['w-20 h-20 min-w-20 m-2 rounded-md overflow-hidden p-1 flex items-center', 'cursor-grab' => $draggable]) @if ($draggable) x-sortable-handle @endif>
-                    <x-product-image :product="$product" />
-                </div>
-                <div class="my-1 flex flex-col min-w-0 justify-center" style="width: calc(100% - 5rem)">
-                    <h3
-                        class="mb-1 mt-2 text-sm text-gray-500 dark:text-gray-400 font-bold truncate min-w-0"
-                        style="max-width: 13rem"
-                        title="{{ $product->title }}"
-                    >
-                        {{ $product->title }}
-                    </h3>
-                    <div>
-                        @if ($latestPrice)
-                            @if ($latestPrice->hasVisiblePrice())
-                                <span class="text-3xl font-semibold leading-none">
-                                    {{ $latestPrice->getUnitPriceFormatted() }}<x-price-breakdown-marker :text="$latestPrice->getPriceBreakdownText()" />
-                                </span>
-                                <x-original-price :cache="$latestPrice" class="ml-1" />
-
-                            @else
-                                <span class="text-lg font-semibold text-gray-500 dark:text-gray-400">
-                                    {{ __('Unavailable') }}
-                                </span>
-                            @endif
-                            <span class="text-xs text-gray-500 dark:text-gray-400 font-bold display-block">
-                                @if ($latestPrice->hasPriceFactor())
-                                    {{ __('per :unit', ['unit' => $latestPrice->getUnitOfMeasure()]) }}
-                                @endif
-                                {{ '@'.$latestPrice->getStoreName() }}
-                            </span>
-                        @else
-                            <span class="text-lg font-semibold text-gray-500 dark:text-gray-400">
-                                {{ __('Unavailable') }}
-                            </span>
-                        @endif
-                    </div>
-                    @if ($latestPrice?->hasPriceFactor())
-                        <span class="text-xs text-gray-500 dark:text-gray-400 block mb-2 mt-1">
-                            <x-price-factor-price :cache="$latestPrice" />
-                        </span>
-                    @endif
-                    <div class="pb-card-badges block mb-2">
-                        @include('components.product-badges', ['product' => $product])
-                    </div>
-                </div>
-            </a>
-
-            <div class="bg-custom-400/10 hover:bg-custom-400/20 rounded-br overflow-hidden">
-                <x-range-chart :product="$product" height="40px"/>
+            <x-product-image :product="$product" />
+        </a>
+        <div class="pb-card__heading">
+            <a href="{{ $product->view_url }}" class="pb-card__title" title="{{ $product->title }}">{{ $product->title }}</a>
+            <div class="pb-card__meta">
+                {{ trans_choice(':count store|:count stores', $card->storeCount, ['count' => $card->storeCount]) }}
+                @if ($card->checkedAgo)
+                    · {{ __('checked :ago', ['ago' => $card->checkedAgo]) }}
+                @endif
             </div>
-
         </div>
-        <div class="pb-expandable-stat__context">
-            <button
-                class="pb-expandable-stat__context-button h-full opacity-50 hover:opacity-100 py-3 bg-gray-100 dark:bg-gray-950 rounded-xl border dark:border-gray-500 border-neutral-500/50 dark:hover:border-neutral-700 border-t-0 border-r-0 rounded-tl-none rounded-br-none"
-                :class="expanded ? 'items-end' : 'collapsed items-start'"
-                @click="expanded = !expanded"
-            >
-                <x-filament::icon icon="heroicon-s-chevron-up" class="h-5 w-5"/>
-            </button>
+        @if ($card->verdict)
+            <span
+                class="pb-pill pb-pill--{{ $card->verdictTone }}"
+                data-verdict-color="{{ $verdictColor }}"
+                data-verdict-tone="{{ $card->verdictTone }}"
+            >{{ $card->verdict }}</span>
+        @endif
+    </div>
+
+    <div class="pb-card__price-row">
+        <div class="min-w-0">
+            @if ($latestPrice?->hasVisiblePrice())
+                <div class="pb-card__price-line">
+                    <span class="pb-card__price">{{ $latestPrice->getUnitPriceFormatted() }}<x-price-breakdown-marker :text="$latestPrice->getPriceBreakdownText()" /></span>
+                    <span class="pb-card__per">
+                        @if ($latestPrice->hasPriceFactor())
+                            {{ __('per :unit', ['unit' => $latestPrice->getUnitOfMeasure()]) }}
+                        @endif
+                        {{ '@'.$latestPrice->getStoreName() }}
+                    </span>
+                </div>
+                @if ($latestPrice->hasPriceFactor())
+                    <div class="pb-card__pack"><x-price-factor-price :cache="$latestPrice" /></div>
+                @endif
+                <x-original-price :cache="$latestPrice" class="pb-card__pack" />
+            @else
+                <span class="pb-card__unavailable">{{ __('Unavailable') }}</span>
+            @endif
         </div>
     </div>
 
-    @livewire('product-card-detail', ['product' => $product, 'showNextCheck' => false], key('product-card-detail-'.$product->id))
-</div>
+    @if ($card->low && $card->high)
+        <div class="pb-card__meter-wrap">
+            <div
+                class="pb-meter"
+                role="img"
+                aria-label="{{ __('Today :price, range :low to :high, average :avg', ['price' => $latestPrice?->getPriceFormatted(), 'low' => $card->low, 'high' => $card->high, 'avg' => $card->avg]) }}"
+            >
+                <span class="pb-meter__avg" style="left: {{ $card->avgPosition }}%"></span>
+                <span class="pb-meter__dot pb-meter__dot--{{ $card->priceTone }}" style="left: {{ $card->pricePosition }}%"></span>
+            </div>
+            <div class="pb-meter__labels">
+                <span>{{ __('Low') }} {{ $card->low }}</span>
+                <span>{{ __('Avg') }} {{ $card->avg }}</span>
+                <span>{{ __('High') }} {{ $card->high }}</span>
+            </div>
+        </div>
+    @endif
+
+    @if ($card->alertText || $card->hasScrapeError || $product->paused || $latestPrice?->isUnavailable())
+        <div class="pb-card__pills">
+            @if ($card->alertText)
+                <span class="pb-pill pb-pill--alert">
+                    <x-filament::icon icon="heroicon-m-bell" class="h-3.5 w-3.5" />{{ $card->alertText }}
+                </span>
+            @endif
+            @if ($card->hasScrapeError)
+                <span class="pb-pill pb-pill--health" title="{{ __('One or more urls failed last scrape') }}">
+                    <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ __('Scrape error') }}
+                </span>
+            @endif
+            @if ($latestPrice?->isUnavailable())
+                <span class="pb-pill pb-pill--fair">{{ __($latestPrice->getStockStatusLabel()) }}</span>
+            @endif
+            @if ($product->paused)
+                <span class="pb-pill pb-pill--fair">
+                    <x-filament::icon icon="heroicon-m-pause" class="h-3.5 w-3.5" />{{ __('Paused') }}
+                </span>
+            @endif
+        </div>
+    @endif
+
+    <div class="pb-card__foot">
+        <span class="pb-card__delta pb-tone-{{ $card->priceTone }}">{{ $card->deltaText }}</span>
+
+        <x-filament::modal :id="$modalId" width="xl" :heading="$product->title" class="pb-compare-modal">
+            <x-slot name="trigger">
+                <button
+                    type="button"
+                    class="pb-btn-neutral"
+                    aria-haspopup="dialog"
+                    aria-label="{{ __('Compare prices at :count stores for :title', ['count' => $card->storeCount, 'title' => $product->title]) }}"
+                >
+                    <x-filament::icon icon="heroicon-m-queue-list" class="h-4 w-4" />{{ $card->storeCount }}
+                </button>
+            </x-slot>
+
+            @livewire('product-card-detail', ['product' => $product, 'showNextCheck' => false, 'compare' => true], key('product-compare-'.$modalId))
+        </x-filament::modal>
+
+        @if ($latestPrice?->getUrl())
+            <a
+                href="{{ $latestPrice->getUrl() }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="pb-btn-neutral"
+                aria-label="{{ __('Buy :title at :store', ['title' => $product->title, 'store' => $latestPrice->getStoreName()]) }}"
+            >
+                {{ __('Buy') }}<x-filament::icon icon="heroicon-m-arrow-top-right-on-square" class="h-4 w-4" />
+            </a>
+        @endif
+    </div>
+</article>

@@ -303,4 +303,36 @@ class DashboardSectionsTest extends TestCase
 
         $this->assertFalse($ids->contains($product->id));
     }
+
+    public function test_failed_listing_count_counts_stale_listings_of_active_products(): void
+    {
+        $stale = Product::factory()
+            ->addUrlWithPrices('https://example.com/failed-a', [100.0])
+            ->addUrlWithPrices('https://example.org/failed-b', [90.0])
+            ->create(['user_id' => $this->user->id, 'status' => 'p', 'paused' => false]);
+
+        $cache = $stale->price_cache;
+        $cache[0]['last_scrape'] = now()->subDays(2)->toDateTimeString();
+        $cache[1]['last_scrape'] = now()->subDays(3)->toDateTimeString();
+        $stale->forceFill(['price_cache' => $cache])->saveQuietly();
+
+        $paused = Product::factory()
+            ->addUrlWithPrices('https://example.net/paused', [100.0])
+            ->create(['user_id' => $this->user->id, 'status' => 'p', 'paused' => true]);
+
+        $pausedCache = $paused->price_cache;
+        $pausedCache[0]['last_scrape'] = now()->subDays(2)->toDateTimeString();
+        $paused->forceFill(['price_cache' => $pausedCache])->saveQuietly();
+
+        $fresh = Product::factory()
+            ->addUrlWithPrices('https://example.com/fresh', [100.0])
+            ->create(['user_id' => $this->user->id, 'status' => 'p', 'paused' => false]);
+
+        // The factory dates prices at 06:00 yesterday, which is only fresh before 06:00 today.
+        $freshCache = $fresh->price_cache;
+        $freshCache[0]['last_scrape'] = now()->subHour()->toDateTimeString();
+        $fresh->forceFill(['price_cache' => $freshCache])->saveQuietly();
+
+        $this->assertSame(2, (new DashboardSections($this->user))->failedListingCount());
+    }
 }

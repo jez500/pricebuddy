@@ -30,6 +30,13 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
 
     protected static ?int $sort = 10;
 
+    /**
+     * The "Where to buy" table on the product Overview tab.
+     *
+     * @var view-string
+     */
+    protected static string $view = 'filament.resources.product-resource.widgets.where-to-buy';
+
     public Model|Product|null $record = null;
 
     protected static ?string $pollingInterval = null;
@@ -65,10 +72,12 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
     public function deleteAction(): Action
     {
         return Action::make('delete')
+            ->label(__('Delete listing'))
+            ->iconButton()
+            ->tooltip(__('Delete listing'))
             ->size('sm')
             ->icon('heroicon-o-trash')
-            ->color('danger')
-            ->outlined(false)
+            ->color('gray')
             ->requiresConfirmation(true)
             ->action(function ($arguments) {
                 $url = Url::find($arguments['url']);
@@ -89,10 +98,12 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
     public function fetchAction(): Action
     {
         return Action::make('fetch')
+            ->label(__('Check now'))
+            ->iconButton()
+            ->tooltip(__('Check now'))
             ->size('sm')
             ->color('gray')
-            ->icon('heroicon-o-rocket-launch')
-            ->outlined(false)
+            ->icon('heroicon-o-arrow-path')
             ->action(function ($arguments) {
                 try {
                     $url = Url::find($arguments['url']);
@@ -131,10 +142,12 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
     public function editAction(): Action
     {
         return Action::make('edit')
+            ->label(__('Edit listing'))
+            ->iconButton()
+            ->tooltip(__('Edit listing'))
             ->size('sm')
             ->color('gray')
             ->icon('heroicon-o-pencil-square')
-            ->outlined(false)
             ->databaseTransaction()
             ->fillForm(function ($arguments) {
                 $url = $this->findProductUrl($arguments['url'] ?? null);

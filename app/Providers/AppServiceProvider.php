@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Enums\NotificationMethods;
+use App\Filament\Pages\HomeDashboard;
+use App\Filament\Pages\StatusPage;
+use App\Filament\Resources\ProductResource;
 use App\Models\Product;
 use App\Models\ProductSource;
 use App\Models\Store;
@@ -12,6 +15,7 @@ use App\Policies\ProductSourcePolicy;
 use App\Policies\StorePolicy;
 use App\Policies\UserPolicy;
 use App\Services\CurrencyConverter;
+use App\Services\Dashboard\DashboardSections;
 use App\Services\Helpers\NotificationsHelper;
 use App\Services\Helpers\QueueHelper;
 use App\Services\Helpers\SettingsHelper;
@@ -75,7 +79,19 @@ class AppServiceProvider extends ServiceProvider
             PanelsRenderHook::SIDEBAR_FOOTER,
             fn (): string => view('components.sidebar-footer', [
                 'content' => config('app.version', 'development'),
-            ]),
+                'failedListingCount' => auth()->user() instanceof User
+                    ? (new DashboardSections(auth()->user()))->failedListingCount()
+                    : 0,
+                'reviewUrl' => HomeDashboard::getUrl(),
+                'statusUrl' => StatusPage::getUrl(),
+            ])->render(),
+        );
+
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::GLOBAL_SEARCH_AFTER,
+            fn (): string => view('components.topbar-add-product', [
+                'url' => ProductResource::getUrl('create'),
+            ])->render(),
         );
 
         Filament::registerUserMenuItems([

@@ -1,0 +1,184 @@
+// Sidebar and topbar shell.
+//
+// Teal marks only the active item. Hover is neutral.
+// Filament's own CSS loads after this file, so the selectors start at `.fi-body`.
+
+.fi-body {
+    .fi-topbar > nav {
+        background-color: var(--pb-surface);
+        box-shadow: 0 1px 0 0 var(--pb-border);
+    }
+
+    .fi-sidebar {
+        @media (min-width: 1024px) {
+            background-color: var(--pb-bg);
+            box-shadow: 1px 0 0 0 var(--pb-border);
+        }
+    }
+
+    .fi-sidebar-header {
+        background-color: var(--pb-surface);
+        box-shadow: 0 1px 0 0 var(--pb-border);
+    }
+
+    .fi-sidebar-nav {
+        row-gap: 1.5rem;
+    }
+
+    .fi-sidebar-group-button {
+        padding: 0 .75rem;
+        margin-bottom: .375rem;
+    }
+
+    .fi-sidebar-group-label {
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1rem;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+        color: var(--pb-muted);
+    }
+
+    .fi-sidebar-group-items {
+        row-gap: 2px;
+    }
+
+    .fi-sidebar-item-button {
+        min-height: 40px;
+        padding: 0 .75rem;
+        border-radius: var(--pb-radius-control);
+        column-gap: .75rem;
+
+        &:hover,
+        &:focus-visible {
+            background-color: var(--pb-nav-hover);
+
+            .fi-sidebar-item-label {
+                color: var(--pb-text);
+            }
+        }
+    }
+
+    .fi-sidebar-item-icon {
+        width: 20px;
+        height: 20px;
+    }
+
+    .fi-sidebar-item-label {
+        color: var(--pb-text-2);
+    }
+
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-button {
+        background-color: var(--pb-nav-active);
+
+        .fi-sidebar-item-label {
+            color: var(--pb-brand-text);
+            font-weight: 600;
+        }
+
+        .fi-sidebar-item-icon {
+            color: var(--pb-brand-text);
+        }
+    }
+}
+
+// A neutral outline button. Alert and status boxes use it in place of a link.
+.pb-btn-neutral {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .375rem;
+    height: 2rem;
+    padding: 0 .75rem;
+    border-radius: var(--pb-radius-control);
+    background-color: var(--pb-surface);
+    box-shadow: inset 0 0 0 1px var(--pb-border-strong);
+    color: var(--pb-text-2);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background-color 75ms;
+
+    &:hover,
+    &:focus-visible {
+        background-color: var(--pb-hover);
+        color: var(--pb-text);
+    }
+}
+
+.pb-topbar-add {
+    margin-inline-start: .75rem;
+
+    @media (max-width: 640px) {
+        width: 2rem;
+        padding: 0;
+
+        .pb-topbar-add__label {
+            display: none;
+        }
+    }
+}
+
+// Health card in the sidebar footer.
+.pb-health-wrap {
+    padding: .5rem 1rem 1.5rem;
+
+    @media (min-width: 1024px) {
+        padding-inline: 1rem;
+    }
+}
+
+.pb-health {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding: .875rem;
+    border-radius: 12px;
+    background-color: var(--pb-surface);
+    box-shadow: 0 0 0 1px var(--pb-border);
+
+    .pb-btn-neutral {
+        align-self: flex-start;
+    }
+
+    &__title {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--pb-text-2);
+    }
+
+    &__dot {
+        flex: none;
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background-color: var(--pb-good);
+    }
+
+    &--warn &__title {
+        color: var(--pb-warn-text);
+    }
+
+    &--warn &__dot {
+        background-color: var(--pb-warn);
+    }
+
+    &__divider {
+        height: 1px;
+        background-color: var(--pb-border);
+    }
+
+    &__meta {
+        font-size: 12px;
+        color: var(--pb-muted);
+        text-decoration: none;
+
+        &:hover {
+            color: var(--pb-text-2);
+        }
+    }
+}

@@ -291,7 +291,7 @@ class ProductStatsInteractionTest extends TestCase
         $p->tags()->attach($tag);
 
         Livewire::test(ProductStats::class)
-            ->assertSeeHtml('w-20 h-20 min-w-20 m-2 rounded-md overflow-hidden p-1 flex items-center cursor-grab');
+            ->assertSeeHtml('pb-card__thumb cursor-grab');
     }
 
     public function test_smart_section_card_is_not_draggable(): void

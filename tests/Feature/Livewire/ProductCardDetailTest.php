@@ -50,4 +50,38 @@ class ProductCardDetailTest extends TestCase
             ->assertSee($product->nextCheckShortLabel())
             ->assertDontSee('setInterval');
     }
+
+    public function test_compare_mode_lists_every_listing_cheapest_first_with_actions(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/dear', [120.0])
+            ->addUrlWithPrices('https://example.org/cheap', [80.0])
+            ->create(['user_id' => $user->id]);
+
+        $html = Livewire::test(ProductCardDetail::class, ['product' => $product->fresh(), 'compare' => true, 'showNextCheck' => false])
+            ->assertSeeHtml('pb-compare')
+            ->assertSee('Cheapest')
+            ->assertSee(['Low', 'Avg', 'High', 'Next check'])
+            ->assertSee('Open product page')
+            ->assertSeeHtml('href="https://example.org/cheap"')
+            ->assertSeeHtml('href="https://example.com/dear"')
+            ->html();
+
+        $this->assertLessThan(
+            strpos($html, 'https://example.com/dear'),
+            strpos($html, 'https://example.org/cheap'),
+            'The cheapest listing must come first.',
+        );
+    }
+
+    public function test_compare_mode_is_always_open(): void
+    {
+        $product = $this->scheduledProduct();
+
+        Livewire::test(ProductCardDetail::class, ['product' => $product, 'compare' => true])
+            ->assertDontSeeHtml('x-show="expanded"');
+    }
 }
