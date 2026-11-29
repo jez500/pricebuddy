@@ -73,7 +73,8 @@
         border-radius: var(--pb-radius-card);
     }
 
-    .fi-ta-header-cell {
+    // Every header cell, including the selection checkbox and the actions cells.
+    .fi-ta-table > thead > tr > th {
         background: var(--pb-surface-2);
     }
 
