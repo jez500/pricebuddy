@@ -174,13 +174,13 @@ class ProductResource extends Resource
         return [
             Forms\Components\Tabs::make('Product')
                 ->persistTabInQueryString()
+                ->contained(false)
                 ->columnSpanFull()
                 ->tabs([
                     Forms\Components\Tabs\Tab::make('Product')
                         ->icon('heroicon-o-shopping-bag')
                         ->schema([
-                            self::makeFormDescription('product', __('The name and image shown for this product.')),
-                            Forms\Components\Group::make([
+                            self::makeSection('Details', __('The name and image shown for this product.'), [
                                 TextInput::make('title')
                                     ->label('Title')
                                     ->columnSpanFull(),
@@ -235,7 +235,7 @@ class ProductResource extends Resource
                                     ->placeholder('e.g. tablets, bags, 100g')
                                     ->maxLength(50)
                                     ->hintIcon(Icons::Help->value, 'The unit of the price factor, shown after it, for example "(2 tablets)"'),
-                            ])->columns(2),
+                            ]),
                         ]),
 
                     Forms\Components\Tabs\Tab::make('URLs')
@@ -248,8 +248,7 @@ class ProductResource extends Resource
                     Forms\Components\Tabs\Tab::make('Alerts')
                         ->icon('heroicon-o-bell')
                         ->schema([
-                            self::makeFormDescription('alerts', __('When to send you a notification. Choose how you get notifications in your account settings.')),
-                            Forms\Components\Group::make([
+                            self::makeSection('Alerts', __('When to send you a notification. Choose how you get notifications in your account settings.'), [
                                 TextInput::make('notify_price')
                                     ->label('Target price')
                                     ->nullable()
@@ -276,13 +275,13 @@ class ProductResource extends Resource
                                     ->label('Any price change')
                                     ->helperText('Notify you each time a price goes up or down, also when the target price and price drop are not reached.')
                                     ->columnSpanFull(),
-                            ])->columns(2),
+                            ]),
                         ]),
 
                     Forms\Components\Tabs\Tab::make('Tracking')
                         ->icon('heroicon-o-clock')
                         ->schema([
-                            self::makeFieldset('Price checks', __('When this product is checked for new prices.'), [
+                            self::makeSection('Price checks', __('When this product is checked for new prices.'), [
                                 Select::make('status')
                                     ->options(Statuses::class)
                                     ->default(Statuses::Published)
@@ -303,7 +302,7 @@ class ProductResource extends Resource
                                     ->columnSpanFull(),
                             ]),
 
-                            self::makeFieldset('Dashboard', __('How this product shows on the dashboard.'), [
+                            self::makeSection('Dashboard', __('How this product shows on the dashboard.'), [
                                 Forms\Components\Toggle::make('favourite')
                                     ->label('Favourite')
                                     ->helperText('Show this product in the product groups on the dashboard.')

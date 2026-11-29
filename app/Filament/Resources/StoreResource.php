@@ -79,6 +79,7 @@ class StoreResource extends Resource
             ->schema([
                 Tabs::make('Store')
                     ->persistTabInQueryString()
+                    ->contained(false)
                     ->columnSpanFull()
                     ->tabs([
                         Tabs\Tab::make('Store')
@@ -109,7 +110,7 @@ class StoreResource extends Resource
     protected static function getStoreTab(): array
     {
         return [
-            self::makeFieldset('Details', __('Stores are shared by all users. A product URL uses the store that matches its domain.'), [
+            self::makeSection('Details', __('Stores are shared by all users. A product URL uses the store that matches its domain.'), [
                 TextInput::make('name')
                     ->label('Name')
                     ->required()
@@ -128,10 +129,10 @@ class StoreResource extends Resource
                     ->columnSpanFull(),
             ]),
 
-            self::makeFieldset('Region', __('The locale and currency of the prices on this store\'s pages.'),
+            self::makeSection('Region', __('The locale and currency of the prices on this store\'s pages.'),
                 AppSettingsPage::getLocaleFormFields('settings.locale_settings')),
 
-            self::makeFieldset('Notes', __('Optional notes about this store, for example how to scrape its pages.'), [
+            self::makeSection('Notes', __('Optional notes about this store, for example how to scrape its pages.'), [
                 Forms\Components\RichEditor::make('notes')
                     ->hiddenLabel()
                     ->columnSpanFull(),
@@ -148,9 +149,9 @@ class StoreResource extends Resource
     {
         return [
             self::makeFormDescription('product-data', __('How to find each value on a product page. Use the Test button to check the settings on a real URL.')),
-            self::makeStrategyFieldset('title', 'Title', __('The product name.'), self::makeStrategyInput('title', self::DEFAULT_SELECTORS['title'])),
-            self::makeStrategyFieldset('price', 'Price', __('The current price. Text around the number, such as a currency symbol, is removed.'), self::makeStrategyInput('price', self::DEFAULT_SELECTORS['price'])),
-            self::makeStrategyFieldset('image', 'Image', __('The URL of the main product image.'), self::makeStrategyInput('image', self::DEFAULT_SELECTORS['image'])),
+            self::makeStrategySection('title', 'Title', __('The product name.'), self::makeStrategyInput('title', self::DEFAULT_SELECTORS['title'])),
+            self::makeStrategySection('price', 'Price', __('The current price. Text around the number, such as a currency symbol, is removed.'), self::makeStrategyInput('price', self::DEFAULT_SELECTORS['price'])),
+            self::makeStrategySection('image', 'Image', __('The URL of the main product image.'), self::makeStrategyInput('image', self::DEFAULT_SELECTORS['image'])),
         ];
     }
 
@@ -168,7 +169,7 @@ class StoreResource extends Resource
             || filled($get($prefix.'variants.availability'));
 
         return [
-            self::makeStrategyFieldset('availability', 'Availability', __('Optional. Where the page shows if the product is in stock. Leave the value empty to treat every product as in stock.'), [
+            self::makeStrategySection('availability', 'Availability', __('Optional. Where the page shows if the product is in stock. Leave the value empty to treat every product as in stock.'), [
                 ...self::makeStrategyInput('availability', required: false),
                 Select::make('availability.match.default')
                     ->label('Default status')
@@ -186,7 +187,7 @@ class StoreResource extends Resource
                     ->columnSpanFull(),
             ]),
 
-            self::makeFieldset('Stock status text', __('Map text on the page to a stock status. The first match wins.'), [
+            self::makeSection('Stock status text', __('Map text on the page to a stock status. The first match wins.'), [
                 Forms\Components\Group::make(
                     collect(StockStatus::nonInStockCases())->map(
                         fn (StockStatus $status) => Forms\Components\Group::make([
@@ -212,7 +213,7 @@ class StoreResource extends Resource
                 // Keep saved values while the availability value is empty.
                 ->dehydratedWhenHidden(),
 
-            self::variantStrategyFieldset(),
+            self::variantStrategySection(),
         ];
     }
 
@@ -222,9 +223,9 @@ class StoreResource extends Resource
      * @param  array<int, Component>  $fields  strategy fields, relative to scrape_strategy
      * @param  array<int, Component>  $extra  other fields, relative to the form
      */
-    protected static function makeStrategyFieldset(string $key, string $label, string $description, array $fields, array $extra = []): Forms\Components\Fieldset
+    protected static function makeStrategySection(string $key, string $label, string $description, array $fields, array $extra = []): Section
     {
-        return self::makeFieldset($label, $description, [
+        return self::makeSection($label, $description, [
             Forms\Components\Group::make($fields)
                 ->statePath('scrape_strategy')
                 ->columns(2)
@@ -241,9 +242,9 @@ class StoreResource extends Resource
     protected static function getAdvancedTab(): array
     {
         return [
-            self::makeFieldset('Scraper', __('How pages from this store are downloaded.'), self::getScraperSettingsFields(), columns: 1),
+            self::makeSection('Scraper', __('How pages from this store are downloaded.'), self::getScraperSettingsFields(), columns: 1),
 
-            self::makeFieldset('Cookies', __('Optional. Cookies to send with each request, for example to select a region or accept a consent banner.'), [
+            self::makeSection('Cookies', __('Optional. Cookies to send with each request, for example to select a region or accept a consent banner.'), [
                 TextInput::make('cookies')
                     ->hiddenLabel()
                     ->placeholder('cookie1=value; cookie2=value')
@@ -256,13 +257,13 @@ class StoreResource extends Resource
      * Where this store lists product variants (sizes, colours, screen sizes, ...). Only
      * used by product URLs that track a variant. Left empty, Schema.org is used.
      */
-    public static function variantStrategyFieldset(): Forms\Components\Fieldset
+    public static function variantStrategySection(): Section
     {
         $type = fn (Get $get): ?VariantSourceType => VariantSourceType::tryFrom((string) $get('variants.type'));
         $isJson = fn (Get $get): bool => (bool) $type($get)?->isJson();
         $isDom = fn (Get $get): bool => $type($get) === VariantSourceType::Dom;
 
-        return self::makeFieldset('Variants', __('Optional. Where the page lists sizes, colours and other variants. Only used by product URLs that track a variant. Leave the type empty to read Schema.org data.'), [
+        return self::makeSection('Variants', __('Optional. Where the page lists sizes, colours and other variants. Only used by product URLs that track a variant. Leave the type empty to read Schema.org data.'), [
             Forms\Components\Group::make([
                 Select::make('variants.type')
                     ->label('Type')
@@ -344,60 +345,57 @@ class StoreResource extends Resource
     protected static function getPriceAdjustmentsTab(): array
     {
         return [
-            self::makeFormDescription('price-adjustments', fn (): string => Store::canChangePriceAdjustments()
+            self::makeSection('Tax and shipping', fn (): string => Store::canChangePriceAdjustments()
                 ? __('Optional. Add tax and shipping to the page price, to track the price you pay. Applies to the prices of all users.')
-                : __('Optional. Add tax and shipping to the page price, to track the price you pay. Only an admin can change these settings, because they apply to the prices of all users.')),
-
-            Forms\Components\Fieldset::make('Tax and shipping')->schema([
-                TextInput::make('settings.price_adjustments.tax_included_percent')
-                    ->label('Page price includes tax (%)')
-                    ->numeric()
-                    ->minValue(0)
-                    ->maxValue(100)
-                    ->placeholder('0')
-                    ->hintIcon(Icons::Help->value, 'The tax that the page price already includes, e.g. 19 for a German store')
-                    ->live(onBlur: true),
-                TextInput::make('settings.price_adjustments.tax_percent')
-                    ->label('Tax you pay (%)')
-                    ->numeric()
-                    ->minValue(0)
-                    ->maxValue(100)
-                    ->placeholder('0')
-                    ->hintIcon(Icons::Help->value, 'The tax you pay at checkout, e.g. 23 for delivery to Portugal. Leave both tax fields at 0 if the page price already has the tax you pay')
-                    ->live(onBlur: true),
-                TextInput::make('settings.price_adjustments.shipping_cost')
-                    ->label('Flat shipping fee')
-                    ->numeric()
-                    ->minValue(0)
-                    ->placeholder('0')
-                    ->hintIcon(Icons::Help->value, 'The shipping cost in the store currency. Used when the shipping strategy is empty or finds no value')
-                    ->live(onBlur: true),
-                TextInput::make('settings.price_adjustments.free_shipping_from')
-                    ->label('Free shipping from')
-                    ->numeric()
-                    ->minValue(0)
-                    ->placeholder('0')
-                    ->hintIcon(Icons::Help->value, 'Shipping is free when the price after tax reaches this amount. Leave at 0 for no threshold')
-                    ->live(onBlur: true),
-                Toggle::make('settings.price_adjustments.tax_on_shipping')
-                    ->label('Apply tax to shipping')
-                    ->hintIcon(Icons::Help->value, 'Apply the same tax adjustment to the shipping cost as to the page price')
-                    ->live()
-                    ->columnSpanFull(),
-                ...self::makePastPricesFields(
-                    fn (Get $get, ?Store $record): bool => self::priceAdjustmentsChanged($get, $record),
-                    dehydrated: false,
-                ),
-                Actions::make([
-                    self::getRecalculatePricesAction(),
+                : __('Optional. Add tax and shipping to the page price, to track the price you pay. Only an admin can change these settings, because they apply to the prices of all users.'), [
+                    TextInput::make('settings.price_adjustments.tax_included_percent')
+                        ->label('Page price includes tax (%)')
+                        ->numeric()
+                        ->minValue(0)
+                        ->maxValue(100)
+                        ->placeholder('0')
+                        ->hintIcon(Icons::Help->value, 'The tax that the page price already includes, e.g. 19 for a German store')
+                        ->live(onBlur: true),
+                    TextInput::make('settings.price_adjustments.tax_percent')
+                        ->label('Tax you pay (%)')
+                        ->numeric()
+                        ->minValue(0)
+                        ->maxValue(100)
+                        ->placeholder('0')
+                        ->hintIcon(Icons::Help->value, 'The tax you pay at checkout, e.g. 23 for delivery to Portugal. Leave both tax fields at 0 if the page price already has the tax you pay')
+                        ->live(onBlur: true),
+                    TextInput::make('settings.price_adjustments.shipping_cost')
+                        ->label('Flat shipping fee')
+                        ->numeric()
+                        ->minValue(0)
+                        ->placeholder('0')
+                        ->hintIcon(Icons::Help->value, 'The shipping cost in the store currency. Used when the shipping strategy is empty or finds no value')
+                        ->live(onBlur: true),
+                    TextInput::make('settings.price_adjustments.free_shipping_from')
+                        ->label('Free shipping from')
+                        ->numeric()
+                        ->minValue(0)
+                        ->placeholder('0')
+                        ->hintIcon(Icons::Help->value, 'Shipping is free when the price after tax reaches this amount. Leave at 0 for no threshold')
+                        ->live(onBlur: true),
+                    Toggle::make('settings.price_adjustments.tax_on_shipping')
+                        ->label('Apply tax to shipping')
+                        ->hintIcon(Icons::Help->value, 'Apply the same tax adjustment to the shipping cost as to the page price')
+                        ->live()
+                        ->columnSpanFull(),
+                    ...self::makePastPricesFields(
+                        fn (Get $get, ?Store $record): bool => self::priceAdjustmentsChanged($get, $record),
+                        dehydrated: false,
+                    ),
+                    Actions::make([
+                        self::getRecalculatePricesAction(),
+                    ])
+                        ->columnSpanFull()
+                        ->visible(fn (string $operation): bool => $operation === 'edit' && Store::canChangePriceAdjustments()),
                 ])
-                    ->columnSpanFull()
-                    ->visible(fn (string $operation): bool => $operation === 'edit' && Store::canChangePriceAdjustments()),
-            ])
-                ->columns(2)
                 ->disabled(fn (): bool => ! Store::canChangePriceAdjustments()),
 
-            self::makeStrategyFieldset('shipping', 'Shipping from the page', __('Optional. Where the page shows the shipping cost. A value without a number, such as "FREE", is free shipping. When nothing is found, the flat shipping fee is used.'), self::makeStrategyInput('shipping', required: false, allowSchemaOrg: false))
+            self::makeStrategySection('shipping', 'Shipping from the page', __('Optional. Where the page shows the shipping cost. A value without a number, such as "FREE", is free shipping. When nothing is found, the flat shipping fee is used.'), self::makeStrategyInput('shipping', required: false, allowSchemaOrg: false))
                 ->disabled(fn (): bool => ! Store::canChangePriceAdjustments()),
         ];
     }
