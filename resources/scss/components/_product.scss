@@ -78,13 +78,37 @@
     color: var(--pb-sub);
 }
 
-.fi-body .product-view {
-    .fi-header-subheading {
-        margin-top: 6px;
+// The thumbnail spans both rows. The title and the subline sit next to it, with
+// the subline right under the title. `display: contents` lets the thumbnail and
+// the title inside the <h1> take part in the grid.
+.fi-body .product-view .fi-header > div:first-child {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    column-gap: 16px;
+    row-gap: 4px;
+    align-items: center;
 
-        @media (min-width: 640px) {
-            margin-left: 80px;
-        }
+    > .fi-header-heading,
+    > .fi-header-heading > .pb-product-head {
+        display: contents;
+    }
+
+    .pb-product-head__thumb {
+        grid-row: 1 / span 2;
+        grid-column: 1;
+    }
+
+    .pb-product-head__thumb ~ span {
+        grid-row: 1;
+        grid-column: 2;
+        align-self: end;
+    }
+
+    > .fi-header-subheading {
+        grid-row: 2;
+        grid-column: 2;
+        align-self: start;
+        margin: 0;
     }
 }
 
@@ -273,6 +297,8 @@
         gap: 12px;
 
         &:empty { display: none; }
+
+        .pb-tile { background: var(--pb-tile-tint); }
     }
 }
 
