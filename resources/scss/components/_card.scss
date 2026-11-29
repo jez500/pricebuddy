@@ -224,16 +224,21 @@
     }
 }
 
-// Buy is the only filled brand-colour button.
+// Buy is the only filled brand-colour button. The hover state sets its own
+// colours, because the neutral button's hover loads later and would replace them.
 .pb-btn-neutral.pb-btn-buy {
     background: var(--pb-good-solid);
     box-shadow: none;
-    color: #FFFFFF;
+    color: var(--pb-on-brand);
 
-    &:hover { filter: brightness(.95); color: #FFFFFF; }
+    &:hover,
+    &:focus-visible {
+        background: var(--pb-good-solid);
+        color: var(--pb-on-brand);
+        filter: brightness(.92);
+    }
 }
 
-.dark .pb-btn-neutral.pb-btn-buy { color: #042F2E; }
 // Compare stores modal, from the "Dashboard · compare stores" board: a 600px
 // card. The header, the listing rows, the stats band and the actions run edge
 // to edge, with a 20px gutter and a line between each part.
