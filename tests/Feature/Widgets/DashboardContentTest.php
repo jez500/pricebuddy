@@ -109,6 +109,10 @@ class DashboardContentTest extends TestCase
         Livewire::test(ProductStats::class)
             ->assertSee('Needs attention')
             ->assertSee('1 listing failed its last check')
+            ->assertDontSee('last good price')
+            ->assertSeeHtml('aria-expanded="false"')
+            ->call('togglePanel', 'needs_attention')
+            ->assertSee('last good price')
             ->assertSee('Fix');
     }
 
@@ -130,9 +134,13 @@ class DashboardContentTest extends TestCase
 
         $this->assertCount(1, $alerts);
 
+        $this->product('Echo', [100, 80], 'great', 9);
+
         Livewire::test(ProductStats::class)
             ->assertSee('Your alerts')
             ->assertSee('1 alert this week')
+            ->assertDontSee('Echo is A$49.00')
+            ->call('togglePanel', 'alerts')
             ->assertSee('Echo is A$49.00')
             ->assertDontSee('Old alert');
     }
@@ -180,5 +188,17 @@ class DashboardContentTest extends TestCase
             ->assertSet('groupBy', 'tag')
             ->assertSet('sortBy', 'mine')
             ->assertSet('segment', 'all');
+    }
+
+    public function test_card_badge_uses_the_short_verdict_label(): void
+    {
+        $product = $this->product('Echo', [100, 80], 'wait', 1);
+        $insights = $product->insights_cache;
+        $insights['dealScore']['verdict'] = "Wait — it's expensive right now";
+        $product->forceFill(['insights_cache' => $insights])->saveQuietly();
+
+        Livewire::test(ProductStats::class)
+            ->assertSeeHtml('>Wait</span>')
+            ->assertSeeHtml('title="Wait — it&#039;s expensive right now"');
     }
 }

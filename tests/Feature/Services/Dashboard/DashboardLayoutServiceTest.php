@@ -113,4 +113,31 @@ class DashboardLayoutServiceTest extends TestCase
 
         $this->assertSame(['12', '3-7', 'uncategorized'], $user->fresh()->settings['dashboard']['categories']['order']);
     }
+
+    public function test_panels_are_collapsed_by_default_and_toggle_open(): void
+    {
+        $user = User::factory()->create(['settings' => []]);
+        $service = new DashboardLayoutService($user);
+
+        $this->assertFalse($service->isPanelExpanded('needs_attention'));
+        $this->assertFalse($service->isPanelExpanded('alerts'));
+
+        $service->togglePanel('needs_attention');
+
+        $fresh = new DashboardLayoutService($user->fresh());
+        $this->assertTrue($fresh->isPanelExpanded('needs_attention'));
+        $this->assertFalse($fresh->isPanelExpanded('alerts'));
+
+        $fresh->togglePanel('needs_attention');
+        $this->assertFalse((new DashboardLayoutService($user->fresh()))->isPanelExpanded('needs_attention'));
+    }
+
+    public function test_toggle_panel_ignores_unknown_key(): void
+    {
+        $user = User::factory()->create(['settings' => []]);
+
+        (new DashboardLayoutService($user))->togglePanel('not_a_panel');
+
+        $this->assertNull(data_get($user->fresh()->settings, 'dashboard.panels'));
+    }
 }

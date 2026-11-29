@@ -136,6 +136,9 @@ class ProductStats extends Widget
                 ->all(),
             'canReorder' => $this->groupBy === 'tag' && $this->sortBy === 'mine' && $this->segment === 'all',
             'sections' => $layout->sections(),
+            'expandedPanels' => collect(DashboardLayoutService::PANEL_KEYS)
+                ->mapWithKeys(fn (string $key): array => [$key => $layout->isPanelExpanded($key)])
+                ->all(),
             'sectionData' => [
                 'stat_bar' => $sectionsService->statBar(),
                 'buy_now' => $sectionsService->buyNow(),
@@ -332,6 +335,14 @@ class ProductStats extends Widget
      */
     #[On('dashboard-sections-updated')]
     public function refreshSections(): void {}
+
+    /**
+     * Open or close the "Needs attention" or "Your alerts" panel.
+     */
+    public function togglePanel(string $key): void
+    {
+        (new DashboardLayoutService(auth()->user()))->togglePanel($key);
+    }
 
     public function toggleCategoryCollapse(string $signature): void
     {

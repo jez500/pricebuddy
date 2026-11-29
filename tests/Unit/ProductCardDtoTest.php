@@ -58,6 +58,16 @@ class ProductCardDtoTest extends TestCase
         $this->assertSame('flat', ProductCardDto::priceTone(100, 0));
     }
 
+    public function test_verdict_label_is_short_for_each_tone(): void
+    {
+        $this->assertSame('Great price', ProductCardDto::verdictLabel('great'));
+        $this->assertSame('Good price', ProductCardDto::verdictLabel('good'));
+        $this->assertSame('Fair price', ProductCardDto::verdictLabel('fair'));
+        $this->assertSame('Pricey', ProductCardDto::verdictLabel('pricey'));
+        $this->assertSame('Wait', ProductCardDto::verdictLabel('wait'));
+        $this->assertSame('Too early', ProductCardDto::verdictLabel('unknown'));
+    }
+
     public function test_meter_tone_follows_the_verdict(): void
     {
         $this->assertSame('good', ProductCardDto::meterTone('great', 'bad'));

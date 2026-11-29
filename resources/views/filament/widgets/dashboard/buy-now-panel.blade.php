@@ -46,7 +46,7 @@
                 <div class="pb-dash-deal__store">{{ $price?->getStoreName() }}@if ($price?->hasPriceFactor()) · {{ $price->getUnitPriceFormatted() }} {{ __('per :unit', ['unit' => $price->getUnitOfMeasure()]) }}@endif</div>
             </div>
             @if ($card->verdict)
-                <span class="pb-pill pb-pill--{{ $card->verdictTone }}">{{ $card->verdict }}</span>
+                <span class="pb-pill pb-pill--{{ $card->verdictTone }}" title="{{ $card->verdict }}">{{ $card->verdictLabel }}</span>
             @endif
             <div class="pb-dash-deal__price">
                 <div class="pb-dash-deal__amount">{{ $price?->getPriceFormatted() }}</div>

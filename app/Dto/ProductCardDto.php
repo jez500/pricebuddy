@@ -40,6 +40,7 @@ class ProductCardDto
         public readonly int $failedListingCount = 0,
         public readonly string $meterTone = 'flat',
         public readonly ?string $meterSummary = null,
+        public readonly ?string $verdictLabel = null,
     ) {}
 
     /** @var ?\WeakMap<Product, self> */
@@ -102,6 +103,7 @@ class ProductCardDto
             failedListingCount: $prices->reject(fn (PriceCacheDto $price): bool => $price->isLastScrapeSuccessful())->count(),
             meterTone: self::meterTone(self::verdictTone($verdictKey, $lowConfidence), self::priceTone($current, $avg)),
             meterSummary: self::meterSummary($current, $avg),
+            verdictLabel: __(self::verdictLabel(self::verdictTone($verdictKey, $lowConfidence))),
         );
     }
 
@@ -214,6 +216,23 @@ class ProductCardDto
             'pricey' => 'pricey',
             'wait' => 'wait',
             default => 'unknown',
+        };
+    }
+
+    /**
+     * The short verdict for a badge, such as "Great price". The full verdict
+     * sentence is too long for a badge, so it goes in the badge tooltip.
+     * The value is untranslated. Pass it through __() before display.
+     */
+    public static function verdictLabel(string $verdictTone): string
+    {
+        return match ($verdictTone) {
+            'great' => 'Great price',
+            'good' => 'Good price',
+            'fair' => 'Fair price',
+            'pricey' => 'Pricey',
+            'wait' => 'Wait',
+            default => 'Too early',
         };
     }
 

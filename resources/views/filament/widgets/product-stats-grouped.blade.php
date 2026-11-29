@@ -26,10 +26,10 @@
                 @if ($showAttention || $showAlerts)
                     <div class="pb-dash-top__side">
                         @if ($showAttention)
-                            @include('filament.widgets.dashboard.attention-panel', ['rows' => $sectionData['needs_attention'], 'count' => $sectionData['needs_attention_count']])
+                            @include('filament.widgets.dashboard.attention-panel', ['rows' => $sectionData['needs_attention'], 'count' => $sectionData['needs_attention_count'], 'expanded' => $expandedPanels['needs_attention']])
                         @endif
                         @if ($showAlerts)
-                            @include('filament.widgets.dashboard.alerts-panel', ['rows' => $sectionData['alerts'], 'count' => $sectionData['alerts_count']])
+                            @include('filament.widgets.dashboard.alerts-panel', ['rows' => $sectionData['alerts'], 'count' => $sectionData['alerts_count'], 'expanded' => $expandedPanels['alerts']])
                         @endif
                     </div>
                 @endif

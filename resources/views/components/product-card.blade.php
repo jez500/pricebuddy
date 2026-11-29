@@ -36,7 +36,8 @@
                 class="pb-pill pb-pill--{{ $card->verdictTone }}"
                 data-verdict-color="{{ $verdictColor }}"
                 data-verdict-tone="{{ $card->verdictTone }}"
-            >{{ $card->verdict }}</span>
+                title="{{ $card->verdict }}"
+            >{{ $card->verdictLabel }}</span>
         @endif
     </div>
 

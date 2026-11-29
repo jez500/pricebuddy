@@ -9,6 +9,11 @@ class DashboardLayoutService
     public const SECTION_KEYS = ['stat_bar', 'buy_now', 'recently_dropped', 'needs_attention', 'alerts'];
 
     /**
+     * Dashboard panels that the user can open and close. They are closed by default.
+     */
+    public const PANEL_KEYS = ['needs_attention', 'alerts'];
+
+    /**
      * Default visibility per section for users with no stored preference.
      *
      * @var array<string, bool>
@@ -78,6 +83,20 @@ class DashboardLayoutService
     private function defaultVisibility(string $key): bool
     {
         return self::DEFAULT_VISIBILITY[$key] ?? true;
+    }
+
+    public function isPanelExpanded(string $key): bool
+    {
+        return (bool) data_get($this->user->settings, "dashboard.panels.$key.expanded", false);
+    }
+
+    public function togglePanel(string $key): void
+    {
+        if (! in_array($key, self::PANEL_KEYS, true)) {
+            return;
+        }
+
+        $this->write("dashboard.panels.$key.expanded", ! $this->isPanelExpanded($key));
     }
 
     public function toggleCategoryCollapse(string $signature): void

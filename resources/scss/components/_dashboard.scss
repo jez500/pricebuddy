@@ -52,7 +52,32 @@
         &--alert { color: var(--pb-alert-text); }
     }
 
+    // The heading of a panel that opens and closes. It is a full-width button.
+    &__toggle {
+        width: 100%;
+        align-items: center;
+        flex-wrap: nowrap;
+        text-align: left;
+        cursor: pointer;
+
+        &:hover { background: var(--pb-surface-2); }
+
+        &:focus-visible {
+            outline: 2px solid var(--pb-brand);
+            outline-offset: -2px;
+        }
+    }
+
+    &__chevron {
+        flex: none;
+        color: var(--pb-sub);
+        transition: transform .15s ease;
+
+        &.is-open { transform: rotate(180deg); }
+    }
+
     &__title {
+        display: block;
         margin: 6px 0 0;
         font-size: 20px;
         font-weight: 700;
