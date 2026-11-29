@@ -7,11 +7,9 @@ use App\Filament\Pages\Login;
 use App\Filament\Pages\StatusPage;
 use App\Filament\Plugins\ApiKeyPlugin;
 use App\Filament\Resources\ApiKeyResource;
-use App\Filament\Resources\LogMessageResource;
 use App\Filament\Resources\NotificationHistoryResource;
 use App\Services\Oidc\OidcRoleSync;
 use App\Services\Oidc\OidcUserResolver;
-use Awcodes\FilamentQuickCreate\QuickCreatePlugin;
 use ChrisReedIO\Socialment\Models\ConnectedAccount;
 use ChrisReedIO\Socialment\SocialmentPlugin;
 use Filament\Contracts\Plugin;
@@ -82,10 +80,6 @@ class AdminPanelProvider extends PanelProvider
             ->plugins([
                 ApiKeyPlugin::make(),
                 SpotlightPlugin::make(),
-                QuickCreatePlugin::make()
-                    ->excludes([
-                        LogMessageResource::class,
-                    ]),
                 ...$this->oidcPlugins(),
             ])
             ->userMenuItems([
@@ -112,6 +106,9 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ])
+            // Cmd/Ctrl + K focuses the topbar search, and the field shows the key.
+            ->globalSearchKeyBindings(['mod+k'])
+            ->globalSearchFieldKeyBindingSuffix()
             ->breadcrumbs(false)
             ->databaseNotifications();
     }

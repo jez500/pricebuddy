@@ -110,7 +110,9 @@
 // Less space between the sidebar and the content on large screens.
 @media screen and (min-width: 1024px) {
     // Filament's own CSS loads after this file, so these selectors are more specific.
-    .fi-main-ctn .fi-main {
+    // The topbar uses the same padding, so the search lines up with the content.
+    .fi-main-ctn .fi-main,
+    .fi-main-ctn .fi-topbar > nav {
         padding-left: 1.5rem;
         padding-right: 1.5rem;
     }

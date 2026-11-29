@@ -448,6 +448,16 @@ class ProductResource extends Resource
         ];
     }
 
+    /**
+     * The topbar search finds a product by its title or by one of its URLs.
+     *
+     * @return array<int, string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['title', 'urls.url'];
+    }
+
     public static function getGlobalSearchEloquentQuery(): Builder
     {
         return parent::getGlobalSearchEloquentQuery()->where('user_id', auth()->id());

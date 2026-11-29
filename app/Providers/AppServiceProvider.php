@@ -52,6 +52,7 @@ class AppServiceProvider extends ServiceProvider
         $this->registerFilamentSettings();
         $this->setConfigFromAppSettings();
         $this->registerAbout();
+        $this->configureTopbarSearch();
         $this->authorizePackages();
     }
 
@@ -157,5 +158,20 @@ class AppServiceProvider extends ServiceProvider
             $account->setAttribute('token', '');
             $account->setAttribute('refresh_token', null);
         });
+    }
+
+    /**
+     * Cmd/Ctrl + K focuses the topbar search, so Spotlight keeps only Cmd/Ctrl + /.
+     * The placeholder names what the search finds.
+     */
+    protected function configureTopbarSearch(): void
+    {
+        config()->set('livewire-ui-spotlight.shortcuts', ['slash']);
+
+        app('translator')->addLines(
+            ['global-search.field.placeholder' => 'Search products, stores, URLs'],
+            'en',
+            'filament-panels',
+        );
     }
 }
