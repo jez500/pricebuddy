@@ -148,6 +148,46 @@ class ProductSourceApiTest extends TestCase
         ]);
     }
 
+    public function test_create_keeps_prepend_append_and_url_decode(): void
+    {
+        $sourceData = [
+            'name' => 'Relative Links Source',
+            'type' => ProductSourceType::DealsSite->value,
+            'status' => ProductSourceStatus::Active->value,
+            'search_url' => 'https://example.com/search?q=:search_term',
+            'extraction_strategy' => [
+                'list_container' => ['type' => 'selector', 'value' => '!.item'],
+                'product_title' => ['type' => 'selector', 'value' => 'h2', 'prepend' => 'Deal:', 'append' => '(example)'],
+                'product_url' => ['type' => 'selector', 'value' => 'a|href', 'prepend' => 'https://example.com', 'append' => '?ref=pb', 'url_decode' => true],
+            ],
+        ];
+
+        $this->postJson('/api/product-sources', $sourceData)->assertCreated();
+
+        $strategy = ProductSource::where('name', 'Relative Links Source')->firstOrFail()->extraction_strategy;
+
+        $this->assertSame('Deal:', data_get($strategy, 'product_title.prepend'));
+        $this->assertSame('(example)', data_get($strategy, 'product_title.append'));
+        $this->assertSame('https://example.com', data_get($strategy, 'product_url.prepend'));
+        $this->assertSame('?ref=pb', data_get($strategy, 'product_url.append'));
+        $this->assertTrue((bool) data_get($strategy, 'product_url.url_decode'));
+    }
+
+    public function test_update_keeps_prepend_and_append(): void
+    {
+        $source = ProductSource::factory()->create(['user_id' => $this->user->id]);
+
+        $this->putJson("/api/product-sources/{$source->id}", [
+            'extraction_strategy' => [
+                'list_container' => ['type' => 'selector', 'value' => '!.item'],
+                'product_title' => ['type' => 'selector', 'value' => 'h2'],
+                'product_url' => ['type' => 'selector', 'value' => 'a|href', 'prepend' => 'https://example.com'],
+            ],
+        ])->assertSuccessful();
+
+        $this->assertSame('https://example.com', data_get($source->fresh()->extraction_strategy, 'product_url.prepend'));
+    }
+
     public function test_create_product_source_validation_fails_with_invalid_data(): void
     {
         $invalidData = [
