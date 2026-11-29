@@ -64,7 +64,7 @@ class ProductCardDetailTest extends TestCase
         $html = Livewire::test(ProductCardDetail::class, ['product' => $product->fresh(), 'compare' => true, 'showNextCheck' => false])
             ->assertSeeHtml('pb-compare')
             ->assertSee('Cheapest')
-            ->assertSee(['Low', 'Avg', 'High', 'Next check'])
+            ->assertSee(['Low', 'Average', 'High', 'Next check'])
             ->assertSee('Open product page')
             ->assertSeeHtml('href="https://example.org/cheap"')
             ->assertSeeHtml('href="https://example.com/dear"')

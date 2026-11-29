@@ -110,7 +110,26 @@
     <div class="pb-card__foot">
         <span class="pb-card__delta pb-tone-{{ $card->priceTone }}">{{ $card->deltaText }}</span>
 
-        <x-filament::modal :id="$modalId" width="xl" :heading="$product->title" class="pb-compare-modal">
+        <x-filament::modal :id="$modalId" width="xl" :aria-labelledby="$modalId.'-heading'" class="pb-compare-modal">
+            <x-slot name="header">
+                <div class="pb-compare-modal__head">
+                    <div class="pb-compare-modal__thumb">
+                        <x-product-image :product="$product" />
+                    </div>
+                    <div class="pb-compare-modal__heading">
+                        <h2 id="{{ $modalId }}-heading" class="pb-compare-modal__title">{{ $product->title }}</h2>
+                        <div class="pb-compare-modal__meta">
+                            @if ($card->verdict)
+                                <span class="pb-pill pb-pill--{{ $card->verdictTone }}" title="{{ $card->verdict }}">{{ $card->verdictLabel }}</span>
+                            @endif
+                            @if ($card->deltaText)
+                                <span class="pb-compare-modal__delta pb-tone-{{ $card->priceTone }}">{{ $card->deltaText }}</span>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </x-slot>
+
             <x-slot name="trigger">
                 <button
                     type="button"

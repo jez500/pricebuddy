@@ -219,26 +219,107 @@
 }
 
 .dark .pb-btn-neutral.pb-btn-buy { color: #042F2E; }
+// Compare stores modal, from the "Dashboard · compare stores" board: a 600px
+// card. The header, the listing rows, the stats band and the actions run edge
+// to edge, with a 20px gutter and a line between each part.
+.fi-body .pb-compare-modal {
+    .fi-modal-window {
+        max-width: 600px;
+        overflow: hidden;
+        border-radius: var(--pb-radius-card);
+        background: var(--pb-surface);
+        box-shadow: 0 0 0 1px var(--pb-border), 0 24px 48px rgb(16 24 40 / 24%);
+    }
 
-// Compare stores modal.
-.pb-compare {
+    .fi-modal-header {
+        padding: 20px 56px 16px 20px;
+    }
+
+    .fi-modal-close-btn {
+        color: var(--pb-muted);
+    }
+
+    .fi-modal-content {
+        gap: 0;
+        padding: 0;
+    }
+
+    &__head {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    &__thumb {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 48px;
+        height: 48px;
+        padding: 4px;
+        overflow: hidden;
+        border-radius: var(--pb-radius-tile);
+        background: var(--pb-hover);
+        color: var(--pb-muted);
+
+        img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+    }
+
+    &__heading {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__title {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 800;
+        line-height: 1.3;
+        color: var(--pb-text);
+    }
+
+    &__meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 6px;
+
+        &:empty { display: none; }
+    }
+
+    &__delta {
+        font-size: 13px;
+        font-weight: 600;
+    }
+}
+
+.fi-body .pb-compare {
     display: flex;
     flex-direction: column;
-    gap: 16px;
 
     &__list {
-        border-radius: var(--pb-radius-tile);
-        box-shadow: 0 0 0 1px var(--pb-border);
-        overflow: hidden;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border-top: 1px solid var(--pb-border);
     }
 
     &__row {
         display: flex;
         align-items: center;
         gap: 12px;
-        padding: 12px 14px;
+        min-height: 56px;
+        padding: 8px 20px;
+        border-bottom: 1px solid var(--pb-border);
 
-        & + & { border-top: 1px solid var(--pb-border); }
+        &.is-cheapest { background: color-mix(in srgb, var(--pb-good-bg) 40%, transparent); }
 
         &.is-unavailable { opacity: .7; }
     }
@@ -265,13 +346,21 @@
         gap: 4px;
         margin-top: 2px;
 
+        .pb-pill {
+            height: 20px;
+            font-size: 11px;
+        }
+
         &:empty { display: none; }
     }
 
-    &__price { text-align: right; }
+    &__price {
+        min-width: 88px;
+        text-align: right;
+    }
 
     &__amount {
-        font-size: 15px;
+        font-size: 16px;
         font-weight: 700;
         color: var(--pb-text);
     }
@@ -284,14 +373,11 @@
     &__stats {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 8px;
-
-        > div {
-            padding: 10px 12px;
-            border-radius: var(--pb-radius-tile);
-            background: var(--pb-surface-2);
-            box-shadow: 0 0 0 1px var(--pb-border);
-        }
+        gap: 12px;
+        margin: 0;
+        padding: 14px 20px;
+        background: var(--pb-surface-2);
+        border-bottom: 1px solid var(--pb-border);
 
         dt {
             font-size: 11px;
@@ -299,7 +385,7 @@
         }
 
         dd {
-            margin-top: 2px;
+            margin: 0;
             font-size: 14px;
             font-weight: 600;
             color: var(--pb-text);
@@ -315,6 +401,42 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 8px;
+        padding: 14px 20px;
+
+        // Filament action buttons look like the neutral outline button.
+        .fi-btn {
+            height: 2rem;
+            padding: 0 10px;
+            gap: 6px;
+            border-radius: var(--pb-radius-control);
+            background: var(--pb-surface);
+            box-shadow: inset 0 0 0 1px var(--pb-border-strong);
+            color: var(--pb-text-2);
+            font-size: 13px;
+            font-weight: 600;
+
+            .fi-btn-label,
+            .fi-btn-icon { color: inherit; }
+
+            &:hover,
+            &:focus-visible {
+                background: var(--pb-hover);
+                color: var(--pb-text);
+            }
+        }
+
+        // Delete is a text button in the bad-price colour.
+        .fi-btn.fi-color-danger {
+            background: transparent;
+            box-shadow: none;
+            color: var(--pb-bad);
+
+            &:hover,
+            &:focus-visible {
+                background: var(--pb-bad-bg);
+                color: var(--pb-bad-text);
+            }
+        }
     }
 
     &__open { margin-left: auto; }

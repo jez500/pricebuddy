@@ -9,7 +9,7 @@
 <div class="pb-compare">
     <ul class="pb-compare__list">
         @foreach ($prices as $idx => $cache)
-            <li @class(['pb-compare__row', 'is-unavailable' => $cache->isUnavailable()])>
+            <li @class(['pb-compare__row', 'is-cheapest' => $idx === 0 && ! $cache->isUnavailable(), 'is-unavailable' => $cache->isUnavailable()])>
                 <x-filament::icon
                     :icon="$cache->getTrendIcon()"
                     @class([
@@ -51,7 +51,7 @@
                         href="{{ $cache->getUrl() }}"
                         target="_blank"
                         rel="noopener noreferrer"
-                        @class(['pb-btn-neutral', 'pb-btn-buy' => $idx === 0 && ! $cache->isUnavailable()])
+                        class="pb-btn-neutral"
                         aria-label="{{ __('Buy at :store', ['store' => $cache->getStoreName()]) }}"
                     >
                         {{ __('Buy') }}<x-filament::icon icon="heroicon-m-arrow-top-right-on-square" class="h-4 w-4" />
@@ -63,7 +63,7 @@
 
     <dl class="pb-compare__stats">
         <div><dt>{{ __('Low') }}</dt><dd>{{ $card->low ?? '—' }}</dd></div>
-        <div><dt>{{ __('Avg') }}</dt><dd>{{ $card->avg ?? '—' }}</dd></div>
+        <div><dt>{{ __('Average') }}</dt><dd>{{ $card->avg ?? '—' }}</dd></div>
         <div><dt>{{ __('High') }}</dt><dd>{{ $card->high ?? '—' }}</dd></div>
         <div><dt>{{ __('Next check') }}</dt><dd>{{ $nextCheck ?? '—' }}</dd></div>
     </dl>
@@ -74,7 +74,7 @@
         {{ $this->editAction }}
         {{ $this->deleteAction }}
         <a href="{{ $product->view_url }}" class="pb-btn-neutral pb-compare__open">
-            {{ __('Open product page') }}<x-filament::icon icon="heroicon-m-arrow-right" class="h-4 w-4" />
+            {{ __('Open product page') }}<x-filament::icon icon="heroicon-m-chevron-right" class="h-4 w-4" />
         </a>
     </div>
 
