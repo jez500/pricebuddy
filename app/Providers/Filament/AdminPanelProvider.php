@@ -43,6 +43,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->font('Inter', url: 'https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap')
             ->brandLogo(fn () => view('filament.logo'))
             ->favicon('/favicon.ico')
             ->login(Login::class)

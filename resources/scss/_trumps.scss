@@ -27,8 +27,11 @@
     }
 }
 
-.fi-section-header-heading {
-    font-weight: 700 !important;
+// Headings use Inter at weight 800. The panel loads that weight.
+.fi-header-heading,
+.fi-section-header-heading,
+.fi-modal-heading {
+    font-weight: 800 !important;
 }
 
 @media screen and (max-width: 640px) {
