@@ -19,6 +19,9 @@ class DashboardSections
     private const NEEDS_ATTENTION_LIMIT = 15;
 
     /** @var ?Collection<int, Product> */
+    private ?Collection $publishedProducts = null;
+
+    /** @var ?Collection<int, Product> */
     private ?Collection $trackedProducts = null;
 
     public function __construct(private readonly User $user) {}
@@ -32,12 +35,22 @@ class DashboardSections
      */
     private function trackedProducts(): Collection
     {
-        return $this->trackedProducts ??= Product::query()
-            ->where('user_id', $this->user->id)
-            ->published()
-            ->get()
+        return $this->trackedProducts ??= $this->publishedProducts()
             ->filter(fn (Product $p): bool => $this->isTracked($p))
             ->values();
+    }
+
+    /**
+     * All published products of the user, memoized so the stat bar only queries once.
+     *
+     * @return Collection<int, Product>
+     */
+    private function publishedProducts(): Collection
+    {
+        return $this->publishedProducts ??= Product::query()
+            ->where('user_id', $this->user->id)
+            ->published()
+            ->get();
     }
 
     /**
@@ -62,7 +75,9 @@ class DashboardSections
             'tracked' => $products->count(),
             'atLowest' => $products->filter(fn (Product $p): bool => $p->trend === Trend::Lowest->value)->count(),
             'belowAverage' => $products->filter(fn (Product $p): bool => in_array($p->trend, [Trend::Down->value, Trend::Lowest->value], true))->count(),
-            'outOfStock' => $products->filter(fn (Product $p): bool => $this->isOutOfStock($p))->count(),
+            // Counted over all published products: a product whose only URL is out of
+            // stock has no current price, so it is never part of the tracked set.
+            'outOfStock' => $this->publishedProducts()->filter(fn (Product $p): bool => $this->isOutOfStock($p))->count(),
             'potentialSavings' => round($products->sum(fn (Product $p): float => max(0, $p->getPriceCacheAggregate('avg') - $p->current_price)), 2),
         ];
     }
