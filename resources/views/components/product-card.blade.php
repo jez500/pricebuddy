@@ -10,6 +10,8 @@
         'pricey', 'wait' => 'danger',
         default => 'gray',
     };
+    // The summary and the delta: teal for a good buy, rose for a bad price, muted otherwise.
+    $summaryTone = in_array($card->priceTone, ['good', 'bad'], true) ? $card->priceTone : 'muted';
     $modalId = 'compare-'.$product->id.'-'.($draggable ? 'grid' : 'section');
 @endphp
 <article {{ $attributes->merge(['class' => 'pb-card']) }}>
@@ -60,14 +62,14 @@
             @else
                 <span class="pb-card__unavailable">{{ __('Unavailable') }}</span>
             @endif
+            @if ($card->deltaText)
+                <div class="pb-card__pack pb-card__delta-line pb-tone-{{ $summaryTone }}">{{ $card->deltaText }}</div>
+            @endif
         </div>
     </div>
 
     @if ($card->low && $card->high)
         <div class="pb-card__meter-wrap">
-            @if ($card->meterSummary)
-                <p class="pb-meter__summary">{{ $card->meterSummary }}</p>
-            @endif
             <div
                 class="pb-meter"
                 role="img"
@@ -108,7 +110,7 @@
     @endif
 
     <div class="pb-card__foot">
-        <span class="pb-card__delta pb-tone-{{ $card->priceTone }}">{{ $card->deltaText }}</span>
+        <span class="pb-card__summary pb-tone-{{ $summaryTone }}">{{ $card->meterSummary }}</span>
 
         <x-filament::modal :id="$modalId" width="xl" :aria-labelledby="$modalId.'-heading'" class="pb-compare-modal">
             <x-slot name="header">
@@ -133,11 +135,11 @@
             <x-slot name="trigger">
                 <button
                     type="button"
-                    class="pb-btn-neutral"
+                    class="pb-btn-neutral pb-card__listings"
                     aria-haspopup="dialog"
                     aria-label="{{ __('Compare prices at :count stores for :title', ['count' => $card->storeCount, 'title' => $product->title]) }}"
                 >
-                    <x-filament::icon icon="heroicon-m-queue-list" class="h-4 w-4" />{{ $card->storeCount }}
+                    <x-filament::icon icon="heroicon-m-queue-list" class="h-4 w-4" />{{ trans_choice(':count listing|:count listings', $card->storeCount, ['count' => $card->storeCount]) }}
                 </button>
             </x-slot>
 

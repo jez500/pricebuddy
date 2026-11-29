@@ -3,6 +3,7 @@
 .pb-tone-good { color: var(--pb-good); }
 .pb-tone-bad { color: var(--pb-bad); }
 .pb-tone-flat { color: var(--pb-sub); }
+.pb-tone-muted { color: var(--pb-muted); }
 
 // Pills: one tone per meaning. Stock never uses the price colours.
 .pb-pill {
@@ -136,6 +137,14 @@
         padding: 12px 16px 0;
     }
 
+    // The distance from the average in money, under the price. It uses the pack
+    // line's size and gap, so it takes that place when a product has no pack price.
+    &__delta-line {
+        font-weight: 600;
+
+        &.pb-tone-muted { font-weight: 400; }
+    }
+
     &__foot {
         display: flex;
         align-items: center;
@@ -143,13 +152,19 @@
         margin-top: auto;
         padding: 12px 16px;
         border-top: 1px solid var(--pb-border);
+        border-radius: 0 0 var(--pb-radius-card) var(--pb-radius-card);
+        background: var(--pb-card-foot);
         font-size: 13px;
     }
 
-    &__delta {
+    // The distance from the average in words, such as "9% below average".
+    &__summary {
         flex: 1;
         min-width: 0;
         font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 }
 
