@@ -25,6 +25,17 @@ class EditProduct extends EditRecord
         ];
     }
 
+    /**
+     * The URLs tab embeds a table with its own modal forms inside the edit form.
+     * The browser closes the edit form at the first nested </form>, so the Save
+     * button is then outside it. The form attribute links the button to the edit
+     * form by its id, so a click still submits it.
+     */
+    protected function getSaveFormAction(): Actions\Action
+    {
+        return parent::getSaveFormAction()->formId('form');
+    }
+
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('view', ['record' => $this->record]);
