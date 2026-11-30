@@ -164,6 +164,17 @@ class ProductTest extends TestCase
         $this->assertNull($product->absoluteImageUrl());
     }
 
+    /**
+     * A zero width joiner is part of an emoji, so removing it changes the file name.
+     */
+    public function test_absolute_image_url_keeps_joiners()
+    {
+        $image = "https://cdn.example.com/\u{1F469}\u{200D}\u{1F4BB}.png";
+        $product = $this->createOneProductWithUrlAndPrices(attrs: ['image' => $image]);
+
+        $this->assertSame($image, $product->absoluteImageUrl());
+    }
+
     public function test_short_version_of_product_title()
     {
         $product = $this->createOneProductWithUrlAndPrices(attrs: ['title' => 'This is a very long product title that should be shortened']);

@@ -102,8 +102,9 @@ edit `config/url_matching.php` directly.
 > **Important:** the normalised key is stored on each URL when it is saved. After
 > changing either variable, run `php artisan urls:renormalize` to rebuild the stored
 > keys. Without it, existing URLs keep the old key and matching will silently miss.
-> On an install without Docker, run `php artisan optimize` first. `urls:renormalize`
-> reads the cached config, so it uses the old values until the cache is rebuilt.
+> `urls:renormalize` reads the cached config, so it uses the old values until the
+> cache is rebuilt. With Docker, restart the app container first. Without Docker,
+> run `php artisan optimize` first.
 
 ## Reverse proxy configuration
 

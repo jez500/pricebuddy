@@ -13,9 +13,12 @@ use App\Services\Helpers\SettingsHelper;
 use App\Settings\AppSettings;
 use Exception;
 use Filament\Notifications\Notification;
+use GuzzleHttp\Psr7\Uri as Psr7Uri;
+use GuzzleHttp\Psr7\UriResolver;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
+use InvalidArgumentException;
 use Jez500\WebScraperForLaravel\Exceptions\DomSelectorException;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
 use Jez500\WebScraperForLaravel\WebScraperApi;
@@ -346,7 +349,7 @@ class ScrapeUrl
             $imageSlot = $strategy->image ?? null;
 
             if (filled($output['image'] ?? null) && $imageSlot instanceof StandardStrategyDto && blank($imageSlot->prepend)) {
-                $output['image'] = self::resolveAgainstPage($output['image'], $this->url);
+                $output['image'] = self::resolveAgainstPage(self::stripInvisibleCharacters($output['image']), $this->url);
             }
 
             $output['body'] = $page->getBody();
@@ -588,31 +591,29 @@ class ScrapeUrl
     }
 
     /**
+     * Remove control and invisible characters, such as a newline, a tab or a zero width
+     * space, and trim the value. Joiners stay, because emoji and some scripts need them.
+     */
+    public static function stripInvisibleCharacters(string $value): string
+    {
+        return trim((string) preg_replace('/[^\P{C}\x{200C}\x{200D}]+/u', '', $value));
+    }
+
+    /**
      * Resolve a relative URL from a page against the URL of that page. An absolute
      * or protocol-relative URL stays as it is.
      */
     public static function resolveAgainstPage(string $value, string $pageUrl): string
     {
-        if (str_starts_with($value, '//') || preg_match('/^[a-z][a-z0-9+.-]*:/i', $value)) {
+        if ($value === '' || str_starts_with($value, '//') || preg_match('/^[a-z][a-z0-9+.-]*:/i', $value)) {
             return $value;
         }
 
-        $page = parse_url($pageUrl);
-
-        if (! isset($page['scheme'], $page['host'])) {
+        try {
+            return (string) UriResolver::resolve(new Psr7Uri($pageUrl), new Psr7Uri($value));
+        } catch (InvalidArgumentException) {
             return $value;
         }
-
-        $origin = $page['scheme'].'://'.$page['host'].(isset($page['port']) ? ':'.$page['port'] : '');
-
-        if (str_starts_with($value, '/')) {
-            return $origin.$value;
-        }
-
-        $path = $page['path'] ?? '/';
-        $directory = substr($path, 0, (int) strrpos($path, '/') + 1);
-
-        return $origin.($directory === '' ? '/' : $directory).$value;
     }
 
     public static function getMethodFromType(string $type): string

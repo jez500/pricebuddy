@@ -398,6 +398,9 @@ HTML),
             'protocol relative' => ['//cdn.example.net/a.jpg', null, '//cdn.example.net/a.jpg'],
             'absolute' => ['https://cdn.example.net/a.jpg', null, 'https://cdn.example.net/a.jpg'],
             'prepended app path' => ['https://cdn.example.net/a.jpg', '/proxy.php?u=', '/proxy.php?u=https://cdn.example.net/a.jpg'],
+            'query only' => ['?image=123', null, 'https://example.com/shop/item?image=123'],
+            'dot segments' => ['../img/a.jpg', null, 'https://example.com/img/a.jpg'],
+            'leading zero width space' => ["\u{200B}/images/a.jpg", null, 'https://example.com/images/a.jpg'],
         ];
     }
 

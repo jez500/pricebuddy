@@ -522,11 +522,11 @@ class Product extends Model
     /**
      * The product image without control and invisible characters, or null when
      * nothing printable is left. Scraped image URLs can carry a trailing newline,
-     * a tab or a zero width space.
+     * a tab or a zero width space. Joiners stay, because emoji need them.
      */
     protected function cleanImage(): ?string
     {
-        $image = trim((string) preg_replace('/\p{C}+/u', '', (string) $this->image));
+        $image = ScrapeUrl::stripInvisibleCharacters((string) $this->image);
 
         return $image === '' ? null : $image;
     }
