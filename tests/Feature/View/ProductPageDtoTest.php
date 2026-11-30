@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\View;
 
-use App\Dto\PriceCacheDto;
 use App\Dto\ProductPageDto;
 use App\Enums\StockStatus;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\Insights\ProductInsights;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -48,21 +48,20 @@ class ProductPageDtoTest extends TestCase
         ], $attributes));
     }
 
-    public function test_percent_of_days_above_today(): void
+    public function test_the_12_month_low_names_the_store_and_the_date(): void
     {
-        // 12, 14 and 16 are above 11: 3 of 5 days.
-        $this->assertSame(60, ProductPageDto::percentOfDaysAbove([10, 12, 14, 16, 8], 11));
-        $this->assertNull(ProductPageDto::percentOfDaysAbove([10], 11));
-    }
+        $this->actingAs(User::factory()->create());
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/a', [15, 12])
+            ->addUrlWithPrices('https://example.org/b', [9, 13])
+            ->create(['user_id' => auth()->id()])
+            ->fresh();
 
-    public function test_lowest_ever_names_the_store_and_the_date(): void
-    {
-        $prices = collect([
-            PriceCacheDto::fromArray($this->cacheRow('Alpha', 1, 12, ['2026-10-01' => 15, '2026-10-02' => 12])),
-            PriceCacheDto::fromArray($this->cacheRow('Beta', 2, 13, ['2026-09-10' => 9, '2026-10-02' => 13])),
-        ]);
+        $lowest = ProductPageDto::fromProduct($product)->lowestEver;
 
-        $this->assertSame(['price' => 9.0, 'store' => 'Beta', 'date' => '2026-09-10'], ProductPageDto::lowestEver($prices));
+        $this->assertSame(9.0, $lowest['price']);
+        $this->assertSame($product->urls[1]->store->name, $lowest['store']);
+        $this->assertSame(now()->subDays(2)->toDateString(), $lowest['date']);
     }
 
     public function test_listings_split_in_stock_and_out_of_stock(): void
@@ -95,10 +94,13 @@ class ProductPageDtoTest extends TestCase
     {
         $product = $this->product([$this->cacheRow('Alpha', 1, 12, [now()->toDateString() => 12])]);
 
-        $product->forceFill(['insights_cache' => ['dealScore' => ['verdictKey' => 'good', 'verdict' => 'Good price', 'lowConfidence' => false]]]);
+        $insights = ProductInsights::build($product)->toArray();
+        $dealScore = ['score' => 7.0, 'isAllTimeLow' => false, 'lowConfidence' => false];
+
+        $product->forceFill(['insights_cache' => array_merge($insights, ['dealScore' => $dealScore + ['verdictKey' => 'good', 'verdict' => 'Good price']])]);
         $this->assertSame('Buy now at Alpha', ProductPageDto::fromProduct($product)->headline);
 
-        $product->forceFill(['insights_cache' => ['dealScore' => ['verdictKey' => 'wait', 'verdict' => 'Wait', 'lowConfidence' => false]]]);
+        $product->forceFill(['insights_cache' => array_merge($insights, ['dealScore' => $dealScore + ['verdictKey' => 'wait', 'verdict' => 'Wait']])]);
         $this->assertSame('Consider waiting', ProductPageDto::fromProduct($product)->headline);
     }
 
@@ -138,5 +140,50 @@ class ProductPageDtoTest extends TestCase
 
         $this->assertNotContains(5.0, $product->getPriceHistory(convert: false)->get($url->id)->map(fn ($price): float => (float) $price)->all());
         $this->assertSame('$50.00', ProductPageDto::fromProduct($product)->lowestEverPrice);
+    }
+
+    /**
+     * The meter leaves out an unusual day. The target marker uses the same
+     * range as the meter, so it sits where the meter shows its price.
+     */
+    public function test_the_target_marker_uses_the_meter_range(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $prices = [];
+        for ($day = 0; $day < 30; $day++) {
+            $prices[] = $day % 2 === 0 ? 100.0 : 120.0;
+        }
+        $prices[10] = 20.0;
+        $prices[] = 110.0;
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/item', $prices)
+            ->create(['user_id' => $user->id, 'notify_price' => 110]);
+
+        $page = ProductPageDto::fromProduct($product->fresh());
+
+        $this->assertSame(100.0, $page->card->rangeLow);
+        $this->assertSame(50.0, $page->target['position']);
+    }
+
+    /**
+     * Without currency conversion, a 12-month low from listings in two
+     * currencies has no single currency, so the Alerts tab leaves it out.
+     */
+    public function test_the_alert_context_leaves_out_the_low_for_mixed_currencies(): void
+    {
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/item', [50, 100])
+            ->addUrlWithPrices('https://example.de/item', [90, 90])
+            ->create();
+        /** @var Store $store */
+        $store = $product->urls()->where('url', 'like', '%example.de%')->firstOrFail()->store;
+        $store->update(['settings' => ['locale_settings' => ['locale' => 'de_DE', 'currency' => 'EUR']]]);
+        $product->updatePriceCache();
+
+        $context = (string) ProductPageDto::alertPriceContext($product->fresh());
+
+        $this->assertStringContainsString('Cheapest in stock today', $context);
+        $this->assertStringNotContainsString('12-month low', $context);
     }
 }

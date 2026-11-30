@@ -59,6 +59,7 @@ class StoreShowdownCalculator
                     isAvailable: ! $listing->availability->isUnavailable(),
                     winRate: $total > 0 ? round($wins[$i] / $total, 4) : 0.0,
                     isCheapestToday: $current > 0 && abs($current - $minCurrent) < 0.005,
+                    urlId: $listing->urlId,
                 );
             })
             ->sortBy('currentPrice')

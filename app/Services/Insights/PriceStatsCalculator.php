@@ -17,8 +17,9 @@ class PriceStatsCalculator
     /**
      * @param  Collection<string, float>  $series
      * @param  Collection<int, ListingHistory>  $listings
+     * @param  ?float  $current  today's price. Null uses the newest daily best.
      */
-    public function calculate(Collection $series, Collection $listings): PriceStatsData
+    public function calculate(Collection $series, Collection $listings, ?float $current = null): PriceStatsData
     {
         if ($series->isEmpty()) {
             return new PriceStatsData(0, null, null, 0, null, 0, 0, 0);
@@ -27,7 +28,7 @@ class PriceStatsCalculator
         $lowest = (float) $series->min();
         $highest = (float) $series->max();
         $average = round((float) $series->avg(), 2);
-        $current = (float) $series->last();
+        $current = $current !== null && $current > 0 ? $current : (float) $series->last();
 
         $lowestDate = $series->filter(fn ($v): bool => abs((float) $v - $lowest) < self::PRICE_EPSILON)->keys()->first();
         $highestDate = $series->filter(fn ($v): bool => abs((float) $v - $highest) < self::PRICE_EPSILON)->keys()->first();

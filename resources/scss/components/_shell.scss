@@ -84,6 +84,15 @@
     }
 }
 
+// The unread count on the bell is a user alert, so it uses the alert violet,
+// not the brand teal. Filament gives the badge no colour option, so this
+// overrides its classes.
+.fi-body .fi-topbar-database-notifications-btn .fi-badge {
+    background-color: var(--pb-alert-bg);
+    color: var(--pb-alert-text);
+    --tw-ring-color: color-mix(in srgb, var(--pb-alert) 20%, transparent);
+}
+
 // A neutral outline button. Alert and status boxes use it in place of a link.
 .pb-btn-neutral {
     display: inline-flex;
@@ -106,6 +115,13 @@
     &:focus-visible {
         background-color: var(--pb-hover);
         color: var(--pb-text);
+    }
+
+    // The same 2px brand ring as the dashboard toggles. The filled Buy button
+    // shares this class, so it gets the ring too.
+    &:focus-visible {
+        outline: 2px solid var(--pb-brand);
+        outline-offset: 2px;
     }
 }
 

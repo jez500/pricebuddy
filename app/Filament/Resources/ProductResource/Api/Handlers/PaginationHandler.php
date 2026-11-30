@@ -36,6 +36,8 @@ class PaginationHandler extends Handlers
             'status',
             'notify_price',
             'notify_percent',
+            'ignore_price_below',
+            'ignore_price_above',
             'favourite',
             'only_official',
             'weight',

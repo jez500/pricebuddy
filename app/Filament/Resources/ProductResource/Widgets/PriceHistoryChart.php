@@ -64,17 +64,21 @@ class PriceHistoryChart extends ChartWidget
 
         $datasets = [];
 
-        $urls = Url::findMany($history->keys())->values();
+        $urlIds = $history->keys()->sort()->values()->all();
+        $urls = Url::findMany($urlIds)->sortBy('id')->values();
 
-        foreach ($urls as $idx => $url) {
+        foreach ($urls as $url) {
             $data = $history->get($url->id);
+            $color = self::storeColor($url->id, $urlIds);
 
             $datasets[] = [
                 'label' => $url->store?->name,
                 'data' => $data,
-                'backgroundColor' => 'rgba('.$this->getDatasetColor($idx).', 0.4)',
-                'borderColor' => 'rgba('.$this->getDatasetColor($idx).', 0.9)',
-                'fill' => true,
+                'backgroundColor' => 'rgba('.$color.', 0.4)',
+                'borderColor' => 'rgba('.$color.', 0.9)',
+                // Store lines are not filled. Filled areas stack and hide the
+                // best-price and average lines.
+                'fill' => false,
                 'tension' => 0.2,
             ];
         }
@@ -179,12 +183,20 @@ class PriceHistoryChart extends ChartWidget
             ->toArray();
     }
 
-    protected function getDatasetColor(int $idx)
+    /**
+     * The line colour of one listing, as "r, g, b". Colours follow the listing
+     * id, so a store keeps its colour on every Insights card.
+     *
+     * @param  list<int>  $urlIds  the ids of every listing in the chart
+     */
+    public static function storeColor(int $urlId, array $urlIds): string
     {
-        if (isset(self::CHART_COLORS[$idx])) {
-            return self::CHART_COLORS[$idx][500];
-        } else {
-            return Color::Gray[500];
-        }
+        $sorted = $urlIds;
+        sort($sorted);
+        $index = array_search($urlId, $sorted, true);
+
+        return $index !== false && isset(self::CHART_COLORS[$index])
+            ? self::CHART_COLORS[$index][500]
+            : Color::Gray[500];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ProductResource\Widgets;
 
+use App\Dto\PriceCacheDto;
 use App\Dto\VariantFilterDto;
 use App\Filament\Concerns\HasIgnoreShippingFields;
 use App\Filament\Forms\UrlSettingsFields;
@@ -9,6 +10,7 @@ use App\Filament\Forms\VariantFilterFields;
 use App\Models\Product;
 use App\Models\Url;
 use App\Rules\StoreUrl;
+use Carbon\CarbonInterface;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Get;
 use Filament\Notifications\Notification;
@@ -31,10 +33,16 @@ class UrlsTableWidget extends BaseWidget
         /** @var Product $product */
         $product = $this->record;
 
+        // The table is built before an action runs, so a cell reads the cache of
+        // the product it loaded with its row. A row edit then shows its new price.
+        $cacheFor = fn (Url $record): ?PriceCacheDto => $record->product?->getPriceCache()
+            ->first(fn (PriceCacheDto $cache): bool => $cache->getUrlId() === $record->id);
+
         return $table
             ->heading('Product URLs')
+            ->description(__('Changes to listings save straight away. Save changes applies to the other tabs.'))
             ->query(
-                $product->urls()->with('store')->getQuery()
+                $product->urls()->with(['store', 'product'])->getQuery()
             )
             ->columns([
                 Tables\Columns\Layout\Split::make([
@@ -42,7 +50,7 @@ class UrlsTableWidget extends BaseWidget
                         Tables\Columns\TextColumn::make('store.name')
                             ->label('Store'),
                         Tables\Columns\TextColumn::make('url')
-                            ->label('Url')
+                            ->label('URL')
                             ->color('gray')
                             ->formatStateUsing(fn (string $state): HtmlString => new HtmlString('<a href="'.$state.'" title="'.$state.'" target="_blank">'.Str::limit($state, 80).'</a>')
                             ),
@@ -61,72 +69,153 @@ class UrlsTableWidget extends BaseWidget
                         ->badge()
                         ->color('gray'),
                     Tables\Columns\TextColumn::make('price_factor')
-                        ->label('Price Factor')
+                        ->label('Pack')
+                        ->getStateUsing(fn (Url $record): ?string => self::packLabel($record, $product))
                         ->grow(false)
                         ->badge()
                         ->color('gray'),
+                    Tables\Columns\TextColumn::make('last_price')
+                        ->label('Price')
+                        ->getStateUsing(fn (Url $record): ?string => $cacheFor($record)?->getPriceFormatted())
+                        ->weight('bold')
+                        ->grow(false),
+                    Tables\Columns\TextColumn::make('check_status')
+                        ->label('Status')
+                        ->getStateUsing(fn (Url $record): ?string => self::checkStatus($cacheFor($record), $record))
+                        ->badge()
+                        ->color(fn (Url $record): string => self::checkFailed($cacheFor($record), $record) ? 'warning' : 'gray')
+                        ->icon(fn (Url $record): ?string => self::checkFailed($cacheFor($record), $record) ? 'heroicon-m-exclamation-triangle' : null)
+                        ->grow(false),
                 ]),
 
             ])
             ->actions([
-                Tables\Actions\EditAction::make()
-                    ->form(fn (Url $record): array => [
-                        TextInput::make('url')
-                            ->label('URL')
-                            ->required()
-                            ->rules(fn (Get $get): array => [StoreUrl::forVariant((array) $get('variant'))])
-                            ->live(onBlur: true)
-                            ->afterStateUpdated(VariantFilterFields::resetOnUrlChange()),
-                        UrlSettingsFields::moreSettings([
-                            UrlSettingsFields::priceFactor(),
-                            VariantFilterFields::make(),
-                            ...self::makeIgnoreShippingFields($record),
-                        ]),
-                    ])
-                    ->databaseTransaction()
-                    ->using(function (Tables\Actions\EditAction $action, Url $record, array $data): Url {
-                        $variant = $data['variant'] ?? null;
-                        $wasIgnoringShipping = self::prepareIgnoreShipping($record, $data);
+                // One menu per row, as on the product page, so the row keeps one control.
+                Tables\Actions\ActionGroup::make([
+                    Tables\Actions\EditAction::make()
+                        ->form(fn (Url $record): array => [
+                            TextInput::make('url')
+                                ->label('URL')
+                                ->required()
+                                ->rules(fn (Get $get): array => [StoreUrl::forVariant((array) $get('variant'))])
+                                ->live(onBlur: true)
+                                ->afterStateUpdated(VariantFilterFields::resetOnUrlChange()),
+                            UrlSettingsFields::moreSettings([
+                                UrlSettingsFields::priceFactor(),
+                                VariantFilterFields::make(),
+                                ...self::makeIgnoreShippingFields($record),
+                            ]),
+                        ])
+                        ->databaseTransaction()
+                        ->using(function (Tables\Actions\EditAction $action, Url $record, array $data): Url {
+                            $variant = $data['variant'] ?? null;
+                            $wasIgnoringShipping = self::prepareIgnoreShipping($record, $data);
 
-                        // Validate/apply the URL change first so a failed change leaves
-                        // nothing persisted (changeUrl fails closed) before price_factor.
-                        // A new variant is applied with it, so the new page is scraped for
-                        // it, and its stock is a fresh baseline rather than a stock change.
-                        if (trim($data['url']) !== $record->url) {
-                            $variantChanged = $record->variantDiffers($variant);
-                            $record->variant = VariantFilterDto::fromArray($variant)?->toArray();
+                            // Validate/apply the URL change first so a failed change leaves
+                            // nothing persisted (changeUrl fails closed) before price_factor.
+                            // A new variant is applied with it, so the new page is scraped for
+                            // it, and its stock is a fresh baseline rather than a stock change.
+                            if (trim($data['url']) !== $record->url) {
+                                $variantChanged = $record->variantDiffers($variant);
+                                $record->variant = VariantFilterDto::fromArray($variant)?->toArray();
 
-                            if (! $record->changeUrl($data['url'], silentStockChange: $variantChanged)) {
-                                $record->refresh();
+                                if (! $record->changeUrl($data['url'], silentStockChange: $variantChanged)) {
+                                    $record->refresh();
 
-                                throw ValidationException::withMessages([
-                                    'url' => __('Unable to resolve a store or price for this URL'),
-                                ]);
+                                    throw ValidationException::withMessages([
+                                        'url' => __('Unable to resolve a store or price for this URL'),
+                                    ]);
+                                }
+                            } elseif (! $record->changeVariant($variant)) {
+                                // Nothing was changed. Keep the form open with the selection,
+                                // rather than save the rest and report success.
+                                self::notifyVariantNotFound();
+                                $action->halt();
                             }
-                        } elseif (! $record->changeVariant($variant)) {
-                            // Nothing was changed. Keep the form open with the selection,
-                            // rather than save the rest and report success.
-                            self::notifyVariantNotFound();
-                            $action->halt();
-                        }
 
-                        $record->syncStoredPricesForCurrentFactor((float) $data['price_factor']);
+                            $record->syncStoredPricesForCurrentFactor((float) $data['price_factor']);
 
-                        self::saveIgnoreShipping($record, $data, $wasIgnoringShipping);
+                            self::saveIgnoreShipping($record, $data, $wasIgnoringShipping);
 
-                        return $record;
-                    })
-                    ->after(function (Url $record) {
-                        Notification::make('url_updated')
-                            ->title('URL updated')
-                            ->success()
-                            ->send();
-                    }),
-                Tables\Actions\DeleteAction::make(),
+                            return $record;
+                        })
+                        ->after(function (Url $record) {
+                            Notification::make('url_updated')
+                                ->title('URL updated')
+                                ->success()
+                                ->send();
+                        }),
+                    Tables\Actions\DeleteAction::make()
+                        ->label(__('Delete listing'))
+                        ->modalHeading(fn (Url $record): string => $record->store?->name
+                            ? __('Delete the :store listing?', ['store' => $record->store->name])
+                            : __('Delete this listing?'))
+                        ->modalDescription(function (Url $record): string {
+                            $count = $record->prices()->count();
+
+                            return trans_choice('Its :count recorded price is deleted too.|Its :count recorded prices are deleted too.', $count, ['count' => $count]);
+                        })
+                        ->modalSubmitActionLabel(__('Delete listing'))
+                        ->successNotificationTitle(__('Listing deleted')),
+                ])
+                    ->label(__('Listing actions'))
+                    ->icon('heroicon-m-ellipsis-horizontal')
+                    ->color('gray')
+                    ->tooltip(__('More actions'))
+                    ->extraAttributes(['class' => 'pb-row-menu-trigger']),
             ])
             ->bulkActions([
                 Tables\Actions\DeleteBulkAction::make(),
             ]);
+    }
+
+    /**
+     * "Pack of 10 tablets" for a listing sold in packs, or null for a single item.
+     */
+    public static function packLabel(Url $url, Product $product): ?string
+    {
+        $count = (float) ($url->price_factor ?? 1);
+
+        if ($count <= 1) {
+            return null;
+        }
+
+        $unit = trim((string) $product->unit_of_measure);
+
+        return trim(__('Pack of :count :unit', ['count' => $count + 0, 'unit' => $unit]));
+    }
+
+    /**
+     * The result of the last check, in words. A listing without a saved price
+     * has no cache entry, so its own check result is used.
+     */
+    public static function checkStatus(?PriceCacheDto $cache, ?Url $url = null): ?string
+    {
+        if ($cache === null) {
+            return $url?->last_check_failed ? __('Check failed') : __('Not checked yet');
+        }
+
+        $short = fn (?CarbonInterface $date): ?string => $date?->diffForHumans(syntax: CarbonInterface::DIFF_RELATIVE_TO_NOW, short: true);
+
+        if (self::checkFailed($cache)) {
+            $priceAgo = $short($cache->getLastScrapeDate());
+
+            return $priceAgo ? __('Check failed · last price :ago', ['ago' => $priceAgo]) : __('Check failed');
+        }
+
+        $ago = $short($cache->getLastCheckDate());
+        $checked = $ago ? __('Checked :ago', ['ago' => $ago]) : __('Checked');
+
+        return $cache->isUnavailable() ? __($cache->getStockStatusLabel()).' · '.$checked : $checked;
+    }
+
+    public static function checkFailed(?PriceCacheDto $cache, ?Url $url = null): bool
+    {
+        if ($cache === null) {
+            return (bool) $url?->last_check_failed;
+        }
+
+        return ! $cache->isLastScrapeSuccessful() || $cache->isOverdue();
     }
 
     public static function notifyVariantNotFound(): void

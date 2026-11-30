@@ -394,7 +394,7 @@ class UrlVariantFormTest extends TestCase
         $this->assertSame(['X Small', 'Small', 'Medium', 'Large'], array_column($options, 'label'));
         $this->assertSame(['Small'], $options[1]['options']);
         $this->assertSame('TEST100_Small', $options[1]['id']);
-        $this->assertSame('Small · Out of Stock · 30', $options[1]['display']);
+        $this->assertSame('Small · Out of stock · 30', $options[1]['display']);
     }
 
     public function test_detect_returns_null_without_a_store()

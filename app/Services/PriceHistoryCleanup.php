@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Price;
 use App\Models\Product;
+use App\Models\Store;
 use App\Models\Url;
 use App\Models\User;
 use Carbon\Carbon;
@@ -21,16 +22,53 @@ class PriceHistoryCleanup
     public const MAX_BATCH_SIZE = 1000;
 
     /**
+     * Whether a price filter needs a listing, so its currency is clear. A product
+     * whose listings all use one currency needs none. A filter for prices of zero
+     * or less needs none either, because zero is the same in every currency.
+     * Without a product, a price filter always needs a listing.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function listingRequired(array $filters, ?Product $product = null): bool
+    {
+        $min = $filters['min_price'] ?? null;
+        $max = $filters['max_price'] ?? null;
+        if (blank($min) && blank($max)) {
+            return false;
+        }
+        if (blank($min) && is_numeric($max) && (float) $max <= 0) {
+            return false;
+        }
+        if (! $product) {
+            return true;
+        }
+
+        // A listing keeps its prices when it moves to another store, so the
+        // stores of the saved prices count as well as the current stores.
+        $storeIds = Price::query()
+            ->whereHas('url', fn (Builder $query) => $query->where('product_id', $product->getKey()))
+            ->whereNotNull('store_id')
+            ->distinct()
+            ->pluck('store_id')
+            ->merge($product->urls()->pluck('store_id'))
+            ->filter()
+            ->unique();
+
+        return Store::query()->whereIn('id', $storeIds)->get()
+            ->map(fn (Store $store): string => (string) $store->currency)
+            ->filter()->unique()->count() > 1;
+    }
+
+    /**
      * Validate filters before applying them to raw records, never chart points.
      *
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
-    public function validateFilters(array $filters): array
+    public function validateFilters(array $filters, ?Product $product = null): array
     {
-        $hasPrice = filled($filters['min_price'] ?? null) || filled($filters['max_price'] ?? null);
         $rules = [
-            'listing_id' => [Rule::requiredIf($hasPrice), 'nullable', 'integer', 'min:1'],
+            'listing_id' => [Rule::requiredIf($this->listingRequired($filters, $product)), 'nullable', 'integer', 'min:1'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'until' => ['nullable', 'date_format:Y-m-d'],
             'min_price' => ['nullable', 'numeric', 'min:0'],
@@ -60,7 +98,7 @@ class PriceHistoryCleanup
     {
         $product = $product->newQuery()->whereKey($product->getKey())->firstOrFail();
         Gate::forUser($actor)->authorize('update', $product);
-        $filters = $this->validateFilters($filters);
+        $filters = $this->validateFilters($filters, $product);
         $query = Price::query()->whereHas('url', fn (Builder $query) => $query->where('product_id', $product->getKey()));
 
         if (filled($filters['listing_id'] ?? null)) {

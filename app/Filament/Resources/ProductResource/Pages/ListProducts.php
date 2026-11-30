@@ -25,8 +25,8 @@ class ListProducts extends ListRecords
         'all' => ['label' => 'All', 'dot' => null],
         'good' => ['label' => 'Good to buy', 'dot' => 'good'],
         'lowest' => ['label' => 'At lowest price', 'dot' => 'good'],
-        'pricey' => ['label' => 'Above usual', 'dot' => 'bad'],
-        'alerts' => ['label' => 'Alerts', 'dot' => 'alert'],
+        'pricey' => ['label' => 'Pricey', 'dot' => 'bad'],
+        'alerts' => ['label' => 'Has alert', 'dot' => 'alert'],
         'attention' => ['label' => 'Needs attention', 'dot' => 'warn'],
         'paused' => ['label' => 'Paused', 'dot' => null],
     ];

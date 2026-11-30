@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Widgets;
 
+use App\Enums\StockStatus;
 use App\Filament\Pages\HomeDashboard;
 use App\Filament\Widgets\ProductStats;
 use App\Jobs\UpdateAllPricesJob;
@@ -10,6 +11,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Notifications\PriceAlertNotification;
 use App\Services\Dashboard\DashboardSections;
+use Filament\Support\Enums\MaxWidth;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Str;
@@ -90,7 +92,8 @@ class DashboardContentTest extends TestCase
 
         Livewire::test(ProductStats::class)
             ->assertSee('Good to buy now')
-            ->assertSee('2 products are below their usual price')
+            ->assertSee('2 good deals right now')
+            ->assertSee('Added together, their unit prices are')
             ->assertSee('See all deals')
             ->assertSeeHtml('activeTab=good');
     }
@@ -137,8 +140,8 @@ class DashboardContentTest extends TestCase
         $this->product('Echo', [100, 80], 'great', 9);
 
         Livewire::test(ProductStats::class)
-            ->assertSee('Your alerts')
-            ->assertSee('1 alert this week')
+            ->assertSee('Price and stock alerts')
+            ->assertSee('1 this week')
             ->assertDontSee('Echo is A$49.00')
             ->call('togglePanel', 'alerts')
             ->assertSee('Echo is A$49.00')
@@ -153,7 +156,7 @@ class DashboardContentTest extends TestCase
         Livewire::test(ProductStats::class)
             ->assertSee('Watchlist')
             ->assertSee('Good to buy')
-            ->assertSee('Above usual')
+            ->assertSee('Pricey')
             ->assertSeeHtml('data-product-id="'.$pricey->id.'"')
             ->call('setSegment', 'good')
             ->assertSet('segment', 'good')
@@ -171,12 +174,26 @@ class DashboardContentTest extends TestCase
 
         $component = Livewire::test(ProductStats::class)->set('groupBy', 'verdict');
         $headings = collect($component->instance()->getViewData()['groups'])->pluck('heading')->all();
-        $this->assertSame(['Good to buy', 'Above usual'], $headings);
+        $this->assertSame(['Good to buy', 'Pricey'], $headings);
 
         $component->set('groupBy', 'none')->set('sortBy', 'name');
         $groups = $component->instance()->getViewData()['groups'];
         $this->assertCount(1, $groups);
         $this->assertSame([$mouse->id, $echo->id], collect($groups[0]['products'])->pluck('id')->all());
+    }
+
+    public function test_a_good_price_that_is_out_of_stock_is_not_in_good_to_buy(): void
+    {
+        $inStock = $this->product('Echo', [100, 80], 'great', 9);
+        $outOfStock = $this->product('Dot', [100, 80], 'great', 9);
+        $outOfStock->urls()->update(['availability' => StockStatus::OutOfStock]);
+        $outOfStock->updatePriceCache();
+
+        $groups = collect(Livewire::test(ProductStats::class)->set('groupBy', 'verdict')->instance()->getViewData()['groups'])
+            ->mapWithKeys(fn (array $group): array => [$group['heading'] => collect($group['products'])->pluck('id')->all()]);
+
+        $this->assertSame([$inStock->id], $groups['Good to buy']);
+        $this->assertSame([$outOfStock->id], $groups['Good price, out of stock']);
     }
 
     public function test_watchlist_only_allows_known_options(): void
@@ -198,7 +215,110 @@ class DashboardContentTest extends TestCase
         $product->forceFill(['insights_cache' => $insights])->saveQuietly();
 
         Livewire::test(ProductStats::class)
-            ->assertSeeHtml('>Wait</span>')
+            ->assertSeeHtml('>Wait<span class="sr-only">')
             ->assertSeeHtml('title="Wait — it&#039;s expensive right now"');
+    }
+
+    /**
+     * The dashboard shows only favourite products, so every count on it uses
+     * the same set as the watchlist chips.
+     */
+    public function test_counts_use_only_favourite_products(): void
+    {
+        $this->product('Echo', [100, 80], 'great', 9);
+        $this->product('Towels', [50, 40], 'good', 7, ['favourite' => false]);
+
+        $summary = (new DashboardSections($this->user))->buyNowSummary();
+
+        $this->assertSame(1, $summary['count']);
+        $this->assertSame(1, (new DashboardSections($this->user))->statBar()['tracked']);
+
+        Livewire::test(HomeDashboard::class)
+            ->assertSee('1 product')
+            ->assertDontSee('2 products');
+    }
+
+    /**
+     * "Too early" means there is no verdict yet, so the pill does not read out
+     * the verdict sentence. It explains why there is no verdict.
+     */
+    public function test_too_early_pill_does_not_repeat_the_verdict(): void
+    {
+        $product = $this->product('Echo', [100, 80], 'great', 9);
+        $insights = $product->insights_cache;
+        $insights['dealScore']['lowConfidence'] = true;
+        $insights['dealScore']['verdict'] = 'Great time to buy';
+        $product->forceFill(['insights_cache' => $insights])->saveQuietly();
+
+        Livewire::test(ProductStats::class)
+            ->assertSeeHtml('data-verdict-tone="unknown"')
+            ->assertSeeHtml('title="Not enough price history for a verdict yet"')
+            ->assertDontSeeHtml('<span class="sr-only">: Great time to buy</span>');
+    }
+
+    public function test_pricey_chip_matches_the_pricey_pill(): void
+    {
+        $this->product('Mouse', [100, 120], 'pricey', 2);
+
+        Livewire::test(ProductStats::class)
+            ->assertSee('Pricey')
+            ->assertDontSee('Above usual');
+    }
+
+    public function test_customize_uses_the_panel_name_and_a_neutral_save(): void
+    {
+        $page = Livewire::test(HomeDashboard::class)
+            ->mountAction('customize')
+            ->assertSee('Good to buy now')
+            ->assertSee('In-stock products with a good or great price.')
+            ->assertSee('Price and stock alerts')
+            ->assertDontSee("What's good to buy now")
+            ->instance();
+
+        $this->assertSame('gray', $page->getMountedAction()->getModalSubmitAction()->getColor());
+        $this->assertSame(MaxWidth::Medium, $page->getMountedAction()->getModalWidth());
+    }
+
+    /**
+     * The panel names the kind of alert it counts, and with nothing to show it
+     * is plain text, not a button that opens nothing.
+     */
+    public function test_the_alerts_panel_without_alerts_is_not_a_toggle(): void
+    {
+        $this->product('Echo', [100, 80], 'great', 9);
+
+        Livewire::test(ProductStats::class)
+            ->assertSee('Price and stock alerts')
+            ->assertSee('None this week')
+            ->assertDontSeeHtml('aria-controls="pb-alerts-rows"');
+    }
+
+    /**
+     * "Alerts" on the bell and the panel means a notification. The chip means a
+     * product with an alert set up on its Alerts tab, so it says that.
+     */
+    public function test_the_alert_chip_is_named_has_alert(): void
+    {
+        $this->product('Echo', [100, 80], 'great', 9, ['notify_price' => 50]);
+
+        Livewire::test(ProductStats::class)
+            ->assertSee('Has alert')
+            ->assertDontSeeHtml('>Alerts<');
+    }
+
+    /**
+     * On a phone the header actions sit in a bar at the bottom of the screen.
+     * The bar holds Add product and a menu. Check all now and Customize go in
+     * the menu.
+     */
+    public function test_the_phone_action_bar_leads_with_add_product(): void
+    {
+        $this->product('Echo', [100, 80], 'great', 9);
+
+        $html = Livewire::test(HomeDashboard::class)->html();
+
+        $this->assertMatchesRegularExpression('/href="[^"]*\/admin\/products\/create"[^>]*pb-phone-only|pb-phone-only[^>]*href="[^"]*\/admin\/products\/create"/s', $html);
+        $this->assertSame(2, substr_count($html, 'pb-desktop-only'));
+        $this->assertStringContainsString('pb-phone-only pb-phone-menu', $html);
     }
 }

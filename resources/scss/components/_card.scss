@@ -157,14 +157,18 @@
         font-size: 13px;
     }
 
-    // The distance from the average in words, such as "9% below average".
+    // The reason for the verdict, such as "Cheaper than 82% of recorded days".
+    // It may wrap to two lines next to the buttons.
     &__summary {
         flex: 1;
         min-width: 0;
-        font-weight: 600;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
         overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        font-weight: 600;
+        line-height: 1.35;
+        text-wrap: pretty;
     }
 }
 
@@ -205,6 +209,24 @@
 
         &--good { background: var(--pb-good); }
         &--bad { background: var(--pb-bad); }
+    }
+
+    // Unusual prices left out of the range. Amber, because a bad reading is a
+    // system-health problem, not a price verdict.
+    &__note {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin: 8px 0 0;
+        font-size: 12px;
+        color: var(--pb-warn-text);
+    }
+
+    // Shown in place of the meter when there is no range.
+    &__flat {
+        margin: 0;
+        font-size: 13px;
+        color: var(--pb-sub);
     }
 
     // The verdict in words, above the track.
@@ -460,4 +482,12 @@
     }
 
     &__open { margin-left: auto; }
+}
+
+// Shows in the compare modal until the listings load.
+.pb-compare-loading {
+    padding: 24px 20px;
+    font-size: 13px;
+    color: var(--pb-muted);
+    text-align: center;
 }

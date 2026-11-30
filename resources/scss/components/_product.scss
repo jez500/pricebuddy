@@ -23,10 +23,12 @@
         font-weight: 800;
     }
 
+    // "pretty" stops one word sitting alone on the last line.
     &__sub {
         margin: 2px 0 0;
         font-size: 13px;
         color: var(--pb-sub);
+        text-wrap: pretty;
     }
 
     &__empty {
@@ -132,6 +134,12 @@
         padding: 12px 16px;
         background: transparent;
 
+        // The same 2px brand ring as the other controls. Filament draws none here.
+        &:focus-visible {
+            outline: 2px solid var(--pb-brand);
+            outline-offset: -2px;
+        }
+
         .fi-tabs-item-label {
             color: var(--pb-sub);
             font-weight: 500;
@@ -215,9 +223,51 @@
         padding: 24px;
         border-right: 1px solid var(--pb-border);
 
-        &--good { background: color-mix(in srgb, var(--pb-good-bg) 45%, var(--pb-surface)); }
-        &--bad { background: color-mix(in srgb, var(--pb-bad-bg) 45%, var(--pb-surface)); }
+        &--good {
+            --pb-verdict-muted: color-mix(in srgb, var(--pb-good-text) 55%, var(--pb-sub));
+            background: color-mix(in srgb, var(--pb-good-bg) 45%, var(--pb-surface));
+        }
+
+        &--bad {
+            --pb-verdict-muted: color-mix(in srgb, var(--pb-bad-text) 55%, var(--pb-sub));
+            background: color-mix(in srgb, var(--pb-bad-bg) 45%, var(--pb-surface));
+        }
+
         &--flat { background: var(--pb-surface-2); }
+
+        // On a tinted panel, gray text looks dirty. Muted text takes a tint of
+        // the verdict colour. A panel without a verdict stays gray.
+        &--good,
+        &--bad {
+            .pb-tone-flat,
+            .pb-verdict__per,
+            .pb-verdict__sub,
+            .pb-verdict__meta {
+                color: var(--pb-verdict-muted);
+            }
+        }
+    }
+
+    // On a phone the bottom bar holds Buy.
+    &__buy-link {
+        @media screen and (max-width: 639.98px) {
+            display: none !important;
+        }
+    }
+
+    &__warn {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        margin: 8px 0 0;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--pb-warn-text);
+
+        svg {
+            flex: none;
+            margin-top: 2px;
+        }
     }
 
     &__label {
@@ -293,7 +343,8 @@
 
     &__tiles {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        // A tile fills the row when it is alone, so its note does not wrap.
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
         gap: 12px;
 
         &:empty { display: none; }
@@ -350,6 +401,22 @@
     &__note {
         font-size: 12px;
         color: var(--pb-muted);
+    }
+
+    // A low that the meter leaves out. Amber, because a bad reading is a
+    // system-health problem, not a price verdict.
+    &__note--warn {
+        display: flex;
+        align-items: flex-start;
+        gap: 4px;
+        margin-top: 4px;
+        color: var(--pb-warn-text);
+
+        // The icon keeps its size and sits on the first line when the text wraps.
+        svg {
+            flex: none;
+            margin-top: 2px;
+        }
     }
 
     &--alert {
@@ -427,12 +494,24 @@
     }
 
     &__store {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
         font-weight: 600;
     }
 
     &__pack {
         font-size: 12px;
         color: var(--pb-muted);
+    }
+
+    // The currency code, shown only when listings use different currencies.
+    &__currency {
+        margin-inline-start: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--pb-sub);
     }
 
     &__price {
@@ -459,6 +538,19 @@
         gap: 8px;
     }
 
+    // Gray-400 is 2.6:1 on white. An icon button needs 3:1, so it uses the sub ink.
+    .fi-icon-btn.pb-where__menu-trigger {
+        color: var(--pb-sub);
+
+        &:hover { color: var(--pb-text); }
+
+        // A 44px touch target on phones.
+        @media screen and (max-width: 639.98px) {
+            width: 44px;
+            height: 44px;
+        }
+    }
+
     &__oos {
         border-top: 1px solid var(--pb-border);
 
@@ -483,6 +575,68 @@
         .pb-where__table td {
             border-top: 1px solid var(--pb-border);
             border-bottom: 0;
+        }
+    }
+
+    // Phones: each listing is a block, not a table row. Line 1 is the store
+    // and the unit price. Line 2 is the pack price, the 30-day change and the
+    // last check. Line 3 is the buttons.
+    @media (max-width: 639px) {
+        &__table {
+            min-width: 0;
+
+            thead { display: none; }
+
+            tbody { display: block; }
+
+            tbody tr {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto auto;
+                grid-template-areas:
+                    "store store unit"
+                    "pack delta checked"
+                    "actions actions actions";
+                align-items: center;
+                gap: 6px 12px;
+                padding: 14px 16px;
+                border-top: 1px solid var(--pb-border);
+            }
+
+            tr.is-best { background: color-mix(in srgb, var(--pb-good-bg) 30%, var(--pb-surface)); }
+
+            // The row draws the line and the background, not each cell.
+            td,
+            td:first-child,
+            td:last-child,
+            tr.is-best td,
+            tbody tr:hover td {
+                padding: 0;
+                border: 0;
+                background: none;
+            }
+        }
+
+        .pb-where__table .pb-where__c-store { grid-area: store; min-width: 0; }
+        .pb-where__table .pb-where__c-unit { grid-area: unit; }
+        .pb-where__table .pb-where__c-pack { grid-area: pack; text-align: left; }
+        .pb-where__table .pb-where__c-delta { grid-area: delta; }
+        .pb-where__table .pb-where__c-checked { grid-area: checked; text-align: right; }
+        .pb-where__table .pb-where__c-actions { grid-area: actions; padding-top: 4px; }
+
+        .pb-where__c-pack[data-label],
+        .pb-where__c-delta[data-label] {
+            font-size: 13px;
+
+            &::before {
+                content: attr(data-label) " ";
+                color: var(--pb-muted);
+            }
+        }
+
+        &__actions {
+            justify-content: flex-start;
+
+            > a:first-child { flex: 1; justify-content: center; }
         }
     }
 }

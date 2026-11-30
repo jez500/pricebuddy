@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Dto\ProductCardDto;
+use App\Dto\ProductPageDto;
 use App\Enums\Icons;
 use App\Enums\Statuses;
 use App\Filament\Forms\UrlSettingsFields;
@@ -20,6 +21,7 @@ use App\Models\Tag;
 use App\Providers\Filament\AdminPanelProvider;
 use App\Rules\StoreUrl;
 use App\Services\Helpers\CurrencyHelper;
+use Closure;
 use Filament\Forms;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
@@ -28,9 +30,7 @@ use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Support\Colors\Color;
 use Filament\Tables;
-use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -236,6 +236,20 @@ class ProductResource extends Resource
                                     ->maxLength(50)
                                     ->hintIcon(Icons::Help->value, 'The unit of the price factor, shown after it, for example "(2 tablets)"'),
                             ]),
+
+                            self::makeSection('Dashboard', __('How this product shows on the dashboard.'), [
+                                Forms\Components\Toggle::make('favourite')
+                                    ->label('Favourite')
+                                    ->inline(false)
+                                    ->helperText('Show this product in the product groups on the dashboard.')
+                                    ->default(true),
+
+                                Select::make('weight')
+                                    ->label('Sort order')
+                                    ->hintIcon(Icons::Help->value, 'Lower numbers show first')
+                                    ->default('0')
+                                    ->options(collect(range(-50, 50))->mapWithKeys(fn ($value) => [strval($value) => strval($value)])->all()),
+                            ]),
                         ]),
 
                     Forms\Components\Tabs\Tab::make('URLs')
@@ -249,8 +263,15 @@ class ProductResource extends Resource
                         ->icon('heroicon-o-bell')
                         ->schema([
                             self::makeSection('Alerts', __('When to send you a notification. Choose how you get notifications in your account settings.'), [
+                                Forms\Components\Placeholder::make('price_context')
+                                    ->label(__('Prices to compare with'))
+                                    ->content(fn (?Product $record): ?string => $record ? ProductPageDto::alertPriceContext($record) : null)
+                                    ->visible(fn (?Product $record): bool => $record !== null && ProductPageDto::alertPriceContext($record) !== null)
+                                    ->columnSpanFull(),
+
                                 TextInput::make('notify_price')
                                     ->label('Target price')
+                                    ->helperText(__('Compares the price you pay, not the unit price.'))
                                     ->nullable()
                                     ->numeric()
                                     ->minValue(0)
@@ -302,18 +323,28 @@ class ProductResource extends Resource
                                     ->columnSpanFull(),
                             ]),
 
-                            self::makeSection('Dashboard', __('How this product shows on the dashboard.'), [
-                                Forms\Components\Toggle::make('favourite')
-                                    ->label('Favourite')
-                                    ->helperText('Show this product in the product groups on the dashboard.')
-                                    ->default(true)
-                                    ->columnSpanFull(),
+                            self::makeSection('Price range validation', __('Ignore scraped prices outside this range. A check that finds one saves no price and shows as failed. Saved prices do not change. To remove them, filter the price history by price and delete them.'), [
+                                TextInput::make('ignore_price_below')
+                                    ->label('Ignore if under')
+                                    ->nullable()
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->prefix(CurrencyHelper::getSymbol())
+                                    ->hintIcon(Icons::Help->value, 'Leave empty for no lower limit. Compares the price you pay for the pack'),
 
-                                Select::make('weight')
-                                    ->label('Sort order')
-                                    ->hintIcon(Icons::Help->value, 'Lower numbers show first')
-                                    ->default('0')
-                                    ->options(collect(range(-50, 50))->mapWithKeys(fn ($value) => [strval($value) => strval($value)])->all()),
+                                TextInput::make('ignore_price_above')
+                                    ->label('Ignore if over')
+                                    ->nullable()
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->prefix(CurrencyHelper::getSymbol())
+                                    ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                                        $below = $get('ignore_price_below');
+                                        if (filled($value) && filled($below) && (float) $value <= (float) $below) {
+                                            $fail(__('Must be more than the "Ignore if under" amount.'));
+                                        }
+                                    })
+                                    ->hintIcon(Icons::Help->value, 'Leave empty for no upper limit. Compares the price you pay for the pack'),
                             ]),
                         ]),
                 ]),
@@ -331,32 +362,23 @@ class ProductResource extends Resource
                     ->sortable(['title']),
                 ViewColumn::make('verdict')
                     ->label(__('Verdict'))
-                    ->view('filament.resources.product-resource.columns.list-verdict'),
+                    ->view('filament.resources.product-resource.columns.list-verdict')
+                    ->visibleFrom('md'),
                 ViewColumn::make('best_price')
                     ->label(__('Best price'))
                     ->view('filament.resources.product-resource.columns.list-best-price')
                     ->alignEnd()
-                    ->sortable(['current_price']),
+                    ->sortable(['current_price'])
+                    ->visibleFrom('md'),
                 ViewColumn::make('vs_average')
                     ->label(__('vs average'))
                     ->view('filament.resources.product-resource.columns.list-vs-average')
-                    ->alignEnd(),
+                    ->alignEnd()
+                    ->visibleFrom('md'),
                 ViewColumn::make('trend_90')
                     ->label(__('Last 90 days'))
                     ->view('filament.resources.product-resource.columns.list-sparkline')
                     ->visibleFrom('lg'),
-                TextColumn::make('stores')
-                    ->label(__('Stores'))
-                    ->state(fn (Product $record): string => trans_choice(':count store|:count stores', $c = ProductCardDto::for($record)->storeCount, ['count' => $c]))
-                    ->color('gray')
-                    ->visibleFrom('md'),
-                TextColumn::make('checked')
-                    ->label(__('Checked'))
-                    ->state(fn (Product $record): ?string => ProductCardDto::for($record)->checkedAgo)
-                    ->placeholder('—')
-                    ->color('gray')
-                    ->size(TextColumn\TextColumnSize::Small)
-                    ->visibleFrom('md'),
             ])
             ->filters([
                 SelectFilter::make('status')
@@ -469,13 +491,5 @@ class ProductResource extends Resource
     public static function getGlobalSearchResultUrl(Model $record): ?string
     {
         return static::getUrl('view', ['record' => $record]);
-    }
-
-    protected static function getAggregateTableColumn(string $method): TextColumn
-    {
-        return TextColumn::make($method.'_price')
-            ->label(ucfirst($method))
-            ->color(Color::Gray)
-            ->formatStateUsing(fn (Product $record): string => strtoupper($method).' '.CurrencyHelper::toString($record->getPriceCacheAggregate($method)));
     }
 }

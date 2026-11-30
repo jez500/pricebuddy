@@ -9,10 +9,11 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Traits\DealScoreTrait;
 
 class ListProductsTest extends TestCase
 {
-    use RefreshDatabase;
+    use DealScoreTrait, RefreshDatabase;
 
     private User $user;
 
@@ -29,12 +30,10 @@ class ListProductsTest extends TestCase
             ->addUrlWithPrices('https://example.com/'.uniqid(), [120.0, 100.0])
             ->create(array_merge(['user_id' => $this->user->id, 'paused' => false], $attributes));
 
-        $product->forceFill(['insights_cache' => ['dealScore' => [
+        return $this->setDealScore($product, [
             'score' => 5.0, 'verdictKey' => $verdictKey, 'verdict' => ucfirst($verdictKey).' verdict',
             'isAllTimeLow' => false, 'lowConfidence' => false,
-        ]]])->saveQuietly();
-
-        return $product->fresh();
+        ]);
     }
 
     public function test_table_has_the_redesign_columns(): void
@@ -46,9 +45,17 @@ class ListProductsTest extends TestCase
             ->assertTableColumnExists('verdict')
             ->assertTableColumnExists('best_price')
             ->assertTableColumnExists('vs_average')
-            ->assertTableColumnExists('trend_90')
-            ->assertTableColumnExists('stores')
-            ->assertTableColumnExists('checked');
+            ->assertTableColumnExists('trend_90');
+    }
+
+    public function test_the_product_cell_shows_the_store_count_and_the_mobile_price_line(): void
+    {
+        $this->product('great');
+
+        Livewire::test(ListProducts::class)
+            ->assertSeeHtml('pb-list-product__meta')
+            ->assertSee('1 store')
+            ->assertSeeHtml('pb-list-product__mobile');
     }
 
     public function test_rows_show_the_verdict_pill_and_open_the_product(): void

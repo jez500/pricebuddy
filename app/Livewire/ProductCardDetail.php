@@ -113,6 +113,15 @@ class ProductCardDetail extends Component implements HasActions, HasForms
             });
     }
 
+    /**
+     * The dashboard compare modal loads this component lazily, when the modal
+     * opens. This shows until it loads.
+     */
+    public function placeholder(): string
+    {
+        return '<div class="pb-compare-loading" role="status">'.e(__('Loading listings…')).'</div>';
+    }
+
     public function render(): View
     {
         return $this->compare

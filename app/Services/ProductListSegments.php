@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Dto\PriceCacheDto;
-use App\Enums\Trend;
+use App\Dto\ProductCardDto;
 use App\Models\Product;
 use App\Models\Url;
 use App\Models\User;
@@ -59,9 +59,9 @@ class ProductListSegments
     {
         return match ($segment) {
             'all' => true,
-            'good' => in_array(data_get($product->insights_cache, 'dealScore.verdictKey'), ['great', 'good'], true),
-            'lowest' => $product->trend === Trend::Lowest->value,
-            'pricey' => $product->trend === Trend::Up->value,
+            'good' => ProductCardDto::for($product)->isGoodToBuy,
+            'lowest' => ProductCardDto::for($product)->isAtLowest,
+            'pricey' => in_array(ProductCardDto::for($product)->verdictTone, ['pricey', 'wait'], true),
             'alerts' => ! empty($product->notify_price) || ! empty($product->notify_percent)
                 || $product->notify_in_stock || $product->notify_on_change,
             'attention' => ! $product->paused && self::hasFailingListing($product),

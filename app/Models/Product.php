@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Dto\PriceCacheDto;
+use App\Enums\CheckFailureReason;
 use App\Enums\Statuses;
 use App\Enums\StockStatus;
 use App\Enums\Trend;
@@ -44,6 +45,8 @@ use Illuminate\Support\Str;
  * @property EloquentCollection<Tag> $tags
  * @property ?float $notify_price
  * @property ?float $notify_percent
+ * @property ?float $ignore_price_below
+ * @property ?float $ignore_price_above
  * @property bool $notify_in_stock
  * @property bool $notify_on_change
  * @property ?int $refresh_interval
@@ -87,7 +90,20 @@ class Product extends Model
         'next_check_at' => 'datetime',
         'refresh_interval' => 'integer',
         'paused' => 'boolean',
+        'ignore_price_below' => 'float',
+        'ignore_price_above' => 'float',
     ];
+
+    /**
+     * The sorted price cache, kept with the raw JSON it came from. A page reads
+     * the price cache many times per product, so this stops repeated sorting.
+     *
+     * @var ?array{raw: mixed, schedule: array<int, mixed>, value: Collection<int, PriceCacheDto>}
+     */
+    private ?array $priceCacheMemo = null;
+
+    /** The oldest price. A percent alert compares with it on each check. */
+    private ?Price $firstPriceMemo = null;
 
     public static function booted()
     {
@@ -201,6 +217,50 @@ class Product extends Model
         }
 
         return '<1h';
+    }
+
+    /**
+     * Why a checked price falls outside this product's price range, or null
+     * when it is in the range. The price is the price paid for the pack.
+     */
+    public function priceOutsideRange(float $price): ?CheckFailureReason
+    {
+        if ($this->ignore_price_below !== null && $price < $this->ignore_price_below) {
+            return CheckFailureReason::PriceBelowRange;
+        }
+
+        if ($this->ignore_price_above !== null && $price > $this->ignore_price_above) {
+            return CheckFailureReason::PriceAboveRange;
+        }
+
+        return null;
+    }
+
+    /**
+     * A listing last checked before this time missed a whole scheduled check,
+     * so the scheduler may have stopped. Null for products the scheduler does
+     * not check: paused or unpublished products.
+     *
+     * Custom interval: two intervals and one hour ago. Global schedule: one hour
+     * before the run before the last run.
+     */
+    public function checkOverdueBefore(): ?Carbon
+    {
+        if ($this->paused || $this->status !== Statuses::Published) {
+            return null;
+        }
+
+        if ($this->refresh_interval) {
+            return now()->subSeconds(2 * $this->refresh_interval)->subHour();
+        }
+
+        $expression = SettingsHelper::getSetting('scrape_schedule', '0 6 * * *');
+
+        try {
+            return Carbon::instance((new CronExpression($expression))->getPreviousRunDate('now', 1))->subHour();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -372,7 +432,8 @@ class Product extends Model
      **************************************************/
 
     /**
-     * Price trend for lowest priced store.
+     * Price trend for the cheapest in-stock listing. It compares the current
+     * unit price with the daily best unit price statistics, as the cards do.
      */
     public function trend(): Attribute
     {
@@ -382,11 +443,9 @@ class Product extends Model
                     return Trend::None->value;
                 }
 
-                return Trend::calculateTrend(
-                    $this->current_price,
-                    $this->getPriceCacheAggregate('avg'),
-                    $this->getPriceCacheAggregate('min'),
-                );
+                $stats = ProductInsights::for($this)->stats;
+
+                return Trend::calculateTrend($this->current_price, $stats->average, $stats->lowest);
             },
         );
     }
@@ -485,13 +544,28 @@ class Product extends Model
     }
 
     /**
-     * Does lowest price match notification.
+     * Whether any in-stock listing matches the price alert. The alert checks
+     * each listing on the price the store charges, so this does too, not the
+     * unit price in current_price.
      */
     public function isNotifiedPrice(): Attribute
     {
         return Attribute::make(
-            get: fn ($value): bool => $this->shouldNotifyOnPrice(new Price(['price' => $this->current_price]))
+            get: fn ($value): bool => $this->getPriceCache()
+                ->contains(fn (PriceCacheDto $price): bool => $price->matchesNotification($this))
         );
+    }
+
+    /**
+     * The in-stock listing with the lowest price the store charges. The price
+     * alert compares this price with the target, so every target screen uses it.
+     */
+    public function cheapestInStockListing(): ?PriceCacheDto
+    {
+        return $this->getPriceCache()
+            ->reject(fn (PriceCacheDto $price): bool => $price->isUnavailable() || $price->getPrice() <= 0)
+            ->sortBy(fn (PriceCacheDto $price): float => $price->getPrice())
+            ->first();
     }
 
     /**
@@ -528,6 +602,7 @@ class Product extends Model
 
     /**
      * Truncate long titles and strip the site name noise stores append to them.
+     * The setter decodes HTML entities once. A migration decoded older titles.
      */
     public function title(): Attribute
     {
@@ -559,7 +634,16 @@ class Product extends Model
      */
     public function getPriceCache(): Collection
     {
-        return collect($this->price_cache)
+        $raw = $this->attributes['price_cache'] ?? null;
+        $schedule = [$this->paused, $this->status, $this->refresh_interval];
+
+        if ($this->priceCacheMemo !== null && $this->priceCacheMemo['raw'] === $raw && $this->priceCacheMemo['schedule'] === $schedule) {
+            return $this->priceCacheMemo['value'];
+        }
+
+        $overdueBefore = $this->checkOverdueBefore();
+
+        $value = collect($this->price_cache)
             ->sort(function (array $left, array $right): int {
                 $leftStatus = StockStatus::fromScrapedValue($left['availability'] ?? null)->getSortOrder();
                 $rightStatus = StockStatus::fromScrapedValue($right['availability'] ?? null)->getSortOrder();
@@ -571,10 +655,15 @@ class Product extends Model
                 $leftPrice = (float) data_get($left, 'unit_price', data_get($left, 'price', 0));
                 $rightPrice = (float) data_get($right, 'unit_price', data_get($right, 'price', 0));
 
-                return $leftPrice <=> $rightPrice;
+                // On a tie the oldest listing comes first. Insights breaks ties the same way.
+                return ($leftPrice <=> $rightPrice) ?: ((int) ($left['url_id'] ?? 0) <=> (int) ($right['url_id'] ?? 0));
             })
-            ->map(fn ($price) => PriceCacheDto::fromArray($price))
+            ->map(fn ($price) => PriceCacheDto::fromArray($price)->setCheckOverdueBefore($overdueBefore))
             ->values();
+
+        $this->priceCacheMemo = ['raw' => $raw, 'schedule' => $schedule, 'value' => $value];
+
+        return $value;
     }
 
     /**
@@ -662,6 +751,9 @@ class Product extends Model
                     'price_factor' => ($f = $url->price_factor ?: 1) == (int) $f ? (int) $f : $f,
                     'history' => $urlHistory->toArray(),
                     'last_scrape' => $lastScrapedTimestamp?->toDateTimeString(),
+                    'last_checked' => $url->last_checked_at?->toDateTimeString(),
+                    'check_failed' => $url->last_check_failed,
+                    'check_reason' => $url->last_check_reason?->value,
                     'locale' => $store->locale,
                     'currency' => $store->currency,
                     'unit_of_measure' => $this->unit_of_measure,
@@ -842,6 +934,10 @@ class Product extends Model
     /**
      * Get the price history for this product, keyed by URL id then Y-m-d.
      *
+     * Each day holds the last price recorded that day, which is the price the
+     * store charged at the end of the day. The cards show the latest price, so
+     * today's value in the history is the same price the cards show.
+     *
      * When currency conversion is on, each URL's history is converted into the
      * default currency using each day's rate. Pass $convert false for the prices
      * in each store's own currency.
@@ -890,12 +986,11 @@ class Product extends Model
         return $prices
             ->groupBy('url_id')
             ->mapWithKeys(function ($prices, int $storeId) use ($priceColumn) {
-                // All price entries for the store.
-                $storeHistory = $prices->sortBy('created_at')
-                    ->groupBy('created_at')
-                    ->mapWithKeys(fn ($prices, string $date) => [
-                        Carbon::parse($date)->toDateString() => $prices->pluck($priceColumn)->min(),
-                    ]);
+                // The last price of each day for this listing.
+                $storeHistory = $prices->sortBy([['created_at', 'asc'], ['id', 'asc']])
+                    ->groupBy(fn (object $row): string => Carbon::parse($row->created_at)->toDateString())
+                    // A price saved without a unit price is its own unit price.
+                    ->map(fn (Collection $day): mixed => $day->last()->{$priceColumn} ?? $day->last()->price);
 
                 // If only one price, extend back one day.
                 if ($storeHistory->count() === 1) {
@@ -943,9 +1038,13 @@ class Product extends Model
         }
 
         if (! empty($this->notify_percent)) {
-            // Get first price.
-            /** @var ?Price $firstPriceModel */
-            $firstPriceModel = $this->prices()->oldest('prices.created_at')->first();
+            // Get first price. Keep it, because each listing check needs it.
+            if ($this->firstPriceMemo === null) {
+                /** @var ?Price $oldest */
+                $oldest = $this->prices()->oldest('prices.created_at')->first();
+                $this->firstPriceMemo = $oldest;
+            }
+            $firstPriceModel = $this->firstPriceMemo;
             $firstPrice = $firstPriceModel ? $converter->convertPrice($firstPriceModel) : null;
 
             // No first price, can't calculate percent.

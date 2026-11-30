@@ -2,16 +2,18 @@
 
 namespace Tests\Feature\Services;
 
+use App\Enums\StockStatus;
 use App\Models\Product;
 use App\Models\Url;
 use App\Models\User;
 use App\Services\ProductListSegments;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Tests\Traits\DealScoreTrait;
 
 class ProductListSegmentsTest extends TestCase
 {
-    use RefreshDatabase;
+    use DealScoreTrait, RefreshDatabase;
 
     private User $user;
 
@@ -28,12 +30,10 @@ class ProductListSegmentsTest extends TestCase
             ->addUrlWithPrices('https://example.com/'.uniqid(), [100.0, 90.0])
             ->create(array_merge(['user_id' => $this->user->id, 'paused' => false], $attributes));
 
-        $product->forceFill(['insights_cache' => ['dealScore' => [
+        return $this->setDealScore($product, [
             'score' => 5.0, 'verdictKey' => $verdictKey, 'verdict' => $verdictKey,
             'isAllTimeLow' => false, 'lowConfidence' => false,
-        ]]])->saveQuietly();
-
-        return $product->fresh();
+        ]);
     }
 
     public function test_good_segment_holds_great_and_good_verdicts(): void
@@ -45,6 +45,25 @@ class ProductListSegmentsTest extends TestCase
         $ids = (new ProductListSegments($this->user))->ids('good');
 
         $this->assertEqualsCanonicalizing([$great->id, $good->id], $ids);
+    }
+
+    public function test_good_segment_skips_low_confidence_and_out_of_stock_products(): void
+    {
+        $good = $this->productWithVerdict('good');
+
+        $lowConfidence = Product::factory()
+            ->addUrlWithPrices('https://example.com/'.uniqid(), [100.0, 90.0])
+            ->create(['user_id' => $this->user->id, 'paused' => false]);
+        $this->setDealScore($lowConfidence, ['verdictKey' => 'great', 'lowConfidence' => true]);
+
+        $outOfStock = Product::factory()
+            ->addUrlWithPrices('https://example.com/'.uniqid(), [100.0, 90.0], availability: StockStatus::OutOfStock)
+            ->create(['user_id' => $this->user->id, 'paused' => false]);
+        $this->setDealScore($outOfStock, ['verdictKey' => 'great']);
+
+        $ids = (new ProductListSegments($this->user))->ids('good');
+
+        $this->assertSame([$good->id], $ids);
     }
 
     public function test_alerts_segment_holds_products_with_a_target(): void
@@ -116,5 +135,30 @@ class ProductListSegmentsTest extends TestCase
         Url::factory()->for($product)->create(['url' => 'https://example.org/never']);
 
         $this->assertSame([$product->id], (new ProductListSegments($this->user))->ids('attention'));
+    }
+
+    public function test_lowest_segment_uses_the_card_numbers(): void
+    {
+        $make = fn (array $prices): Product => Product::factory()
+            ->addUrlWithPrices('https://example.com/'.uniqid(), $prices)
+            ->create(['user_id' => $this->user->id, 'paused' => false]);
+
+        $make([100.0, 100.0, 130.0]);
+        $lowest = $make([100.0, 90.0, 80.0]);
+
+        $this->assertSame([$lowest->id], (new ProductListSegments($this->user))->ids('lowest'));
+    }
+
+    /**
+     * "Pricey" follows the verdict pill, so the chip and the pill never disagree.
+     */
+    public function test_pricey_segment_holds_pricey_and_wait_verdicts(): void
+    {
+        $pricey = $this->productWithVerdict('pricey');
+        $wait = $this->productWithVerdict('wait');
+        $this->productWithVerdict('average');
+        $this->productWithVerdict('great');
+
+        $this->assertEqualsCanonicalizing([$pricey->id, $wait->id], (new ProductListSegments($this->user))->ids('pricey'));
     }
 }

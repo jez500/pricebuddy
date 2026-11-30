@@ -68,4 +68,16 @@ class TopbarTest extends TestCase
             ->assertOk()
             ->assertSee('aria-label="Add product"', false);
     }
+
+    /**
+     * The app adds a line to Filament's global-search translations. The label
+     * must still be a real sentence, not the translation key.
+     */
+    public function test_the_search_field_has_a_readable_label(): void
+    {
+        $this->get('/admin')
+            ->assertOk()
+            ->assertDontSee('filament-panels::global-search.field.label', false)
+            ->assertSee('Search products', false);
+    }
 }

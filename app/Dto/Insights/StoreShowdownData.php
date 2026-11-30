@@ -10,6 +10,7 @@ final class StoreShowdownData
         public readonly bool $isAvailable,
         public readonly float $winRate,
         public readonly bool $isCheapestToday,
+        public readonly ?int $urlId = null,
     ) {}
 
     /**
@@ -23,6 +24,7 @@ final class StoreShowdownData
             'isAvailable' => $this->isAvailable,
             'winRate' => $this->winRate,
             'isCheapestToday' => $this->isCheapestToday,
+            'urlId' => $this->urlId,
         ];
     }
 
@@ -37,6 +39,7 @@ final class StoreShowdownData
             isAvailable: (bool) $data['isAvailable'],
             winRate: (float) $data['winRate'],
             isCheapestToday: (bool) $data['isCheapestToday'],
+            urlId: isset($data['urlId']) ? (int) $data['urlId'] : null,
         );
     }
 }

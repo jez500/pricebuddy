@@ -105,6 +105,13 @@
     max-width: 26rem;
     padding: 12px;
 
+    // On a phone the product cell is the only wide column. Keep it inside the
+    // screen, so the row menu stays visible without a sideways scroll.
+    @media (max-width: 767px) {
+        min-width: 0;
+        max-width: calc(100vw - 9rem);
+    }
+
     &__thumb {
         flex: none;
         display: flex;
@@ -131,6 +138,26 @@
         font-size: 14px;
         font-weight: 600;
         color: var(--pb-text);
+    }
+
+    &__meta {
+        margin-top: 2px;
+        font-size: 12px;
+        color: var(--pb-sub);
+    }
+
+    // The price, the delta and the verdict, for phones only. The table hides
+    // the matching columns below the md breakpoint.
+    &__mobile {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 6px;
+
+        @media (min-width: 768px) {
+            display: none;
+        }
     }
 
     &__pills {

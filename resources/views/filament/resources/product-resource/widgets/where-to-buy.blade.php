@@ -7,6 +7,10 @@
     // Show unit and pack prices when any listing is a pack, not only the first one.
     $packListing = collect([...$page->inStock, ...$page->outOfStock])->first(fn (array $row): bool => $row['cache']->hasPriceFactor());
     $unit = $packListing ? $packListing['cache']->getUnitOfMeasure() : null;
+    // Mint and a filled Buy mean a good price, so the cheapest row gets them only
+    // when the product is good to buy. Listings in different currencies are not ranked.
+    $isGoodToBuy = $page->card->isGoodToBuy && ! $page->mixedCurrencies;
+    $ranked = count($page->inStock) > 1 && ! $page->mixedCurrencies;
 @endphp
 <x-filament-widgets::widget>
     <section class="pb-panel pb-where" aria-labelledby="pb-where-heading">
@@ -14,7 +18,11 @@
             <div>
                 <h2 id="pb-where-heading" class="pb-panel__title">{{ __('Where to buy') }}</h2>
                 <p class="pb-panel__sub">
-                    {{ $unit ? __('Sorted by price per :unit. Pack price is what you pay.', ['unit' => $unit]) : __('Sorted by price, in-stock listings first.') }}
+                    @if ($page->mixedCurrencies)
+                        {{ __('These listings use different currencies, so they are not ranked.') }}
+                    @else
+                        {{ $unit ? __('Sorted by price per :unit. Pack price is what you pay.', ['unit' => $unit]) : __('Sorted by price, in-stock listings first.') }}
+                    @endif
                 </p>
             </div>
         </header>
@@ -41,20 +49,32 @@
                     </thead>
                     <tbody>
                         @foreach ($page->inStock as $idx => $row)
-                            <tr @class(['is-best' => $idx === 0])>
-                                <td>
-                                    <div class="pb-where__store">{{ $row['store'] }}</div>
+                            <tr @class(['is-best' => $idx === 0 && $isGoodToBuy])>
+                                <td class="pb-where__c-store">
+                                    <div class="pb-where__store">
+                                        {{ $row['store'] }}
+                                        @if ($idx === 0 && $ranked)
+                                            @if ($isGoodToBuy)
+                                                <span class="pb-pill pb-pill--good" @if ($unit) title="{{ __('Lowest price per :unit', ['unit' => $unit]) }}" @endif>{{ __('Best value') }}</span>
+                                            @else
+                                                <span class="pb-pill pb-pill--fair" @if ($unit) title="{{ __('Lowest price per :unit', ['unit' => $unit]) }}" @endif>{{ __('Cheapest here') }}</span>
+                                            @endif
+                                        @endif
+                                    </div>
                                     @if ($row['pack'])
                                         <div class="pb-where__pack">{{ $row['pack'] }}</div>
                                     @endif
                                 </td>
-                                <td class="pb-num pb-where__price">
+                                <td class="pb-num pb-where__price pb-where__c-unit">
                                     {{ $row['hasVisiblePrice'] ? $row['unitPrice'] : __('Unavailable') }}
+                                    @if ($page->showsCurrency($row))
+                                        <span class="pb-where__currency">{{ $row['currency'] }}</span>
+                                    @endif
                                 </td>
                                 @if ($unit)
-                                    <td class="pb-num">{{ $row['packPrice'] ?? '—' }}</td>
+                                    <td class="pb-num pb-where__c-pack" data-label="{{ __('Pack') }}">{{ $row['packPrice'] ?? '—' }}</td>
                                 @endif
-                                <td class="pb-num">
+                                <td class="pb-num pb-where__c-delta" data-label="{{ __('30 days') }}">
                                     <span class="pb-list-delta pb-tone-{{ $row['delta30Tone'] }}">{{ $row['delta30'] ?? '—' }}</span>
                                 </td>
                                 <td class="pb-where__spark-col">
@@ -62,9 +82,10 @@
                                         <svg viewBox="0 0 100 28" width="96" height="28" aria-hidden="true" class="pb-spark pb-spark--{{ $row['delta30Tone'] }}">
                                             <path d="{{ $row['sparkline'] }}" />
                                         </svg>
+                                        <span class="sr-only">{{ $row['delta30'] ? __('Price change in the last 30 days: :delta', ['delta' => $row['delta30']]) : __('No price change in the last 30 days') }}</span>
                                     @endif
                                 </td>
-                                <td class="pb-where__checked">
+                                <td class="pb-where__checked pb-where__c-checked">
                                     @if ($row['stale'])
                                         <span class="pb-pill pb-pill--health">
                                             <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ $row['checkedAgo'] ?? __('Never') }}
@@ -73,21 +94,19 @@
                                         {{ $row['checkedAgo'] }}
                                     @endif
                                 </td>
-                                <td>
+                                <td class="pb-where__c-actions">
                                     <div class="pb-where__actions">
                                         @if ($row['url'])
                                             <a
                                                 href="{{ $row['url'] }}"
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                @class(['pb-btn-neutral', 'pb-btn-buy' => $idx === 0])
+                                                @class(['pb-btn-neutral', 'pb-btn-buy' => $idx === 0 && $isGoodToBuy])
                                                 aria-label="{{ __('Buy at :store', ['store' => $row['store']]) }}"
                                             >{{ __('Buy') }}<x-filament::icon icon="heroicon-m-arrow-top-right-on-square" class="h-4 w-4" /></a>
                                         @endif
                                         @if ($row['urlId'])
-                                            {{ ($this->fetchAction)(['url' => $row['urlId']]) }}
-                                            {{ ($this->editAction)(['url' => $row['urlId']]) }}
-                                            {{ ($this->deleteAction)(['url' => $row['urlId']]) }}
+                                            @include('filament.resources.product-resource.widgets.where-to-buy-menu', ['urlId' => $row['urlId'], 'store' => $row['store']])
                                         @endif
                                     </div>
                                 </td>
@@ -110,26 +129,30 @@
                         <tbody>
                             @foreach ($page->outOfStock as $row)
                                 <tr>
-                                    <td>
+                                    <td class="pb-where__c-store">
                                         <div class="pb-where__store">{{ $row['store'] }}</div>
                                         @if ($row['pack'])
                                             <div class="pb-where__pack">{{ $row['pack'] }}</div>
                                         @endif
                                     </td>
-                                    <td class="pb-num">{{ $row['hasVisiblePrice'] ? $row['unitPrice'] : '—' }}</td>
+                                    <td class="pb-num pb-where__c-unit">
+                                        {{ $row['hasVisiblePrice'] ? $row['unitPrice'] : '—' }}
+                                        @if ($page->showsCurrency($row))
+                                            <span class="pb-where__currency">{{ $row['currency'] }}</span>
+                                        @endif
+                                    </td>
                                     @if ($unit)
-                                        <td class="pb-num">{{ $row['hasVisiblePrice'] ? ($row['packPrice'] ?? '—') : '—' }}</td>
+                                        <td class="pb-num pb-where__c-pack" data-label="{{ __('Pack') }}">{{ $row['hasVisiblePrice'] ? ($row['packPrice'] ?? '—') : '—' }}</td>
                                     @endif
-                                    <td><span class="pb-pill pb-pill--fair">{{ __($row['cache']->getStockStatusLabel()) }}</span></td>
-                                    <td>
+                                    {{-- On a phone the stock label takes the place of the 30-day change, which an out-of-stock row does not have. --}}
+                                    <td class="pb-where__c-delta"><span class="pb-pill pb-pill--fair">{{ __($row['cache']->getStockStatusLabel()) }}</span></td>
+                                    <td class="pb-where__c-actions">
                                         <div class="pb-where__actions">
                                             @if ($row['url'])
                                                 <a href="{{ $row['url'] }}" target="_blank" rel="noopener noreferrer" class="pb-btn-neutral">{{ __('View') }}<x-filament::icon icon="heroicon-m-arrow-top-right-on-square" class="h-4 w-4" /></a>
                                             @endif
                                             @if ($row['urlId'])
-                                                {{ ($this->fetchAction)(['url' => $row['urlId']]) }}
-                                                {{ ($this->editAction)(['url' => $row['urlId']]) }}
-                                                {{ ($this->deleteAction)(['url' => $row['urlId']]) }}
+                                                @include('filament.resources.product-resource.widgets.where-to-buy-menu', ['urlId' => $row['urlId'], 'store' => $row['store']])
                                             @endif
                                         </div>
                                     </td>
