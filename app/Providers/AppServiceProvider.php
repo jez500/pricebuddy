@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Enums\NotificationMethods;
+use App\Filament\Pages\HomeDashboard;
+use App\Filament\Pages\StatusPage;
+use App\Filament\Resources\ProductResource;
 use App\Models\Product;
 use App\Models\ProductSource;
 use App\Models\Store;
@@ -12,6 +15,7 @@ use App\Policies\ProductSourcePolicy;
 use App\Policies\StorePolicy;
 use App\Policies\UserPolicy;
 use App\Services\CurrencyConverter;
+use App\Services\Dashboard\DashboardSections;
 use App\Services\Helpers\NotificationsHelper;
 use App\Services\Helpers\QueueHelper;
 use App\Services\Helpers\SettingsHelper;
@@ -48,6 +52,7 @@ class AppServiceProvider extends ServiceProvider
         $this->registerFilamentSettings();
         $this->setConfigFromAppSettings();
         $this->registerAbout();
+        $this->configureTopbarSearch();
         $this->authorizePackages();
     }
 
@@ -75,7 +80,19 @@ class AppServiceProvider extends ServiceProvider
             PanelsRenderHook::SIDEBAR_FOOTER,
             fn (): string => view('components.sidebar-footer', [
                 'content' => config('app.version', 'development'),
-            ]),
+                'failedListingCount' => auth()->user() instanceof User
+                    ? (new DashboardSections(auth()->user()))->failedListingCount()
+                    : 0,
+                'reviewUrl' => HomeDashboard::getUrl(),
+                'statusUrl' => StatusPage::getUrl(),
+            ])->render(),
+        );
+
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::GLOBAL_SEARCH_AFTER,
+            fn (): string => view('components.topbar-add-product', [
+                'url' => ProductResource::getUrl('create'),
+            ])->render(),
         );
 
         Filament::registerUserMenuItems([
@@ -141,5 +158,20 @@ class AppServiceProvider extends ServiceProvider
             $account->setAttribute('token', '');
             $account->setAttribute('refresh_token', null);
         });
+    }
+
+    /**
+     * Cmd/Ctrl + K focuses the topbar search, so Spotlight keeps only Cmd/Ctrl + /.
+     * The placeholder names what the search finds.
+     */
+    protected function configureTopbarSearch(): void
+    {
+        config()->set('livewire-ui-spotlight.shortcuts', ['slash']);
+
+        app('translator')->addLines(
+            ['global-search.field.placeholder' => 'Search products, stores, URLs'],
+            'en',
+            'filament-panels',
+        );
     }
 }

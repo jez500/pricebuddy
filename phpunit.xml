@@ -25,6 +25,8 @@
         <!-- <env name="DB_CONNECTION" value="sqlite"/> -->
         <env name="DB_HOST" value="tests_db" />
         <env name="DB_USERNAME" value="root" />
+        <!-- The Lando tests_db root user has no password. CI sets DB_PASSWORD in its environment. -->
+        <env name="DB_PASSWORD" value="" />
         <env name="MAIL_MAILER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

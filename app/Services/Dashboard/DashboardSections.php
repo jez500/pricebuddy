@@ -2,10 +2,18 @@
 
 namespace App\Services\Dashboard;
 
+use App\Dto\PriceCacheDto;
 use App\Enums\StockStatus;
 use App\Enums\Trend;
+use App\Filament\Resources\ProductResource;
+use App\Models\Notification;
 use App\Models\Product;
+use App\Models\Url;
 use App\Models\User;
+use App\Notifications\PriceAlertNotification;
+use App\Notifications\StockAlertNotification;
+use App\Services\Helpers\CurrencyHelper;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 class DashboardSections
@@ -18,8 +26,13 @@ class DashboardSections
 
     private const NEEDS_ATTENTION_LIMIT = 15;
 
+    private const PANEL_LIMIT = 5;
+
     /** @var ?Collection<int, Product> */
     private ?Collection $trackedProducts = null;
+
+    /** @var ?Collection<int, Product> */
+    private ?Collection $unpausedProducts = null;
 
     public function __construct(private readonly User $user) {}
 
@@ -72,14 +85,153 @@ class DashboardSections
      */
     public function buyNow(): Collection
     {
+        return $this->buyNowCandidates()->take(self::BUY_NOW_LIMIT);
+    }
+
+    /**
+     * The number of products that are good to buy, and how much less they cost
+     * together than their average prices. The panel heading shows both.
+     *
+     * @return array{count:int, savings:float, savingsFormatted:string}
+     */
+    public function buyNowSummary(): array
+    {
+        $products = $this->buyNowCandidates();
+        $savings = round($products->sum(fn (Product $p): float => max(0, $p->getPriceCacheAggregate('avg') - $p->current_price)), 2);
+        $first = $products->first()?->getPriceCache()->first();
+
+        return [
+            'count' => $products->count(),
+            'savings' => $savings,
+            'savingsFormatted' => CurrencyHelper::toString($savings, 2, $first?->getLocale(), $first?->getCurrency()),
+        ];
+    }
+
+    /**
+     * All products with a deal score of 6 or more. All-time lows come first.
+     *
+     * @return Collection<int, Product>
+     */
+    private function buyNowCandidates(): Collection
+    {
         return $this->trackedProducts()
             ->filter(fn (Product $p): bool => (float) data_get($p->insights_cache, 'dealScore.score', 0) >= self::BUY_NOW_MIN_SCORE)
             ->sortByDesc(fn (Product $p): array => [
                 (bool) data_get($p->insights_cache, 'dealScore.isAllTimeLow', false) ? 1 : 0,
                 (float) data_get($p->insights_cache, 'dealScore.score', 0),
             ])
+            ->values();
+    }
+
+    /**
+     * Each listing whose last check failed, for the "Needs attention" panel.
+     * The list holds at most 5 rows. Use failedListingCount() for the total.
+     *
+     * @return list<array{title:string, store:string, detail:string, url:string}>
+     */
+    public function failedListings(): array
+    {
+        $rows = [];
+        foreach ($this->unpausedProducts() as $product) {
+            foreach ($this->failingListingsOf($product) as $listing) {
+                $rows[] = [
+                    'title' => $product->title,
+                    'store' => $listing['store'],
+                    'detail' => $listing['lastGood'] ? __('last good price :ago', ['ago' => $listing['lastGood']]) : __('no price found yet'),
+                    'url' => ProductResource::getUrl('view', ['record' => $product]),
+                ];
+                if (count($rows) >= self::PANEL_LIMIT) {
+                    return $rows;
+                }
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The failing listings of one product: each price cache row whose last
+     * check failed, and each listing with no cache row. A listing gets a
+     * cache row only when a check finds a price or a stock status, so a
+     * listing without one has never had a good check.
+     *
+     * @return list<array{store:string, lastGood:?string}>
+     */
+    private function failingListingsOf(Product $product): array
+    {
+        $cache = $product->getPriceCache();
+        $failing = $cache
+            ->reject(fn (PriceCacheDto $price): bool => $price->isLastScrapeSuccessful())
+            ->map(fn (PriceCacheDto $price): array => [
+                'store' => (string) $price->getStoreName(),
+                'lastGood' => $price->getLastScrapeDate()?->diffForHumans(syntax: CarbonInterface::DIFF_RELATIVE_TO_NOW, short: true),
+            ])
             ->values()
-            ->take(self::BUY_NOW_LIMIT);
+            ->all();
+
+        $cachedUrlIds = $cache->map(fn (PriceCacheDto $price): ?int => $price->getUrlId())->filter()->all();
+
+        /** @var Url $url */
+        foreach ($product->urls as $url) {
+            if (! in_array($url->id, $cachedUrlIds, true)) {
+                $failing[] = ['store' => (string) $url->store?->name, 'lastGood' => null];
+            }
+        }
+
+        return $failing;
+    }
+
+    /**
+     * Price and stock alerts sent to the user in the last 7 days, newest first.
+     *
+     * @return list<array{title:string, detail:string, when:string, url:?string}>
+     */
+    public function recentAlerts(int $days = 7): array
+    {
+        return Notification::query()
+            ->where('notifiable_type', $this->user->getMorphClass())
+            ->where('notifiable_id', $this->user->getKey())
+            ->whereIn('type', [PriceAlertNotification::class, StockAlertNotification::class])
+            ->where('created_at', '>=', now()->subDays($days))
+            ->latest()
+            ->limit(self::PANEL_LIMIT)
+            ->get()
+            ->map(fn (Notification $notification): array => [
+                'title' => (string) data_get($notification->data, 'title', ''),
+                'detail' => strip_tags((string) data_get($notification->data, 'body', '')),
+                'when' => $notification->created_at->isToday() ? __('Today') : $notification->created_at->translatedFormat('D'),
+                'url' => data_get($notification->data, 'actions.0.url'),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The number of price and stock alerts sent in the last 7 days.
+     */
+    public function recentAlertCount(int $days = 7): int
+    {
+        return Notification::query()
+            ->where('notifiable_type', $this->user->getMorphClass())
+            ->where('notifiable_id', $this->user->getKey())
+            ->whereIn('type', [PriceAlertNotification::class, StockAlertNotification::class])
+            ->where('created_at', '>=', now()->subDays($days))
+            ->count();
+    }
+
+    /**
+     * The user's published products that are not paused.
+     *
+     * @return Collection<int, Product>
+     */
+    private function unpausedProducts(): Collection
+    {
+        return $this->unpausedProducts ??= Product::query()
+            ->where('user_id', $this->user->id)
+            ->published()
+            ->where('paused', false)
+            ->with('urls.store')
+            ->get();
     }
 
     /**
@@ -118,6 +270,17 @@ class DashboardSections
             ->filter(fn (Product $p): bool => $this->isTracked($p) && ! $p->is_last_scrape_successful)
             ->values()
             ->take(self::NEEDS_ATTENTION_LIMIT);
+    }
+
+    /**
+     * Number of listings (URLs) whose last check failed or is stale, across the
+     * user's published products that are not paused. The sidebar health card
+     * shows this number.
+     */
+    public function failedListingCount(): int
+    {
+        return $this->unpausedProducts()
+            ->sum(fn (Product $p): int => count($this->failingListingsOf($p)));
     }
 
     /**

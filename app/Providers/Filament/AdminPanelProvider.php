@@ -7,11 +7,9 @@ use App\Filament\Pages\Login;
 use App\Filament\Pages\StatusPage;
 use App\Filament\Plugins\ApiKeyPlugin;
 use App\Filament\Resources\ApiKeyResource;
-use App\Filament\Resources\LogMessageResource;
 use App\Filament\Resources\NotificationHistoryResource;
 use App\Services\Oidc\OidcRoleSync;
 use App\Services\Oidc\OidcUserResolver;
-use Awcodes\FilamentQuickCreate\QuickCreatePlugin;
 use ChrisReedIO\Socialment\Models\ConnectedAccount;
 use ChrisReedIO\Socialment\SocialmentPlugin;
 use Filament\Contracts\Plugin;
@@ -45,14 +43,23 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->font('Inter', url: 'https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap')
             ->brandLogo(fn () => view('filament.logo'))
             ->favicon('/favicon.ico')
             ->login(Login::class)
             ->maxContentWidth(MaxWidth::Full)
             // Scale the sidebar with the screen, so it does not take a quarter of a laptop screen.
             ->sidebarWidth('clamp(14rem, 16vw, 17rem)')
+            // Teal is brand, actions and a good price. Success uses the brand colour, so the
+            // panel has no second green. Rose is a bad price, violet is a user alert,
+            // amber is system health.
             ->colors([
                 'primary' => self::PRIMARY_COLOR,
+                'gray' => Color::Zinc,
+                'success' => self::PRIMARY_COLOR,
+                'danger' => Color::Rose,
+                'warning' => Color::Amber,
+                'info' => Color::Violet,
             ])
             ->navigationItems([
                 NavigationItem::make('Help')
@@ -74,10 +81,6 @@ class AdminPanelProvider extends PanelProvider
             ->plugins([
                 ApiKeyPlugin::make(),
                 SpotlightPlugin::make(),
-                QuickCreatePlugin::make()
-                    ->excludes([
-                        LogMessageResource::class,
-                    ]),
                 ...$this->oidcPlugins(),
             ])
             ->userMenuItems([
@@ -104,6 +107,9 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ])
+            // Cmd/Ctrl + K focuses the topbar search, and the field shows the key.
+            ->globalSearchKeyBindings(['mod+k'])
+            ->globalSearchFieldKeyBindingSuffix()
             ->breadcrumbs(false)
             ->databaseNotifications();
     }

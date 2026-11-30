@@ -44,6 +44,9 @@ jobs:
         run: vendor/bin/pun check
       -
         name: Run Testsuite
+        env:
+          # Real env vars win over the blank DB_PASSWORD in phpunit.xml.
+          DB_PASSWORD: password
         run: |
           sed -i -e 's/tests_db/mysql/g' phpunit.xml
           php -d memory_limit=512M artisan test -p

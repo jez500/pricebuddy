@@ -147,6 +147,16 @@ class PriceCacheDto
         return Trend::getText($this->getTrend());
     }
 
+    public function getLocale(): string
+    {
+        return $this->locale;
+    }
+
+    public function getCurrency(): string
+    {
+        return $this->currency;
+    }
+
     public function getPrice(): float
     {
         return $this->price;

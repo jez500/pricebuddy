@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Tag;
 use App\Services\Dashboard\DashboardLayoutService;
 use App\Services\Dashboard\DashboardSections;
+use App\Services\ProductListSegments;
 use Filament\Widgets\Widget;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,62 @@ class ProductStats extends Widget
     protected static bool $isLazy = false;
 
     protected static string $view = 'filament.widgets.product-stats-grouped';
+
+    /**
+     * The watchlist chips, in display order, with their labels.
+     *
+     * @var array<string, string>
+     */
+    public const array WATCHLIST_SEGMENTS = [
+        'all' => 'All',
+        'good' => 'Good to buy',
+        'pricey' => 'Above usual',
+        'alerts' => 'Alerts',
+        'attention' => 'Needs attention',
+        'paused' => 'Paused',
+    ];
+
+    /** @var array<string, string> */
+    public const array GROUP_OPTIONS = ['tag' => 'Tag', 'verdict' => 'Verdict', 'none' => 'None'];
+
+    /** @var array<string, string> */
+    public const array SORT_OPTIONS = ['deal' => 'Best deal first', 'drop' => 'Biggest drop', 'name' => 'Name', 'mine' => 'My order'];
+
+    /**
+     * Verdict groups. Each verdict key maps to one group.
+     *
+     * @var array<string, array{0:string, 1:list<string>}>
+     */
+    private const array VERDICT_GROUPS = [
+        'good' => ['Good to buy', ['great', 'good']],
+        'fair' => ['Fair price', ['average', 'fair']],
+        'pricey' => ['Above usual', ['pricey', 'wait']],
+    ];
+
+    public string $groupBy = 'tag';
+
+    public string $sortBy = 'mine';
+
+    public string $segment = 'all';
+
+    public function updatedGroupBy(): void
+    {
+        if (! array_key_exists($this->groupBy, self::GROUP_OPTIONS)) {
+            $this->groupBy = 'tag';
+        }
+    }
+
+    public function updatedSortBy(): void
+    {
+        if (! array_key_exists($this->sortBy, self::SORT_OPTIONS)) {
+            $this->sortBy = 'mine';
+        }
+    }
+
+    public function setSegment(string $segment): void
+    {
+        $this->segment = array_key_exists($segment, self::WATCHLIST_SEGMENTS) ? $segment : 'all';
+    }
 
     public static function getProductsGrouped(): array
     {
@@ -68,18 +125,104 @@ class ProductStats extends Widget
         $layout = new DashboardLayoutService($user);
         $sectionsService = new DashboardSections($user);
 
-        $groups = $this->orderGroups(self::getProductsGrouped(), $layout);
+        $grouped = self::getProductsGrouped();
+        $watchlist = collect($grouped)->flatMap(fn (array $group): iterable => $group['products'])->unique('id')->values();
 
         return [
-            'groups' => $groups,
+            'groups' => $this->watchlistGroups($grouped, $layout),
+            'hasProducts' => $watchlist->isNotEmpty(),
+            'segmentCounts' => collect(self::WATCHLIST_SEGMENTS)
+                ->map(fn (string $label, string $key): int => $watchlist->filter(fn (Product $p): bool => ProductListSegments::productMatches($key, $p))->count())
+                ->all(),
+            'canReorder' => $this->groupBy === 'tag' && $this->sortBy === 'mine' && $this->segment === 'all',
             'sections' => $layout->sections(),
+            'expandedPanels' => collect(DashboardLayoutService::PANEL_KEYS)
+                ->mapWithKeys(fn (string $key): array => [$key => $layout->isPanelExpanded($key)])
+                ->all(),
             'sectionData' => [
                 'stat_bar' => $sectionsService->statBar(),
                 'buy_now' => $sectionsService->buyNow(),
+                'buy_now_summary' => $sectionsService->buyNowSummary(),
                 'recently_dropped' => $sectionsService->recentlyDropped(),
-                'needs_attention' => $sectionsService->needsAttention(),
+                'needs_attention' => $sectionsService->failedListings(),
+                'needs_attention_count' => $sectionsService->failedListingCount(),
+                'alerts' => $sectionsService->recentAlerts(),
+                'alerts_count' => $sectionsService->recentAlertCount(),
             ],
         ];
+    }
+
+    /**
+     * Group, filter and sort the watchlist cards by the user's choices.
+     *
+     * @param  array<int|string, array<string, mixed>>  $grouped
+     * @return array<int, array<string, mixed>>
+     */
+    private function watchlistGroups(array $grouped, DashboardLayoutService $layout): array
+    {
+        $groups = match ($this->groupBy) {
+            'verdict' => $this->groupsByVerdict($grouped, $layout),
+            'none' => [[
+                'heading' => __('All products'),
+                'signature' => 'all',
+                'collapsed' => $layout->isCategoryCollapsed('all'),
+                'products' => collect($grouped)->flatMap(fn (array $group): iterable => $group['products'])->unique('id')->values()->all(),
+            ]],
+            default => $this->orderGroups($grouped, $layout),
+        };
+
+        return collect($groups)
+            ->map(function (array $group): array {
+                $group['products'] = $this->sortProducts(collect($group['products'])
+                    ->filter(fn (Product $p): bool => ProductListSegments::productMatches($this->segment, $p)))
+                    ->values()->all();
+
+                return $group;
+            })
+            ->filter(fn (array $group): bool => $group['products'] !== [])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<int|string, array<string, mixed>>  $grouped
+     * @return array<int, array<string, mixed>>
+     */
+    private function groupsByVerdict(array $grouped, DashboardLayoutService $layout): array
+    {
+        $products = collect($grouped)->flatMap(fn (array $group): iterable => $group['products'])->unique('id');
+        $groups = [];
+        foreach (self::VERDICT_GROUPS as $key => [$heading, $verdicts]) {
+            $groups[] = [
+                'heading' => __($heading),
+                'signature' => 'verdict-'.$key,
+                'collapsed' => $layout->isCategoryCollapsed('verdict-'.$key),
+                'products' => $products->filter(fn (Product $p): bool => in_array(data_get($p->insights_cache, 'dealScore.verdictKey'), $verdicts, true))->values()->all(),
+            ];
+        }
+        $known = collect(self::VERDICT_GROUPS)->flatMap(fn (array $group): array => $group[1])->all();
+        $groups[] = [
+            'heading' => __('No verdict yet'),
+            'signature' => 'verdict-none',
+            'collapsed' => $layout->isCategoryCollapsed('verdict-none'),
+            'products' => $products->reject(fn (Product $p): bool => in_array(data_get($p->insights_cache, 'dealScore.verdictKey'), $known, true))->values()->all(),
+        ];
+
+        return $groups;
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, Product>  $products
+     * @return \Illuminate\Support\Collection<int, Product>
+     */
+    private function sortProducts(\Illuminate\Support\Collection $products): \Illuminate\Support\Collection
+    {
+        return match ($this->sortBy) {
+            'deal' => $products->sortByDesc(fn (Product $p): float => (float) data_get($p->insights_cache, 'dealScore.score', 0)),
+            'drop' => $products->sortByDesc(fn (Product $p): float => $p->getPriceCacheAggregate('avg') - $p->current_price),
+            'name' => $products->sortBy(fn (Product $p): string => mb_strtolower((string) $p->title)),
+            default => $products,
+        };
     }
 
     /**
@@ -192,6 +335,14 @@ class ProductStats extends Widget
      */
     #[On('dashboard-sections-updated')]
     public function refreshSections(): void {}
+
+    /**
+     * Open or close the "Needs attention" or "Your alerts" panel.
+     */
+    public function togglePanel(string $key): void
+    {
+        (new DashboardLayoutService(auth()->user()))->togglePanel($key);
+    }
 
     public function toggleCategoryCollapse(string $signature): void
     {

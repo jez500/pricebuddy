@@ -95,7 +95,8 @@ sections that sit above your groups:
 
 - **What's good to buy now** — products that are a good buy right now.
 - **Recently dropped** — products whose price has recently fallen.
-- **Needs attention** — tracked products whose latest price check failed.
+- **Needs attention** — tracked products whose latest price check failed, or
+  that have a listing with no price yet.
 
 Your layout, group order, collapse state and section choices are all saved per
 user.

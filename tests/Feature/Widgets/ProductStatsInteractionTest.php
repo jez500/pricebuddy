@@ -172,14 +172,12 @@ class ProductStatsInteractionTest extends TestCase
         Livewire::test(ProductStats::class)->assertDontSee('Potential savings');
     }
 
-    public function test_needs_attention_section_shows_negative_verdict_as_non_positive_badge(): void
+    /**
+     * A product card with a cached negative verdict ("wait") shows a
+     * danger-coloured badge, never the success colour of a great deal.
+     */
+    public function test_a_card_shows_a_negative_verdict_as_a_danger_badge(): void
     {
-        // needs_attention doesn't filter on deal score, so a product with a
-        // cached negative verdict ("wait") must render a danger-coloured badge,
-        // never the success colour used for a genuine great deal.
-        // needs_attention is hidden by default; enable it so the product renders.
-        (new DashboardLayoutService($this->user))->toggleSection('needs_attention');
-
         $product = Product::factory()->create([
             'user_id' => $this->user->id,
             'status' => 'p',
@@ -232,7 +230,7 @@ class ProductStatsInteractionTest extends TestCase
 
         Livewire::test(ProductStats::class)
             ->assertSeeHtml('data-category-signature="'.$tag->id.'"')
-            ->assertSeeHtml('class="fi-wi-stats-overview-stats-ctn grid gap-6 md:grid-cols-2 2xl:grid-cols-3 hidden"');
+            ->assertSeeHtml('class="pb-dash-grid hidden"');
     }
 
     public function test_category_group_exposes_sortable_containers(): void
@@ -291,7 +289,7 @@ class ProductStatsInteractionTest extends TestCase
         $p->tags()->attach($tag);
 
         Livewire::test(ProductStats::class)
-            ->assertSeeHtml('w-20 h-20 min-w-20 m-2 rounded-md overflow-hidden p-1 flex items-center cursor-grab');
+            ->assertSeeHtml('pb-card__thumb cursor-grab');
     }
 
     public function test_smart_section_card_is_not_draggable(): void
@@ -323,12 +321,29 @@ class ProductStatsInteractionTest extends TestCase
         Livewire::test(ProductStats::class)
             // The drag handle is the inner span (icon + text) carrying the resize cursor.
             ->assertSeeHtml('x-sortable-handle')
-            ->assertSeeHtml('class="flex gap-2 items-center cursor-ns-resize"')
-            // The <h3> heading row itself no longer carries the resize cursor / handle.
-            ->assertDontSeeHtml('dark:text-white cursor-ns-resize')
-            // Collapse chevron stays outside the handle, pushed to the right.
+            ->assertSeeHtml('class="pb-dash-group__name cursor-ns-resize"')
+            // The <h3> heading row itself does not carry the resize cursor / handle.
+            ->assertDontSeeHtml('pb-dash-group__head cursor-ns-resize')
+            // The collapse chevron stays outside the handle.
             ->assertSeeHtml('wire:click="toggleCategoryCollapse(\''.$tag->id.'\')"')
-            ->assertSeeHtml('ml-auto text-gray-400')
+            ->assertSeeHtml('class="pb-dash-group__toggle"')
             ->assertDontSeeHtml('Drag to reorder');
+    }
+
+    /**
+     * With "Group by: None" the grid is one group, "all". Its collapse button
+     * stores the "all" state, and the grid reads it back.
+     */
+    public function test_the_ungrouped_grid_collapses_and_expands(): void
+    {
+        Product::factory()->create(['user_id' => $this->user->id, 'favourite' => true, 'status' => 'p', 'price_cache' => [['price' => 1, 'date' => now()->toDateString(), 'history' => []]]]);
+
+        $component = Livewire::test(ProductStats::class)
+            ->set('groupBy', 'none')
+            ->call('toggleCategoryCollapse', 'all')
+            ->assertSeeHtml('class="pb-dash-grid hidden"');
+
+        $component->call('toggleCategoryCollapse', 'all')
+            ->assertDontSeeHtml('class="pb-dash-grid hidden"');
     }
 }
