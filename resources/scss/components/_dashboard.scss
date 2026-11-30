@@ -93,26 +93,6 @@
     font-weight: 600;
 }
 
-.pb-dash-thumb {
-    flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    padding: 4px;
-    overflow: hidden;
-    border-radius: 10px;
-    background: var(--pb-hover);
-    box-shadow: 0 0 0 1px var(--pb-border);
-
-    img {
-        max-width: 100%;
-        max-height: 100%;
-        object-fit: contain;
-    }
-}
-
 .pb-dash-deal {
     display: flex;
     align-items: center;
@@ -176,10 +156,9 @@
         row-gap: 4px;
         padding: 12px 16px;
 
-        > .pb-dash-thumb { grid-area: thumb; align-self: start; }
+        > .pb-thumb { grid-area: thumb; align-self: start; }
         > .pb-dash-deal__text { grid-area: text; }
         > .pb-btn-buy { grid-area: buy; }
-        > .pb-pill { display: none; }
 
         &__title { -webkit-line-clamp: 2; }
 

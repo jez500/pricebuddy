@@ -15,6 +15,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Enums\IconPosition;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
 use Livewire\Attributes\On;
 
@@ -38,10 +39,16 @@ class ViewProduct extends ViewRecord
      */
     public function getHeading(): string|Htmlable
     {
+        // The thumbnail does not link, because it sits on the product page.
+        $thumb = Blade::render(
+            '<x-product-thumb :product="$product" size="lg" :link="false" class="pb-product-head__thumb" />',
+            ['product' => $this->record],
+        );
+
         return new HtmlString(sprintf(
-            '<span class="pb-product-head"><span class="pb-product-head__thumb"><img src="%s" alt="" onerror="this.onerror=null;this.src=\'/images/placeholder.png\';"></span>'
+            '<span class="pb-product-head">%s'
             .'<span class="max-w-3xl line-clamp-2 md:line-clamp-3" title="%s">%s</span></span>',
-            e($this->record->primary_image),
+            trim($thumb),
             e($this->record->title),
             e($this->record->title),
         ));

@@ -9,14 +9,12 @@
 {{-- The verdict sets the colour of the pill and the meter dot. The footer gives the reason for the verdict. The text that compares the price with the average stays neutral. --}}
 <article {{ $attributes->merge(['class' => 'pb-card']) }}>
     <div class="pb-card__head">
-        <a
-            href="{{ $product->view_url }}"
-            @class(['pb-card__thumb', 'cursor-grab' => $draggable])
-            @if ($draggable) x-sortable-handle @endif
-            tabindex="-1"
-        >
-            <x-product-image :product="$product" />
-        </a>
+        {{-- In the watchlist the thumbnail is also the drag handle. --}}
+        <x-product-thumb
+            :product="$product"
+            :x-sortable-handle="$draggable"
+            @class(['pb-card__drag' => $draggable])
+        />
         <div class="pb-card__heading">
             <a href="{{ $product->view_url }}" class="pb-card__title" title="{{ $product->title }}">{{ $product->title }}</a>
             <div class="pb-card__meta">
@@ -118,9 +116,7 @@
         <x-filament::modal :id="$modalId" width="xl" :aria-labelledby="$modalId.'-heading'" class="pb-compare-modal">
             <x-slot name="header">
                 <div class="pb-compare-modal__head">
-                    <div class="pb-compare-modal__thumb">
-                        <x-product-image :product="$product" />
-                    </div>
+                    <x-product-thumb :product="$product" />
                     <div class="pb-compare-modal__heading">
                         <h2 id="{{ $modalId }}-heading" class="pb-compare-modal__title">{{ $product->title }}</h2>
                         <div class="pb-compare-modal__meta">

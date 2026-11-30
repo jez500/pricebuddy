@@ -37,7 +37,7 @@ class CompareModalTest extends TestCase
 
         $this->blade('<x-product-card :product="$product" />', ['product' => $this->product->fresh()])
             ->assertSee('pb-compare-modal__head', false)
-            ->assertSee('pb-compare-modal__thumb', false)
+            ->assertSeeInOrder(['pb-compare-modal__head', 'pb-thumb pb-thumb--md'], false)
             ->assertSee('aria-labelledby="'.$modalId.'-heading"', false)
             ->assertSee('<h2 id="'.$modalId.'-heading" class="pb-compare-modal__title">Amazon Echo (4th gen)</h2>', false);
     }

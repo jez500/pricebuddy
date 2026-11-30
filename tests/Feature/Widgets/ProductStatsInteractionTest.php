@@ -314,7 +314,7 @@ class ProductStatsInteractionTest extends TestCase
         $p->tags()->attach($tag);
 
         Livewire::test(ProductStats::class)
-            ->assertSeeHtml('pb-card__thumb cursor-grab');
+            ->assertSeeHtml('pb-thumb pb-thumb--md pb-card__drag');
     }
 
     public function test_smart_section_card_is_not_draggable(): void
@@ -336,7 +336,7 @@ class ProductStatsInteractionTest extends TestCase
             ->assertSee('Great time to buy')
             ->html();
 
-        $this->assertSame(1, substr_count($html, 'cursor-grab'));
+        $this->assertSame(1, substr_count($html, 'pb-card__drag'));
     }
 
     public function test_category_drag_handle_is_heading_icon_and_text_only(): void

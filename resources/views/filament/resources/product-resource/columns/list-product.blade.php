@@ -6,9 +6,8 @@
     $card = ProductCardDto::for($product);
 @endphp
 <div class="pb-list-product">
-    <div class="pb-list-product__thumb">
-        <x-product-image :product="$product" />
-    </div>
+    {{-- The table row is a link to the product already. --}}
+    <x-product-thumb :product="$product" size="sm" :link="false" />
     <div class="min-w-0">
         <div class="pb-list-product__title" title="{{ $product->title }}">{{ $product->title }}</div>
         <div class="pb-list-product__meta">

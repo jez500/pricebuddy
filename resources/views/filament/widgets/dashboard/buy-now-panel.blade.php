@@ -37,14 +37,12 @@
             $price = $card->latestPrice;
         @endphp
         <div class="pb-dash-deal" wire:key="deal-{{ $product->id }}">
-            <span class="pb-dash-thumb">
-                <img src="{{ $product->primary_image }}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/images/placeholder.png';">
-            </span>
+            <x-product-thumb :product="$product" />
             <div class="pb-dash-deal__text">
                 <a href="{{ ProductResource::getUrl('view', ['record' => $product]) }}" class="pb-dash-deal__title">{{ $product->title }}</a>
                 <div class="pb-dash-deal__store">{{ $price?->getStoreName() }}@if ($price?->hasPriceFactor()) · <x-price-factor-price :cache="$price" />@endif</div>
             </div>
-            <x-verdict-pill :card="$card" />
+            {{-- Every row in this panel is a good or great price, so a verdict pill would repeat the heading. --}}
             <div class="pb-dash-deal__price">
                 <div class="pb-dash-deal__amount">{{ $price?->getUnitPriceFormatted() }}@if ($price?->hasPriceFactor())<span class="pb-list-unit"> / {{ $price->getUnitOfMeasure() }}</span>@endif</div>
                 @if ($card->deltaText)
