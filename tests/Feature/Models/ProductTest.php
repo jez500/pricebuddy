@@ -149,6 +149,21 @@ class ProductTest extends TestCase
         $this->assertNull($product->absoluteImageUrl());
     }
 
+    /**
+     * Emails use the absolute image URL, so it must not keep invisible characters either.
+     */
+    public function test_absolute_image_url_removes_control_characters()
+    {
+        $product = $this->createOneProductWithUrlAndPrices(attrs: ['image' => "\u{200B}/proxy.php?u=a.png\n"]);
+        $this->assertSame(url('/proxy.php?u=a.png'), $product->absoluteImageUrl());
+
+        $product->update(['image' => "https://cdn.example.com/a\t.png "]);
+        $this->assertSame('https://cdn.example.com/a.png', $product->absoluteImageUrl());
+
+        $product->update(['image' => " \n\u{200B}"]);
+        $this->assertNull($product->absoluteImageUrl());
+    }
+
     public function test_short_version_of_product_title()
     {
         $product = $this->createOneProductWithUrlAndPrices(attrs: ['title' => 'This is a very long product title that should be shortened']);
