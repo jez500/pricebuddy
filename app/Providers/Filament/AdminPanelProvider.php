@@ -47,6 +47,8 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(fn () => view('filament.logo'))
             ->favicon('/favicon.ico')
             ->login(Login::class)
+            // Warn before leaving a form with unsaved changes.
+            ->unsavedChangesAlerts()
             ->maxContentWidth(MaxWidth::Full)
             // Scale the sidebar with the screen, so it does not take a quarter of a laptop screen.
             ->sidebarWidth('clamp(14rem, 16vw, 17rem)')

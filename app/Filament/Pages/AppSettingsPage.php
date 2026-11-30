@@ -13,6 +13,7 @@ use App\Filament\Actions\Notifications\TestDiscordAction;
 use App\Filament\Actions\Notifications\TestGotifyAction;
 use App\Filament\Actions\Notifications\TestTelegramAction;
 use App\Filament\Traits\FormHelperTrait;
+use App\Filament\Traits\HasPhoneFormBar;
 use App\Jobs\RegeneratePriceCache;
 use App\Jobs\UpdateCurrencyConversionJob;
 use App\Models\UrlResearch;
@@ -53,6 +54,7 @@ use Illuminate\Support\Str;
 class AppSettingsPage extends SettingsPage
 {
     use FormHelperTrait;
+    use HasPhoneFormBar;
 
     const NOTIFICATION_SERVICES_KEY = 'notification_services';
 
