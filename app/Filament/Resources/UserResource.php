@@ -106,6 +106,7 @@ class UserResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')
+                    ->wrap()
                     ->label(__('Name'))
                     ->weight(FontWeight::SemiBold)
                     ->searchable()

@@ -111,6 +111,32 @@ class ListTablesTest extends TestCase
         );
     }
 
+    /**
+     * @return array<string, array{class-string, string}>
+     */
+    public static function mainColumns(): array
+    {
+        return [
+            'stores' => [ListStores::class, 'name'],
+            'tags' => [ListTags::class, 'name'],
+            'product sources' => [ListProductSources::class, 'name'],
+            'users' => [ListUsers::class, 'name'],
+            'log messages' => [ListLogMessages::class, 'message'],
+        ];
+    }
+
+    /**
+     * Filament cells do not wrap by default. A long name in the main column would
+     * push the other columns and the Actions menu off a phone screen.
+     *
+     * @param  class-string  $page
+     */
+    #[DataProvider('mainColumns')]
+    public function test_the_main_column_wraps(string $page, string $column): void
+    {
+        $this->assertTrue(Livewire::test($page)->instance()->getTable()->getColumn($column)->canWrap());
+    }
+
     public function test_the_visit_action_opens_the_first_store_domain(): void
     {
         $store = Store::query()->where('name', 'Example Store')->firstOrFail();
@@ -130,7 +156,8 @@ class ListTablesTest extends TestCase
 
     public function test_the_log_url_action_hides_without_a_url(): void
     {
-        $withUrl = LogMessage::query()->firstOrFail();
+        // The app can write its own log rows during setup, so find the row by its message.
+        $withUrl = LogMessage::query()->where('message', 'Scrape failed')->firstOrFail();
         $withoutUrl = LogMessage::query()->create([
             'level_name' => 'INFO', 'level' => 200, 'message' => 'No URL', 'logged_at' => now(), 'context' => [], 'extra' => [],
         ]);

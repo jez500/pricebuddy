@@ -104,6 +104,7 @@ class ProductSourceResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')
+                    ->wrap()
                     ->label(__('Name'))
                     ->searchable()
                     ->weight(FontWeight::SemiBold)
