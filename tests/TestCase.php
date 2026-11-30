@@ -30,18 +30,4 @@ abstract class TestCase extends BaseTestCase
         // (for example an AI provider) do not leak into the next test.
         SettingsHelper::$settings = null;
     }
-
-    /**
-     * Define the migrations to run before regular migrations.
-     * Settings migrations must run first because some regular migrations depend on them.
-     */
-    protected function defineDatabaseMigrations(): void
-    {
-        // Settings migrations must run first because some regular migrations depend on them.
-        // We need to run the core settings table migration first.
-        $this->artisan('migrate', ['--path' => 'database/migrations/2025_01_17_000000_create_settings_table.php', '--force' => true]);
-
-        // Run settings migrations
-        $this->artisan('migrate', ['--path' => 'database/settings', '--force' => true]);
-    }
 }
