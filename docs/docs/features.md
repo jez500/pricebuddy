@@ -16,6 +16,25 @@ Stores can use different currencies. Turn on
 [currency conversion](/settings.html#currency-conversion) to compare them in your
 own currency, using daily exchange rates or rates you set yourself.
 
+Without currency conversion, the product page does not rank in-stock listings in
+different currencies. It shows each listing's currency code and says "No verdict:
+mixed currencies". An out-of-stock listing in another currency does not block the
+verdict. Its row shows its currency code, and its prices stay out of the numbers.
+
+On the product page, **Where to buy** lists the listings from cheapest to dearest.
+The cheapest listing is marked **Best value** with a filled Buy button only when
+the product is good to buy. Otherwise it is marked **Cheapest here**. Each row has
+a Buy button and a menu with **Check now**, **Edit listing** and **Delete listing**.
+**Delete listing** names the store and says how many recorded prices it deletes.
+On a phone, the bar at the bottom of the screen holds **Buy** and a **More** menu.
+
+When a target price is reached, the target tile names the listing, for example
+"Reached at Coles AU ($52.00 pack)".
+
+The product page and the dashboard card give the same verdict and the same reason
+for it. The page tabs keep their place in the address (`?tab=insights`), so a
+reload or a shared link opens the same tab.
+
 ## Availability tracking
 
 PriceBuddy can also track product availability such as in stock, pre-order,
@@ -54,6 +73,41 @@ pause checking on individual products when you don't need them tracked right now
 Visualise price changes over time with charts. See the min, max and average prices
 Quickly identify trends and decide when to buy.
 
+The low, average and high prices, and the price verdict, use the best price on
+each day of the last 12 months. For a product sold in packs, they use the price
+per unit, so packs of different sizes compare fairly. A price that is less than
+10% or more than 10 times the usual price is treated as a bad scrape and left
+out of these numbers. The chart still shows it. A store's latest price from
+today or yesterday is always kept, because it is the price you see on the card.
+
+The price meter also leaves out isolated unusual prices, as described under
+[Customisable dashboard](#customisable-dashboard). When the 12-month low is one of
+them, the 12-month low tile marks it as an unusual reading. When today's price is
+itself unusual, the verdict stays and the panel adds a note: "Unusually low. Check
+the store page before you buy."
+
+Target price alerts use the price you pay for the pack, not the unit price. The
+target tracker on the Insights tab uses the same prices, with no bad-scrape filter,
+because the alert checks every price. When no store has the product in stock, the
+tracker shows "No listing in stock".
+
+### Price range validation
+
+A store page can sometimes return a wrong price, for example $1 or $5,000 for
+a $60 product. To stop these, set **Ignore if under** and **Ignore if over**
+under **Price range validation** on the product's Tracking tab. Each limit is
+optional. They compare the price you pay for the pack.
+
+When a check finds a price outside the range:
+
+- PriceBuddy does not save the price, so it is not in averages, lows, the chart,
+  alerts or the target tracker.
+- The check counts as failed. The listing shows in **Needs attention** with the
+  reason.
+
+Saved prices do not change. To remove old bad prices, filter the price history
+by price and delete them.
+
 ## AI-assisted scraping (optional)
 
 PriceBuddy can optionally use an AI provider to help when normal scraping isn't
@@ -88,14 +142,55 @@ dashboard.
 Arrange the dashboard to suit you. Products are grouped by [tag](/tags.html#tags-on-the-dashboard),
 and you can drag to reorder the groups and the products within them, drag a
 product from one group to another to re-tag it, and collapse groups you don't
-need open.
+need open. A move to another group replaces the product's tags. A notification
+confirms the move and has an **Undo** button.
 
 Use the **Customize** button to show or hide the summary stats and the smart
 sections that sit above your groups:
 
-- **What's good to buy now** — products that are a good buy right now.
+- **Good to buy now** — products with a good or great price verdict
+  that a store has in stock.
 - **Recently dropped** — products whose price has recently fallen.
-- **Needs attention** — tracked products whose latest price check failed.
+- **Needs attention** — tracked products where the last check of a listing
+  failed, or a listing has no price yet. A failed check is one that could not
+  read a price or confirm the listing is out of stock.
+
+When a listing misses a whole scheduled check, the sidebar shows how many
+listings missed their check, with a link to the system status page. This
+usually means the scheduler or the queue worker has stopped. The listing's
+"Checked" time on the product page also shows a warning. Paused and
+unpublished products are never counted.
+
+The dashboard shows only your favourite products, and every count on it uses
+the same products. On each card, the verdict sets the colour of the badge and
+the price meter dot. The text that compares the price with the average stays
+neutral.
+
+The card footer gives the reason for the verdict, for example "Lowest price on
+record" or "Cheaper than 80% of recorded days". The percentage is the share of
+recorded days with a higher price than today, which is the number the verdict
+comes from. When a product has listings in different currencies, the card has
+no verdict and the footer says "No verdict: mixed currencies".
+
+The price meter needs a range:
+
+- When a product has had only one price, the card shows "Always $X so far" in
+  place of the meter.
+- With 20 or more days of history, the meter leaves out isolated unusual prices.
+  An extreme price is more than 25% below the 5th percentile, or more than 33%
+  above the 95th percentile. An extreme price is unusual only when it lasts two
+  days or fewer in a row. A sale that lasts longer is a real price and stays in
+  the range. The card says how many prices it left out. The price history and the
+  insights still include them.
+
+The **Has alert** filter shows the products that have an alert set up: a target
+price, a price-drop percentage, a back-in-stock alert or an alert for any price
+change. The **Price and stock alerts** panel shows the price and stock alerts
+sent to you this week. The bell in the topbar counts all of your
+notifications.
+
+On a phone, the bar at the bottom of the screen holds **Add product** and a
+**More** menu. **Check all now** and **Customize** are in the More menu.
 
 Your layout, group order, collapse state and section choices are all saved per
 user.

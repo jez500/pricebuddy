@@ -25,7 +25,9 @@ class ProductSourceResource extends Resource
 
     protected static ?string $model = ProductSource::class;
 
-    protected static ?string $navigationLabel = 'Source';
+    protected static ?string $navigationLabel = 'Product sources';
+
+    protected static ?string $navigationGroup = 'Scraping';
 
     protected static ?int $navigationSort = 60;
 

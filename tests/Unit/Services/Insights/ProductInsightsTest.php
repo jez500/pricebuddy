@@ -3,7 +3,9 @@
 namespace Tests\Unit\Services\Insights;
 
 use App\Dto\Insights\ProductInsightsData;
+use App\Enums\StockStatus;
 use App\Models\Product;
+use App\Models\Store;
 use App\Services\Insights\ProductInsights;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -117,5 +119,59 @@ class ProductInsightsTest extends TestCase
         $this->assertFalse($insights->hasEnoughData);
         $this->assertSame(0.0, $insights->bestPrice);
         $this->assertNull($insights->targetTracker);
+    }
+
+    /**
+     * Without a saved insights cache, insights are built once per product
+     * object. A new target builds them again.
+     */
+    public function test_a_new_target_rebuilds_the_unsaved_insights(): void
+    {
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example-a.com/p', [60, 55, 50, 45, 42])
+            ->create(['notify_price' => 40]);
+        $product->insights_cache = null;
+
+        $this->assertSame(40.0, ProductInsights::for($product)->targetTracker?->target);
+
+        $product->notify_price = 30;
+
+        $this->assertSame(30.0, ProductInsights::for($product)->targetTracker?->target);
+    }
+
+    /**
+     * With no listing in stock, the best price and the best store come from
+     * the same listing.
+     */
+    public function test_the_best_store_is_the_store_of_the_best_price_when_none_is_in_stock(): void
+    {
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example-a.com/p', [120, 100], availability: StockStatus::OutOfStock)
+            ->addUrlWithPrices('https://example-b.com/p', [90, 80], availability: StockStatus::OutOfStock)
+            ->create();
+        $cheapest = $product->getPriceCache()->first();
+
+        $insights = ProductInsights::build($product->fresh());
+
+        $this->assertSame($cheapest->getUnitPrice(), $insights->bestPrice);
+        $this->assertSame($cheapest->getStoreName(), $insights->bestStore);
+    }
+
+    /**
+     * Without currency conversion, prices in two currencies cannot be
+     * compared with one target, so there is no target tracker.
+     */
+    public function test_there_is_no_target_tracker_for_listings_in_two_currencies(): void
+    {
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example-a.com/p', [100, 100])
+            ->addUrlWithPrices('https://example-b.de/p', [50, 50])
+            ->create(['notify_price' => 75]);
+        /** @var Store $store */
+        $store = $product->urls()->where('url', 'like', '%example-b.de%')->firstOrFail()->store;
+        $store->update(['settings' => ['locale_settings' => ['locale' => 'de_DE', 'currency' => 'EUR']]]);
+        $product->updatePriceCache();
+
+        $this->assertNull(ProductInsights::build($product->fresh())->targetTracker);
     }
 }

@@ -10,10 +10,11 @@ use App\Services\Dashboard\DashboardLayoutService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Traits\DealScoreTrait;
 
 class ProductStatsInteractionTest extends TestCase
 {
-    use RefreshDatabase;
+    use DealScoreTrait, RefreshDatabase;
 
     private User $user;
 
@@ -159,9 +160,7 @@ class ProductStatsInteractionTest extends TestCase
             'current_price' => 100.0,
             'price_cache' => [['price' => 100.0, 'date' => now()->toDateString(), 'history' => []]],
         ]);
-        $insights = $product->insights_cache ?? [];
-        $insights['dealScore'] = ['score' => 9.0, 'verdictKey' => 'great', 'verdict' => 'Great time to buy', 'isAllTimeLow' => true, 'lowConfidence' => false];
-        $product->forceFill(['insights_cache' => $insights])->saveQuietly();
+        $this->setDealScore($product, ['score' => 9.0, 'verdictKey' => 'great', 'verdict' => 'Great time to buy', 'isAllTimeLow' => true, 'lowConfidence' => false]);
 
         Livewire::test(ProductStats::class)->assertSee('Great time to buy');
     }
@@ -172,14 +171,12 @@ class ProductStatsInteractionTest extends TestCase
         Livewire::test(ProductStats::class)->assertDontSee('Potential savings');
     }
 
-    public function test_needs_attention_section_shows_negative_verdict_as_non_positive_badge(): void
+    /**
+     * A product card with a cached negative verdict ("wait") shows a
+     * danger-coloured badge, never the success colour of a great deal.
+     */
+    public function test_a_card_shows_a_negative_verdict_as_a_danger_badge(): void
     {
-        // needs_attention doesn't filter on deal score, so a product with a
-        // cached negative verdict ("wait") must render a danger-coloured badge,
-        // never the success colour used for a genuine great deal.
-        // needs_attention is hidden by default; enable it so the product renders.
-        (new DashboardLayoutService($this->user))->toggleSection('needs_attention');
-
         $product = Product::factory()->create([
             'user_id' => $this->user->id,
             'status' => 'p',
@@ -192,20 +189,18 @@ class ProductStatsInteractionTest extends TestCase
                 'last_scrape' => now()->subDays(2)->toDateTimeString(),
             ]],
         ]);
-        $insights = $product->insights_cache ?? [];
-        $insights['dealScore'] = [
+        $this->setDealScore($product, [
             'score' => 3.0,
             'verdictKey' => 'wait',
             'verdict' => "Wait — it's expensive right now",
             'isAllTimeLow' => false,
             'lowConfidence' => false,
-        ];
-        $product->forceFill(['insights_cache' => $insights])->saveQuietly();
+        ]);
 
         Livewire::test(ProductStats::class)
             ->assertSee("Wait — it's expensive right now")
-            ->assertSeeHtml('data-verdict-color="danger"')
-            ->assertDontSeeHtml('data-verdict-color="success"');
+            ->assertSeeHtml('data-verdict-tone="wait"')
+            ->assertDontSeeHtml('data-verdict-tone="great"');
     }
 
     public function test_category_group_exposes_collapse_control(): void
@@ -232,7 +227,7 @@ class ProductStatsInteractionTest extends TestCase
 
         Livewire::test(ProductStats::class)
             ->assertSeeHtml('data-category-signature="'.$tag->id.'"')
-            ->assertSeeHtml('class="fi-wi-stats-overview-stats-ctn grid gap-6 md:grid-cols-2 2xl:grid-cols-3 hidden"');
+            ->assertSeeHtml('class="pb-dash-grid hidden"');
     }
 
     public function test_category_group_exposes_sortable_containers(): void
@@ -253,32 +248,32 @@ class ProductStatsInteractionTest extends TestCase
 
     public function test_buy_now_verdict_renders_as_success_badge(): void
     {
-        Product::factory()->create([
+        $this->setDealScore(Product::factory()->create([
             'user_id' => $this->user->id,
             'status' => 'p',
             'current_price' => 100.0,
             'price_cache' => [['price' => 100.0, 'date' => now()->toDateString(), 'history' => []]],
-        ])->forceFill(['insights_cache' => ['dealScore' => [
+        ]), [
             'score' => 9.0, 'verdictKey' => 'great', 'verdict' => 'Great time to buy',
             'isAllTimeLow' => true, 'lowConfidence' => false,
-        ]]])->saveQuietly();
+        ]);
 
         Livewire::test(ProductStats::class)
             ->assertSee('Great time to buy')
-            ->assertSeeHtml('data-verdict-color="success"');
+            ->assertSeeHtml('data-verdict-tone="great"');
     }
 
     public function test_section_header_has_no_hide_button(): void
     {
-        Product::factory()->create([
+        $this->setDealScore(Product::factory()->create([
             'user_id' => $this->user->id,
             'status' => 'p',
             'current_price' => 100.0,
             'price_cache' => [['price' => 100.0, 'date' => now()->toDateString(), 'history' => []]],
-        ])->forceFill(['insights_cache' => ['dealScore' => [
+        ]), [
             'score' => 9.0, 'verdictKey' => 'great', 'verdict' => 'Great time to buy',
             'isAllTimeLow' => true, 'lowConfidence' => false,
-        ]]])->saveQuietly();
+        ]);
 
         Livewire::test(ProductStats::class)
             ->assertDontSeeHtml('class="ml-auto text-xs text-gray-400 hover:text-gray-600"');
@@ -291,27 +286,29 @@ class ProductStatsInteractionTest extends TestCase
         $p->tags()->attach($tag);
 
         Livewire::test(ProductStats::class)
-            ->assertSeeHtml('w-20 h-20 min-w-20 m-2 rounded-md overflow-hidden p-1 flex items-center cursor-grab');
+            ->assertSeeHtml('pb-card__thumb cursor-grab');
     }
 
     public function test_smart_section_card_is_not_draggable(): void
     {
-        // A non-favourite product surfaces in buy_now (a smart section) but not
-        // in a draggable category group, so its card must omit the drag handle.
-        Product::factory()->create([
+        // The product shows in the "Good to buy now" panel and in its watchlist
+        // group. Only the watchlist card has the drag handle.
+        $this->setDealScore(Product::factory()->create([
             'user_id' => $this->user->id,
-            'favourite' => false,
+            'favourite' => true,
             'status' => 'p',
             'current_price' => 100.0,
             'price_cache' => [['price' => 100.0, 'date' => now()->toDateString(), 'history' => []]],
-        ])->forceFill(['insights_cache' => ['dealScore' => [
+        ]), [
             'score' => 9.0, 'verdictKey' => 'great', 'verdict' => 'Great time to buy',
             'isAllTimeLow' => true, 'lowConfidence' => false,
-        ]]])->saveQuietly();
+        ]);
 
-        Livewire::test(ProductStats::class)
-            ->assertSee('Great time to buy')    // card rendered in the smart section
-            ->assertDontSeeHtml('cursor-grab'); // but without a drag handle
+        $html = Livewire::test(ProductStats::class)
+            ->assertSee('Great time to buy')
+            ->html();
+
+        $this->assertSame(1, substr_count($html, 'cursor-grab'));
     }
 
     public function test_category_drag_handle_is_heading_icon_and_text_only(): void
@@ -323,12 +320,110 @@ class ProductStatsInteractionTest extends TestCase
         Livewire::test(ProductStats::class)
             // The drag handle is the inner span (icon + text) carrying the resize cursor.
             ->assertSeeHtml('x-sortable-handle')
-            ->assertSeeHtml('class="flex gap-2 items-center cursor-ns-resize"')
-            // The <h3> heading row itself no longer carries the resize cursor / handle.
-            ->assertDontSeeHtml('dark:text-white cursor-ns-resize')
-            // Collapse chevron stays outside the handle, pushed to the right.
+            ->assertSeeHtml('class="pb-dash-group__name cursor-ns-resize"')
+            // The <h3> heading row itself does not carry the resize cursor / handle.
+            ->assertDontSeeHtml('pb-dash-group__head cursor-ns-resize')
+            // The collapse chevron stays outside the handle.
             ->assertSeeHtml('wire:click="toggleCategoryCollapse(\''.$tag->id.'\')"')
-            ->assertSeeHtml('ml-auto text-gray-400')
+            ->assertSeeHtml('class="pb-dash-group__toggle"')
             ->assertDontSeeHtml('Drag to reorder');
+    }
+
+    /**
+     * With "Group by: None" the grid is one group, "all". Its collapse button
+     * stores the "all" state, and the grid reads it back.
+     */
+    public function test_the_ungrouped_grid_collapses_and_expands(): void
+    {
+        Product::factory()->create(['user_id' => $this->user->id, 'favourite' => true, 'status' => 'p', 'price_cache' => [['price' => 1, 'date' => now()->toDateString(), 'history' => []]]]);
+
+        $component = Livewire::test(ProductStats::class)
+            ->set('groupBy', 'none')
+            ->call('toggleCategoryCollapse', 'all')
+            ->assertSeeHtml('class="pb-dash-grid hidden"');
+
+        $component->call('toggleCategoryCollapse', 'all')
+            ->assertDontSeeHtml('class="pb-dash-grid hidden"');
+    }
+
+    /**
+     * A drag into another group replaces the tags, so it says so and offers Undo.
+     */
+    public function test_move_product_to_category_notifies_with_undo(): void
+    {
+        $from = Tag::factory()->create(['user_id' => $this->user->id, 'name' => 'Tech']);
+        $to = Tag::factory()->create(['user_id' => $this->user->id, 'name' => 'Booze']);
+        $product = Product::factory()->create(['user_id' => $this->user->id, 'title' => 'Mouse']);
+        $product->tags()->attach($from);
+
+        Livewire::test(ProductStats::class)
+            ->call('moveProductToCategory', $product->id, (string) $to->id, [$product->id])
+            ->assertNotified('Moved Mouse to Booze');
+    }
+
+    public function test_undo_product_move_restores_the_old_tags(): void
+    {
+        $from = Tag::factory()->create(['user_id' => $this->user->id]);
+        $to = Tag::factory()->create(['user_id' => $this->user->id]);
+        $product = Product::factory()->create(['user_id' => $this->user->id]);
+        $product->tags()->attach($from);
+
+        Livewire::test(ProductStats::class)
+            ->call('moveProductToCategory', $product->id, (string) $to->id, [$product->id])
+            ->call('undoProductMove', $product->id, [$from->id]);
+
+        $this->assertSame([$from->id], $product->fresh()->tags->pluck('id')->all());
+    }
+
+    public function test_undo_product_move_ignores_foreign_products_and_tags(): void
+    {
+        $other = User::factory()->create();
+        $theirTag = Tag::factory()->create(['user_id' => $other->id]);
+        $theirs = Product::factory()->create(['user_id' => $other->id]);
+        $myTag = Tag::factory()->create(['user_id' => $this->user->id]);
+        $mine = Product::factory()->create(['user_id' => $this->user->id]);
+        $mine->tags()->attach($myTag);
+
+        Livewire::test(ProductStats::class)
+            ->call('undoProductMove', $theirs->id, [$myTag->id])
+            ->call('undoProductMove', $mine->id, [$theirTag->id, $myTag->id]);
+
+        $this->assertSame([], $theirs->fresh()->tags->pluck('id')->all());
+        $this->assertSame([$myTag->id], $mine->fresh()->tags->pluck('id')->all());
+    }
+
+    /**
+     * An Undo from an older move does not overwrite a newer move. It leaves
+     * the tags as they are and says why.
+     */
+    public function test_undo_of_an_older_move_leaves_a_newer_move_in_place(): void
+    {
+        $a = Tag::factory()->create(['user_id' => $this->user->id]);
+        $b = Tag::factory()->create(['user_id' => $this->user->id]);
+        $c = Tag::factory()->create(['user_id' => $this->user->id]);
+        $product = Product::factory()->create(['user_id' => $this->user->id]);
+        $product->tags()->attach($a);
+
+        Livewire::test(ProductStats::class)
+            ->call('moveProductToCategory', $product->id, (string) $b->id, [$product->id])
+            ->call('moveProductToCategory', $product->id, (string) $c->id, [$product->id])
+            ->call('undoProductMove', $product->id, [$a->id], [$b->id])
+            ->assertNotified(__('Not undone'));
+
+        $this->assertSame([$c->id], $product->fresh()->tags->pluck('id')->all());
+    }
+
+    public function test_undo_of_the_latest_move_restores_its_tags(): void
+    {
+        $a = Tag::factory()->create(['user_id' => $this->user->id]);
+        $b = Tag::factory()->create(['user_id' => $this->user->id]);
+        $product = Product::factory()->create(['user_id' => $this->user->id]);
+        $product->tags()->attach($a);
+
+        Livewire::test(ProductStats::class)
+            ->call('moveProductToCategory', $product->id, (string) $b->id, [$product->id])
+            ->call('undoProductMove', $product->id, [$a->id], [$b->id]);
+
+        $this->assertSame([$a->id], $product->fresh()->tags->pluck('id')->all());
     }
 }

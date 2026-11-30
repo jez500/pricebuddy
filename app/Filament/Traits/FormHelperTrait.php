@@ -4,7 +4,6 @@ namespace App\Filament\Traits;
 
 use Closure;
 use Filament\Forms\Components\Component;
-use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Group;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Toggle;
@@ -37,18 +36,16 @@ trait FormHelperTrait
     }
 
     /**
-     * A labelled box of fields with a line of help text at the top, for one group in a tab.
+     * A section card of fields, with a heading and a line of help text, for one group in a tab.
      *
      * @param  array<int, Component>  $schema
-     * @param  string|Closure(): string|null  $description
+     * @param  string|HtmlString|Closure(): (string|HtmlString)|null  $description
      */
-    public static function makeFieldset(string $label, string|Closure|null $description, array $schema, int $columns = 2): Fieldset
+    public static function makeSection(string $label, string|HtmlString|Closure|null $description, array $schema, int $columns = 2): Section
     {
-        return Fieldset::make($label)
-            ->schema(array_values(array_filter([
-                $description !== null ? self::makeFormDescription(Str::slug($label), $description) : null,
-                ...$schema,
-            ])))
+        return Section::make(__($label))
+            ->description($description)
+            ->schema($schema)
             ->columns($columns);
     }
 
@@ -58,9 +55,8 @@ trait FormHelperTrait
         string $subPath,
         array $schema = [],
         string|HtmlString|null $description = null,
-        bool $flat = false,
         int $cols = 2,
-    ): Section|Fieldset {
+    ): Section {
         $inner = Group::make([
             Toggle::make($subPath.'.enabled')->reactive(),
 
@@ -71,15 +67,6 @@ trait FormHelperTrait
                 ->hidden(fn ($get) => ! $get($subPath.'.enabled') || empty($schema))
                 ->reactive(),
         ])->statePath($rootPath);
-
-        if ($flat) {
-            return Fieldset::make($label)
-                ->schema(array_values(array_filter([
-                    filled($description) ? self::makeFormDescription(Str::slug($label), $description) : null,
-                    $inner->columnSpanFull(),
-                ])))
-                ->columns(1);
-        }
 
         return Section::make($label)
             ->description($description)

@@ -78,4 +78,12 @@ class ScrapeUrlCleanTitleTest extends TestCase
         $this->assertNull(ScrapeUrl::preSaveCleanTitle(null));
         $this->assertSame('', ScrapeUrl::preSaveCleanTitle(''));
     }
+
+    public function test_decodes_html_entities(): void
+    {
+        $this->assertSame(
+            'Walkie Talkie with Kid-Zone & USB-C',
+            ScrapeUrl::preSaveCleanTitle('Walkie Talkie with Kid-Zone &amp; USB-C')
+        );
+    }
 }

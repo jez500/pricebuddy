@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\ProductResource\Pages;
 
 use App\Filament\Resources\ProductResource;
+use App\Filament\Traits\HasPhoneFormBar;
 use App\Models\Tag;
 use App\Models\Url;
 use Filament\Resources\Pages\CreateRecord;
@@ -11,6 +12,8 @@ use Illuminate\Validation\ValidationException;
 
 class CreateProduct extends CreateRecord
 {
+    use HasPhoneFormBar;
+
     protected static string $resource = ProductResource::class;
 
     /**

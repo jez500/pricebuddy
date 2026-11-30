@@ -687,7 +687,7 @@ class ScrapeUrl
             return null;
         }
 
-        $title = trim((string) preg_replace('/\s+/u', ' ', $value));
+        $title = trim((string) preg_replace('/\s+/u', ' ', html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
         $storeName = $storeName === null ? null : mb_strtolower(trim($storeName));
 
         for ($i = 0; $i < self::TITLE_MAX_NOISE_SEGMENTS; $i++) {

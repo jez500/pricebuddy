@@ -163,7 +163,7 @@ class PriceCacheDtoTest extends TestCase
     {
         $dto = new PriceCacheDto(price: 10.0, availability: StockStatus::OutOfStock, locale: 'en', currency: 'USD');
 
-        $this->assertSame('Out of Stock', $dto->getStockStatusLabel());
+        $this->assertSame('Out of stock', $dto->getStockStatusLabel());
         $this->assertSame('danger', $dto->getStockStatusColor());
         $this->assertSame('heroicon-m-x-circle', $dto->getStockStatusIcon());
     }
@@ -172,7 +172,7 @@ class PriceCacheDtoTest extends TestCase
     {
         $dto = new PriceCacheDto(price: 10.0, locale: 'en', currency: 'USD');
 
-        $this->assertSame('In Stock', $dto->getStockStatusLabel());
+        $this->assertSame('In stock', $dto->getStockStatusLabel());
         $this->assertSame('success', $dto->getStockStatusColor());
         $this->assertSame('heroicon-m-check-circle', $dto->getStockStatusIcon());
     }
@@ -183,7 +183,7 @@ class PriceCacheDtoTest extends TestCase
 
         $this->assertTrue($dto->isUnavailable());
         $this->assertSame(StockStatus::PreOrder, $dto->getStockStatus());
-        $this->assertSame('Pre-Order', $dto->getStockStatusLabel());
+        $this->assertSame('Pre-order', $dto->getStockStatusLabel());
         $this->assertSame('info', $dto->getStockStatusColor());
     }
 
@@ -282,5 +282,33 @@ class PriceCacheDtoTest extends TestCase
         );
 
         $this->assertSame('€30.00 + €6.90 tax = €36.90 for 3 tablets · shipping not counted', $ignored->getPriceBreakdownText());
+    }
+
+    private function cacheIn(string $currency, StockStatus $availability = StockStatus::InStock): PriceCacheDto
+    {
+        return PriceCacheDto::fromArray([
+            'price' => 10.0,
+            'history' => [],
+            'availability' => $availability,
+            'locale' => 'en',
+            'currency' => $currency,
+        ]);
+    }
+
+    /**
+     * A verdict compares the listings you can buy. An out-of-stock listing in
+     * another currency does not block it.
+     */
+    public function test_verdict_currency_is_the_currency_of_the_in_stock_listings(): void
+    {
+        $this->assertSame('USD', PriceCacheDto::verdictCurrency(collect([
+            $this->cacheIn('USD'), $this->cacheIn('USD'), $this->cacheIn('AUD', StockStatus::OutOfStock),
+        ])));
+        $this->assertNull(PriceCacheDto::verdictCurrency(collect([$this->cacheIn('USD'), $this->cacheIn('AUD')])));
+        $this->assertSame('AUD', PriceCacheDto::verdictCurrency(collect([$this->cacheIn('AUD', StockStatus::OutOfStock)])));
+        $this->assertNull(PriceCacheDto::verdictCurrency(collect([
+            $this->cacheIn('USD', StockStatus::OutOfStock), $this->cacheIn('AUD', StockStatus::OutOfStock),
+        ])));
+        $this->assertNull(PriceCacheDto::verdictCurrency(collect()));
     }
 }

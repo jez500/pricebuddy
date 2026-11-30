@@ -10,10 +10,13 @@ use App\Services\PriceHistoryCleanup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Filament\Notifications\Notification;
 use Filament\Support\Exceptions\Cancel;
 use Filament\Support\Exceptions\Halt;
@@ -22,9 +25,11 @@ use Filament\Tables\Actions\BulkAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use Filament\Widgets\Widget;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
@@ -35,7 +40,7 @@ use Throwable;
 
 /**
  * The raw price records of a product, with filters and deletion. Shown in the
- * "History" tab of the product page.
+ * "Price history" tab of the product page. The filters apply as the user changes them.
  *
  * @property Form $filtersForm
  */
@@ -63,10 +68,20 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
     public array $appliedFilters = [];
 
     #[Locked]
+    public bool $onlyChanges = false;
+
+    #[Locked]
     public ?string $pendingDeletion = null;
 
     #[Locked]
     public int $pendingDeletionCount = 0;
+
+    /**
+     * The change of each price from the previous price of the same listing, for this request only.
+     *
+     * @var array<int, ?float>|null
+     */
+    protected ?array $priceChangeCache = null;
 
     public function mount(Product|int|string $record): void
     {
@@ -91,22 +106,48 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
             Select::make('listing_id')->label(__('Listing'))
                 ->options(fn (): array => $this->listingOptions())
                 ->placeholder(__('All listings'))
-                ->live()->columnSpanFull()
-                ->required(fn (Get $get): bool => filled($get('min_price')) || filled($get('max_price'))),
-            DatePicker::make('from')->label(__('From date'))->native(false),
-            DatePicker::make('until')->label(__('Through date'))->native(false),
-            TextInput::make('min_price')->label(__('Minimum recorded price'))->numeric()->minValue(0)
+                ->live()->columnSpan(['default' => 1, 'md' => 2])
+                ->required(fn (Get $get): bool => app(PriceHistoryCleanup::class)->listingRequired([
+                    'min_price' => $get('min_price'),
+                    'max_price' => $get('max_price'),
+                ], $this->getRecord())),
+            ToggleButtons::make('range')->label(__('Dates'))
+                ->options(['7d' => __('7 days'), '30d' => __('30 days'), 'all' => __('All'), 'custom' => __('Custom')])
+                ->default('all')->inline()->grouped()->live()
+                ->afterStateUpdated(function (Set $set, ?string $state): void {
+                    if ($state !== 'custom') {
+                        $set('from', null);
+                        $set('until', null);
+                    }
+                })
+                ->columnSpan(['default' => 1, 'md' => 2]),
+            DatePicker::make('from')->label(__('From date'))->native(false)->live()
+                ->afterStateUpdated(fn (Set $set, ?string $state) => filled($state) ? $set('range', 'custom') : null),
+            DatePicker::make('until')->label(__('Through date'))->native(false)->live()
+                ->afterStateUpdated(fn (Set $set, ?string $state) => filled($state) ? $set('range', 'custom') : null),
+            TextInput::make('min_price')->label(__('Minimum recorded price'))->numeric()->minValue(0)->live(debounce: 600)
                 ->suffix(fn (Get $get): string => $this->listingCurrency($get('listing_id'))),
-            TextInput::make('max_price')->label(__('Maximum recorded price'))->numeric()->minValue(0)
+            TextInput::make('max_price')->label(__('Maximum recorded price'))->numeric()->minValue(0)->live(debounce: 600)
                 ->suffix(fn (Get $get): string => $this->listingCurrency($get('listing_id'))),
+            Toggle::make('changes_only')->label(__('Only show changes'))->live()->columnSpanFull(),
         ]);
+    }
+
+    /**
+     * Apply the filters each time a field changes.
+     */
+    public function updatedFilters(): void
+    {
+        $this->applyFilters();
     }
 
     public function applyFilters(): void
     {
         Gate::authorize('update', $this->getRecord());
         try {
-            $this->appliedFilters = app(PriceHistoryCleanup::class)->validateFilters($this->filtersForm->getState());
+            $state = $this->filtersForm->getState();
+            $this->onlyChanges = (bool) ($state['changes_only'] ?? false);
+            $this->appliedFilters = app(PriceHistoryCleanup::class)->validateFilters($this->withRange($state), $this->getRecord());
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(collect($exception->errors())->mapWithKeys(fn ($messages, $key): array => [str_starts_with($key, 'filters.') ? $key : 'filters.'.$key => $messages])->all());
         }
@@ -119,6 +160,7 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
     {
         $this->filtersForm->fill();
         $this->appliedFilters = [];
+        $this->onlyChanges = false;
         $this->resetErrorBag();
         $this->deselectAllTableRecords();
         $this->resetPage();
@@ -128,19 +170,33 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(fn () => app(PriceHistoryCleanup::class)->query($this->actor(), $this->getRecord(), $this->appliedFilters)->with(['store', 'url']))
+            ->query(fn () => app(PriceHistoryCleanup::class)->query($this->actor(), $this->getRecord(), $this->appliedFilters)
+                ->when($this->onlyChanges, fn (Builder $query) => $query->whereKey($this->changedPriceIds()))
+                ->with(['store', 'url']))
             ->defaultSort('id', 'desc')
+            ->groups([
+                Group::make('created_at')->label(__('Day'))->date()->collapsible()
+                    ->orderQueryUsing(fn (Builder $query) => $query->orderBy('created_at', 'desc')),
+            ])
+            ->defaultGroup('created_at')
+            ->groupingSettingsHidden()
             ->paginationPageOptions([10, 25, 50, 100])
             ->defaultPaginationPageOption(25)
             ->emptyStateHeading(__('No matching price records'))
+            ->emptyStateIcon('heroicon-o-clock')
             ->emptyStateDescription(__('Future price checks will appear here. Clear the filters to see other records.'))
             ->columns([
-                TextColumn::make('created_at')->label(__('Recorded'))->dateTime('M j, Y H:i:s')->sortable(),
+                TextColumn::make('created_at')->label(__('Time'))->dateTime('H:i')->tooltip(fn (Price $record): string => $record->created_at->format('M j, Y H:i:s')),
                 TextColumn::make('store.name')->label(__('Store'))->wrap()->placeholder(__('Unknown store')),
                 TextColumn::make('url.url')->label(__('Listing'))->limit(45)->tooltip(fn (Price $record): ?string => $record->url?->url)->wrap(),
                 TextColumn::make('store.currency')->label(__('Currency'))->placeholder(__('Unknown')),
                 TextColumn::make('price')->label(__('Recorded price'))->alignEnd()->extraAttributes(['class' => 'tabular-nums'])
                     ->formatStateUsing(fn (Price $record): string => $this->formatPrice($record, 'price')),
+                TextColumn::make('change')->label(__('Change'))->alignEnd()
+                    ->state(fn (Price $record): ?float => $this->priceChanges()[$record->getKey()] ?? null)
+                    ->formatStateUsing(fn (Price $record, float $state): string => $this->formatChange($record, $state))
+                    ->placeholder('—')
+                    ->extraAttributes(fn (Price $record): array => ['class' => 'tabular-nums '.$this->changeClass($this->priceChanges()[$record->getKey()] ?? null)]),
                 TextColumn::make('unit_price')->label(__('Unit price'))->alignEnd()->extraAttributes(['class' => 'tabular-nums'])
                     ->formatStateUsing(fn (Price $record): string => $this->formatPrice($record, 'unit_price')),
             ])
@@ -164,6 +220,106 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
                     ->deselectRecordsAfterCompletion()
                     ->action(fn () => $this->deleteConfirmed()),
             ]);
+    }
+
+    /**
+     * The change of each price of the product from the previous price of the same listing.
+     * The first price of a listing has no change, so its value is null.
+     *
+     * @return array<int, ?float>
+     */
+    public function priceChanges(): array
+    {
+        if ($this->priceChangeCache !== null) {
+            return $this->priceChangeCache;
+        }
+
+        $rows = app(PriceHistoryCleanup::class)->query($this->actor(), $this->getRecord())
+            ->toBase()->orderBy('url_id')->orderBy('created_at')->orderBy('id')
+            ->get(['id', 'url_id', 'price']);
+
+        $changes = [];
+        $previous = [];
+        foreach ($rows as $row) {
+            $price = (float) $row->price;
+            $changes[(int) $row->id] = array_key_exists($row->url_id, $previous) ? round($price - $previous[$row->url_id], 4) : null;
+            $previous[$row->url_id] = $price;
+        }
+
+        return $this->priceChangeCache = $changes;
+    }
+
+    /**
+     * The first price of each listing, and each price that differs from the previous one.
+     *
+     * @return array<int, int>
+     */
+    protected function changedPriceIds(): array
+    {
+        return array_keys(array_filter($this->priceChanges(), fn (?float $change): bool => $change !== 0.0));
+    }
+
+    /**
+     * Prices of zero or less. A scrape error usually causes them.
+     *
+     * @return array<int, int>
+     */
+    public function suspectPriceIds(): array
+    {
+        return app(PriceHistoryCleanup::class)->query($this->actor(), $this->getRecord())
+            ->where('price', '<=', 0)->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
+    }
+
+    /**
+     * Filter the table to the suspect prices of every listing and date, so the
+     * user can select them all on one page and delete them.
+     */
+    public function showSuspectPrices(): void
+    {
+        $this->filtersForm->fill(['max_price' => 0]);
+        $this->resetErrorBag();
+        $this->applyFilters();
+    }
+
+    /**
+     * Use the date range shortcut, unless the user chose custom dates.
+     *
+     * @param  array<string, mixed>  $state
+     * @return array<string, mixed>
+     */
+    protected function withRange(array $state): array
+    {
+        $days = match ($state['range'] ?? 'all') {
+            '7d' => 7,
+            '30d' => 30,
+            default => null,
+        };
+
+        if ($days !== null) {
+            $state['from'] = now()->subDays($days - 1)->toDateString();
+            $state['until'] = null;
+        }
+
+        return $state;
+    }
+
+    protected function formatChange(Price $price, float $change): string
+    {
+        $sign = $change > 0 ? '+' : ($change < 0 ? '−' : '');
+        $amount = $price->store
+            ? Number::currency(abs($change), in: $price->store->currency, locale: $price->store->locale)
+            : (string) abs($change);
+
+        return $sign.$amount;
+    }
+
+    protected function changeClass(?float $change): string
+    {
+        return match (true) {
+            $change === null, $change === 0.0 => 'pb-change',
+            $change < 0 => 'pb-change pb-change--down',
+            default => 'pb-change pb-change--up',
+        };
     }
 
     /** @return array<int, string> */
@@ -227,6 +383,7 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
         }
         $this->pendingDeletion = null;
         $this->pendingDeletionCount = 0;
+        $this->priceChangeCache = null;
         $this->product->refresh();
         $this->resetPage();
         $this->flushCachedTableRecords();
