@@ -1,4 +1,5 @@
-// Products list: filter chips, table cells and sparklines.
+// List pages: the products filter chips, the shared table style, and the
+// products table cells and sparklines.
 
 .fi-body .fi-resource-list-records-page.fi-resource-products {
     // Filter chips. Filament renders the tabs. These rules restyle them as chips.
@@ -67,8 +68,10 @@
     .pb-chip--bad::before { background: var(--pb-bad); }
     .pb-chip--alert::before { background: var(--pb-alert); }
     .pb-chip--warn::before { background: var(--pb-warn); }
+}
 
-    // Table.
+// Every list page table: the products table sets the style for all of them.
+.fi-body .fi-resource-list-records-page {
     .fi-ta-ctn {
         border-radius: var(--pb-radius-card);
     }

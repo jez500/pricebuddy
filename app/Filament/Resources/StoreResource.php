@@ -9,6 +9,7 @@ use App\Enums\ScraperService;
 use App\Enums\ScraperStrategyType;
 use App\Enums\StockStatus;
 use App\Enums\VariantSourceType;
+use App\Filament\Actions\RowActionMenu;
 use App\Filament\Concerns\HasPastPricesFields;
 use App\Filament\Concerns\HasScraperTrait;
 use App\Filament\Pages\AppSettingsPage;
@@ -37,11 +38,12 @@ use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Enums\FontWeight;
+use Filament\Tables\Actions\Action;
 use Filament\Tables\Actions\BulkAction;
 use Filament\Tables\Actions\BulkActionGroup;
+use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\EditAction;
-use Filament\Tables\Columns\Layout\Split;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -574,35 +576,31 @@ class StoreResource extends Resource
     {
         return $table
             ->columns([
-                Split::make([
-                    Split::make([
-                        TextColumn::make('name')
-                            ->searchable()
-                            ->sortable()
-                            ->weight(FontWeight::Bold)
-                            ->description(fn (Store $record): HtmlString => $record->domains_html),
-                    ]),
-                    TextColumn::make('products_count')
-                        ->sortable()
-                        ->formatStateUsing(fn (string $state) => $state.' products')
-                        ->extraAttributes(['class' => 'min-w-36 md:flex md:justify-end pr-4'])
-                        ->grow(false),
-                    TextColumn::make('currency')
-                        ->label('Currency')
-                        ->badge()
-                        ->color('gray')
-                        ->extraAttributes(['class' => 'min-w-16'])
-                        ->grow(false),
-                    TextColumn::make('settings.scraper_service')
-                        ->label('Scraper')
-                        ->badge()
-                        ->sortable()
-                        ->extraAttributes(['class' => 'min-w-16'])
-                        ->formatStateUsing(fn (string $state) => strtoupper($state))
-                        ->color(fn (Store $record): array => ScraperService::tryFrom($record->scraper_service)->getColor())
-                        ->grow(false),
-                ])->from('sm'),
-
+                TextColumn::make('name')
+                    ->label(__('Name'))
+                    ->searchable()
+                    ->sortable()
+                    ->weight(FontWeight::SemiBold)
+                    ->description(fn (Store $record): HtmlString => $record->domains_html)
+                    ->wrap(),
+                TextColumn::make('products_count')
+                    ->label(__('Products'))
+                    ->numeric()
+                    ->sortable()
+                    ->alignEnd()
+                    ->visibleFrom('sm'),
+                TextColumn::make('currency')
+                    ->label(__('Currency'))
+                    ->badge()
+                    ->color('gray')
+                    ->visibleFrom('md'),
+                TextColumn::make('settings.scraper_service')
+                    ->label(__('Scraper'))
+                    ->badge()
+                    ->sortable()
+                    ->formatStateUsing(fn (string $state) => strtoupper($state))
+                    ->color(fn (Store $record): array => ScraperService::tryFrom($record->scraper_service)->getColor())
+                    ->visibleFrom('md'),
             ])
             ->paginated(AdminPanelProvider::DEFAULT_PAGINATION)
             ->defaultSort('name')
@@ -612,7 +610,16 @@ class StoreResource extends Resource
                     ->label('Scraper'),
             ])
             ->actions([
-                EditAction::make(),
+                RowActionMenu::make([
+                    Action::make('visit')
+                        ->label(__('Visit store'))
+                        ->icon('heroicon-o-arrow-top-right-on-square')
+                        ->url(fn (Store $record): ?string => self::websiteUrl($record))
+                        ->openUrlInNewTab()
+                        ->hidden(fn (Store $record): bool => self::websiteUrl($record) === null),
+                    EditAction::make(),
+                    DeleteAction::make(),
+                ]),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
@@ -623,6 +630,18 @@ class StoreResource extends Resource
             ->modifyQueryUsing(function (Builder $query) {
                 $query->withCount('products');
             });
+    }
+
+    /**
+     * The home page of the store's first domain, or null when it has none.
+     */
+    public static function websiteUrl(Store $store): ?string
+    {
+        $domain = collect($store->domains)
+            ->map(fn (mixed $domain): mixed => is_array($domain) ? ($domain['domain'] ?? null) : $domain)
+            ->first(fn (mixed $domain): bool => is_string($domain) && $domain !== '');
+
+        return $domain ? 'https://'.$domain : null;
     }
 
     /**

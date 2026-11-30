@@ -264,7 +264,7 @@ A cool neutral field with four semantic accents, each held to one meaning.
 - **Shelf Gray** (`page`): the page background behind every card, and the desktop sidebar.
 - **Tag White** (`surface`): cards, panels, the topbar and buttons.
 - **Sunken Gray** (`surface-sunken`): stats bands, the flat verdict panel, hover on panel toggles.
-- **Hover Gray** (`hover`): row and button hover, the meter track, the filled search field, "Fair" and "Unknown" pills, thumbnail wells.
+- **Hover Gray** (`hover`): row and button hover, the meter track, the filled search field, "Fair" and "Unknown" pills.
 - **Hairline** (`border`) and **Strong Hairline** (`border-strong`): rings around surfaces, and rings around buttons and chips.
 - **Ink** (`ink`), **Ink 2** (`ink-2`), **Sub** (`sub`), **Muted** (`muted`): four text steps, from titles and prices to captions and meter labels. The Filament `gray` slot maps to Tailwind Zinc.
 
@@ -327,7 +327,7 @@ The system is flat. Surfaces are drawn with a 1px ring (`box-shadow: 0 0 0 1px` 
 
 ## Shapes
 
-Corners grow with the size of the object: 2px for meter ticks and bars, 8px for controls (buttons, inputs, nav items), 10px for tiles and thumbnail wells, 12px for the health card, and 14px for cards, panels and modals. Pills, chips, meter tracks and status dots are fully round (999px). Images sit in a padded, rounded well and use `object-fit: contain`, so product photos never crop. Underlined tabs have no radius. A 2px teal bar under the active tab marks it.
+Corners grow with the size of the object: 2px for meter ticks and bars, 8px for controls (buttons, inputs, nav items), 10px for tiles and thumbnail wells, 12px for the health card, and 14px for cards, panels and modals. Pills, chips, meter tracks and status dots are fully round (999px). Product images sit in a padded, rounded white well with a ring and use `object-fit: contain`, so product photos never crop. The well is white in both themes, so transparent images show white. The `<x-product-thumb>` component draws every product thumbnail, at 44px, 48px or 64px, and links it to the product. Underlined tabs have no radius. A 2px teal bar under the active tab marks it.
 
 ## Components
 
@@ -367,6 +367,10 @@ Calm and precise. Almost every button is a neutral outline.
 - **Group labels:** the eyebrow style (11px, 600, uppercase, 0.06em, Muted).
 - **Tabs:** underlined. Labels are Sub at 500. The active tab gets Ink text at 600, a teal icon and a 2px teal bar.
 - **Mobile:** the sidebar becomes Filament's drawer. Header actions move to the bottom action bar.
+
+### List Tables
+
+Every list table (products, stores, tags, product sources, users, log messages) uses plain columns with a header row, never a stacked layout that hides the header. The header row has a light tint (`surface-2`) and 12px Sub labels. The table has a 14px radius, and a row takes the same tint on hover. Each row ends in one "Actions" menu (a gray ellipsis button) that holds every row action. On a phone the secondary columns hide, so the row menu stays on the screen without a sideways scroll.
 
 ### Price Meter (signature)
 The verdict as a position. A 6px gray track (8px on the product page) with a gray average tick. Only the 16px dot has colour, and it matches the verdict pill: teal, gray or rose. A violet tick marks the user's target price. The verdict in words sits above the track, and the low and high labels sit below it.
