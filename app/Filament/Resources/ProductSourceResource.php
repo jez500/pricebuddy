@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Enums\Icons;
 use App\Enums\ProductSourceStatus;
 use App\Enums\ProductSourceType;
+use App\Filament\Actions\RowActionMenu;
 use App\Filament\Concerns\HasScraperTrait;
 use App\Filament\Resources\ProductSourceResource\Pages;
 use App\Models\ProductSource;
@@ -15,7 +16,6 @@ use Filament\Forms\Get;
 use Filament\Resources\Resource;
 use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
-use Filament\Tables\Columns\Layout\Split;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -103,24 +103,26 @@ class ProductSourceResource extends Resource
     {
         return $table
             ->columns([
-                Split::make([
-                    Tables\Columns\TextColumn::make('name')
-                        ->searchable()
-                        ->weight(FontWeight::Bold)
-                        ->description(fn (ProductSource $record) => $record->type_label)
-                        ->sortable(),
-                    Tables\Columns\TextColumn::make('store.name')
-                        ->grow(false)
-                        ->extraAttributes(['class' => 'min-w-36 md:flex md:justify-start pr-4'])
-                        ->sortable(),
-                    Tables\Columns\TextColumn::make('status')
-                        ->grow(false)
-                        ->badge()
-                        ->searchable(),
-                    Tables\Columns\TextColumn::make('user.name')
-                        ->grow(false)
-                        ->sortable(),
-                ])->from('sm'),
+                Tables\Columns\TextColumn::make('name')
+                    ->wrap()
+                    ->label(__('Name'))
+                    ->searchable()
+                    ->weight(FontWeight::SemiBold)
+                    ->description(fn (ProductSource $record) => $record->type_label)
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('store.name')
+                    ->label(__('Store'))
+                    ->sortable()
+                    ->visibleFrom('md'),
+                Tables\Columns\TextColumn::make('status')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('user.name')
+                    ->label(__('Owner'))
+                    ->color('gray')
+                    ->sortable()
+                    ->visibleFrom('lg'),
             ])
             ->recordUrl(fn (ProductSource $record): string => self::getUrl('search', ['record' => $record]))
             ->defaultSort('name')
@@ -131,11 +133,14 @@ class ProductSourceResource extends Resource
                     ->options(ProductSourceType::class),
             ])
             ->actions([
-                Tables\Actions\Action::make('search')
-                    ->label('Search')
-                    ->icon('heroicon-o-magnifying-glass')
-                    ->url(fn (ProductSource $record): string => self::getUrl('search', ['record' => $record])),
-                Tables\Actions\EditAction::make(),
+                RowActionMenu::make([
+                    Tables\Actions\Action::make('search')
+                        ->label(__('Search'))
+                        ->icon('heroicon-o-magnifying-glass')
+                        ->url(fn (ProductSource $record): string => self::getUrl('search', ['record' => $record])),
+                    Tables\Actions\EditAction::make(),
+                    Tables\Actions\DeleteAction::make(),
+                ]),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

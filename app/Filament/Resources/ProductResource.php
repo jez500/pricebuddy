@@ -6,6 +6,7 @@ use App\Dto\ProductCardDto;
 use App\Dto\ProductPageDto;
 use App\Enums\Icons;
 use App\Enums\Statuses;
+use App\Filament\Actions\RowActionMenu;
 use App\Filament\Forms\UrlSettingsFields;
 use App\Filament\Forms\VariantFilterFields;
 use App\Filament\Resources\ProductResource\Actions\FetchBulkAction;
@@ -413,7 +414,7 @@ class ProductResource extends Resource
             ->paginated(AdminPanelProvider::DEFAULT_PAGINATION)
             ->defaultSort('created_at', 'desc')
             ->actions([
-                Tables\Actions\ActionGroup::make([
+                RowActionMenu::make([
                     Tables\Actions\Action::make('buy')
                         ->label(__('Buy at best store'))
                         ->icon('heroicon-o-arrow-top-right-on-square')
@@ -433,10 +434,7 @@ class ProductResource extends Resource
                         }),
                     Tables\Actions\EditAction::make(),
                     Tables\Actions\DeleteAction::make(),
-                ])
-                    ->label(__('Actions'))
-                    ->icon('heroicon-m-ellipsis-horizontal')
-                    ->color('gray'),
+                ]),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

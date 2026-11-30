@@ -103,8 +103,13 @@ edit `config/url_matching.php` directly.
 > changing either variable, run `php artisan urls:renormalize` to rebuild the stored
 > keys. Without it, existing URLs keep the old key and matching will silently miss.
 > `urls:renormalize` reads the cached config, so it uses the old values until the
-> cache is rebuilt. With Docker, restart the app container first. Without Docker,
-> run `php artisan optimize` first.
+> cache is rebuilt. Do one of these first:
+>
+> - Docker, variable in `.env`: restart the app container.
+> - Docker, variable in the `environment` section of `docker-compose.yml`: run
+>   `docker compose up -d`. A restart keeps the old environment, but `up -d`
+>   recreates the container with the new one.
+> - Without Docker: run `php artisan optimize`.
 
 ## Reverse proxy configuration
 

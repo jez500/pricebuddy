@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Enums\Icons;
 use App\Enums\NotificationMethods;
 use App\Enums\Role;
+use App\Filament\Actions\RowActionMenu;
 use App\Filament\Resources\UserResource\Pages;
 use App\Filament\Traits\FormHelperTrait;
 use App\Models\User;
@@ -104,20 +105,32 @@ class UserResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\Layout\Split::make([
-                    Tables\Columns\TextColumn::make('name')
-                        ->weight(FontWeight::Bold)
-                        ->searchable(),
-                    Tables\Columns\TextColumn::make('email')
-                        ->searchable(),
-                ])->from('sm'),
+                Tables\Columns\TextColumn::make('name')
+                    ->wrap()
+                    ->label(__('Name'))
+                    ->weight(FontWeight::SemiBold)
+                    ->searchable()
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('email')
+                    ->label(__('Email'))
+                    ->searchable()
+                    ->sortable()
+                    ->visibleFrom('md'),
+                Tables\Columns\TextColumn::make('role')
+                    ->label(__('Role'))
+                    ->badge()
+                    ->color(fn (Role $state): string => $state === Role::Admin ? 'primary' : 'gray')
+                    ->sortable(),
             ])
             ->paginated(AdminPanelProvider::DEFAULT_PAGINATION)
             ->filters([
                 //
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                RowActionMenu::make([
+                    Tables\Actions\EditAction::make(),
+                    Tables\Actions\DeleteAction::make(),
+                ]),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

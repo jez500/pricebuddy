@@ -48,25 +48,6 @@
         padding: 16px 16px 0;
     }
 
-    &__thumb {
-        flex: none;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 48px;
-        height: 48px;
-        padding: 4px;
-        overflow: hidden;
-        border-radius: var(--pb-radius-tile);
-        background: var(--pb-hover);
-
-        img {
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
-        }
-    }
-
     &__heading {
         flex: 1;
         min-width: 0;
@@ -291,26 +272,6 @@
         align-items: flex-start;
         gap: 14px;
         min-width: 0;
-    }
-
-    &__thumb {
-        flex: none;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 48px;
-        height: 48px;
-        padding: 4px;
-        overflow: hidden;
-        border-radius: var(--pb-radius-tile);
-        background: var(--pb-hover);
-        color: var(--pb-muted);
-
-        img {
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
-        }
     }
 
     &__heading {
