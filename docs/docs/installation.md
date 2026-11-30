@@ -121,6 +121,19 @@ HTTPS-only setups, set `SESSION_SECURE_COOKIE=true`.
 To restrict which proxies are trusted, set `TRUSTED_PROXIES` to a comma-separated list
 of proxy IPs instead of `*`.
 
+### Compression
+
+Turn on gzip or Brotli compression in your proxy. A dashboard or products list can
+send several megabytes of HTML. HTML compresses well, so pages load much faster over
+a slow connection, such as a VPN from a phone. In nginx, add `gzip on;` and
+`gzip_types text/html text/css application/javascript application/json;`.
+
+### Installs without Docker
+
+The Docker image builds the Laravel caches when it starts. If you install PriceBuddy
+another way, run `php artisan optimize` after each install or update. Also run it after
+you change `.env`, because the config cache keeps the old values.
+
 ## Debugging install
 
 The `docker-compose.yml` file has been tested to get you up and running quickly. You 

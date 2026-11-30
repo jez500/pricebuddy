@@ -107,15 +107,18 @@
                                     x-on:end.stop="$event.from === $event.to ? $wire.reorderProducts($event.to.sortable.toArray()) : $wire.moveProductToCategory($event.item.getAttribute('x-sortable-item'), $event.to.getAttribute('data-category-signature'), $event.to.sortable.toArray())"
                                 @endif
                             >
-                                @foreach ($group['products'] as $product)
-                                    <div
-                                        wire:key="prod-{{ $product->id }}"
-                                        data-product-id="{{ $product->id }}"
-                                        @if ($canReorder) x-sortable-item="{{ $product->id }}" @endif
-                                    >
-                                        <x-product-card :product="$product" :draggable="$canReorder" placement="watchlist" />
-                                    </div>
-                                @endforeach
+                                {{-- A collapsed group does not render its cards. Opening it renders them. --}}
+                                @unless ($group['collapsed'])
+                                    @foreach ($group['products'] as $product)
+                                        <div
+                                            wire:key="prod-{{ $product->id }}"
+                                            data-product-id="{{ $product->id }}"
+                                            @if ($canReorder) x-sortable-item="{{ $product->id }}" @endif
+                                        >
+                                            <x-product-card :product="$product" :draggable="$canReorder" placement="watchlist" />
+                                        </div>
+                                    @endforeach
+                                @endunless
                             </div>
                         </div>
                     @endforeach

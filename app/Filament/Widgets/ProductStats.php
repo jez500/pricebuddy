@@ -19,7 +19,11 @@ class ProductStats extends Widget
 {
     protected static ?int $sort = 10;
 
-    protected static bool $isLazy = false;
+    /**
+     * The page appears first, and the cards load after it. A large dashboard
+     * renders many cards, which takes seconds.
+     */
+    protected static bool $isLazy = true;
 
     protected static string $view = 'filament.widgets.product-stats-grouped';
 
