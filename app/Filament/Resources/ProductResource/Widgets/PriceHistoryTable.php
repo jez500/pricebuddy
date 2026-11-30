@@ -107,7 +107,10 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
                 ->options(fn (): array => $this->listingOptions())
                 ->placeholder(__('All listings'))
                 ->live()->columnSpan(['default' => 1, 'md' => 2])
-                ->required(fn (Get $get): bool => filled($get('min_price')) || filled($get('max_price'))),
+                ->required(fn (Get $get): bool => app(PriceHistoryCleanup::class)->listingRequired([
+                    'min_price' => $get('min_price'),
+                    'max_price' => $get('max_price'),
+                ], $this->getRecord())),
             ToggleButtons::make('range')->label(__('Dates'))
                 ->options(['7d' => __('7 days'), '30d' => __('30 days'), 'all' => __('All'), 'custom' => __('Custom')])
                 ->default('all')->inline()->grouped()->live()
@@ -144,7 +147,7 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
         try {
             $state = $this->filtersForm->getState();
             $this->onlyChanges = (bool) ($state['changes_only'] ?? false);
-            $this->appliedFilters = app(PriceHistoryCleanup::class)->validateFilters($this->withRange($state));
+            $this->appliedFilters = app(PriceHistoryCleanup::class)->validateFilters($this->withRange($state), $this->getRecord());
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(collect($exception->errors())->mapWithKeys(fn ($messages, $key): array => [str_starts_with($key, 'filters.') ? $key : 'filters.'.$key => $messages])->all());
         }
@@ -268,12 +271,14 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
     }
 
     /**
-     * Select the suspect prices, so the user can delete them with the bulk action.
+     * Filter the table to the suspect prices of every listing and date, so the
+     * user can select them all on one page and delete them.
      */
-    public function selectSuspectPrices(): void
+    public function showSuspectPrices(): void
     {
-        Gate::authorize('update', $this->getRecord());
-        $this->selectedTableRecords = array_map(strval(...), $this->suspectPriceIds());
+        $this->filtersForm->fill(['max_price' => 0]);
+        $this->resetErrorBag();
+        $this->applyFilters();
     }
 
     /**

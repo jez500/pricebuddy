@@ -5,34 +5,40 @@
 
     $searchEnabled = SearchService::canSearch();
     $canManageHistory = auth()->user()?->can('update', $record) ?? false;
-    $activeTab = ($searchEnabled && request()->get('searchQuery')) ? 'search' : 'overview';
+    // The open tab comes from ?tab=, so a reload or a shared link keeps it.
+    $tabs = array_keys(array_filter(['overview' => true, 'insights' => true, 'history' => $canManageHistory, 'search' => $searchEnabled]));
+    $requestedTab = (string) request()->query('tab', '');
+    $activeTab = match (true) {
+        $searchEnabled && (bool) request()->get('searchQuery') => 'search',
+        in_array($requestedTab, $tabs, true) => $requestedTab,
+        default => 'overview',
+    };
     $page = ProductPageDto::fromProduct($record);
     $card = $page->card;
     $latest = $card->latestPrice;
-    $aggregates = $record->price_aggregates;
     $historyCount = $canManageHistory ? $record->prices()->count() : 0;
     $nextCheck = $record->nextCheckShortLabel();
-    $verdictPanelTone = match ($card->verdictTone) {
-        'great', 'good' => 'good',
-        'pricey', 'wait' => 'bad',
-        default => 'flat',
-    };
+    $verdictPanelTone = $card->verdictColour;
 @endphp
 <x-filament-panels::page class="fi-dashboard-page product-view" xmlns:x-filament="http://www.w3.org/1999/html">
 
-    <div x-data="{ tab: '{{ $activeTab }}' }" class="pb-product">
+    <div
+        x-data="{ tab: '{{ $activeTab }}' }"
+        x-init="$watch('tab', (value) => { const url = new URL(window.location); url.searchParams.set('tab', value); history.replaceState(history.state, '', url) })"
+        class="pb-product"
+    >
         {{-- Tabs --}}
         <x-filament::tabs label="Product sections" class="pb-product-tabs">
-            <x-filament::tabs.item @click="tab = 'overview'" :alpine-active="'tab === \'overview\''">
+            <x-filament::tabs.item @click="tab = 'overview'" :alpine-active="'tab === \'overview\''" id="pb-tab-overview-button" aria-controls="pb-tab-overview" x-bind:aria-selected="tab === 'overview' ? 'true' : 'false'">
                 {{ __('Overview') }}
             </x-filament::tabs.item>
 
-            <x-filament::tabs.item @click="tab = 'insights'" :alpine-active="'tab === \'insights\''">
+            <x-filament::tabs.item @click="tab = 'insights'" :alpine-active="'tab === \'insights\''" id="pb-tab-insights-button" aria-controls="pb-tab-insights" x-bind:aria-selected="tab === 'insights' ? 'true' : 'false'">
                 {{ __('Insights') }}
             </x-filament::tabs.item>
 
             @if ($canManageHistory)
-                <x-filament::tabs.item @click="tab = 'history'" :alpine-active="'tab === \'history\''" :badge="$historyCount ?: null">
+                <x-filament::tabs.item @click="tab = 'history'" :alpine-active="'tab === \'history\''" :badge="$historyCount ?: null" id="pb-tab-history-button" aria-controls="pb-tab-history" x-bind:aria-selected="tab === 'history' ? 'true' : 'false'">
                     {{ __('Price history') }}
                 </x-filament::tabs.item>
             @endif
@@ -40,7 +46,7 @@
             @if ($searchEnabled)
                 {{-- No visible tab: the "Find more stores" button opens this panel. --}}
                 <span x-show="tab === 'search'" x-cloak>
-                    <x-filament::tabs.item @click="tab = 'search'" :alpine-active="'tab === \'search\''">
+                    <x-filament::tabs.item @click="tab = 'search'" :alpine-active="'tab === \'search\''" id="pb-tab-search-button" aria-controls="pb-tab-search" x-bind:aria-selected="tab === 'search' ? 'true' : 'false'">
                         {{ __('Find more stores') }}
                     </x-filament::tabs.item>
                 </span>
@@ -49,17 +55,16 @@
 
         {{-- Tab content --}}
         <div class="mt-6">
-            <div x-show="tab === 'overview'" class="pb-product__overview">
+            <div x-show="tab === 'overview'" @if ($activeTab !== 'overview') x-cloak @endif class="pb-product__overview" id="pb-tab-overview" role="tabpanel" aria-labelledby="pb-tab-overview-button">
 
                 {{-- Verdict panel --}}
                 <section class="pb-panel pb-verdict" aria-labelledby="pb-verdict-heading">
                     <div class="pb-verdict__main pb-verdict__main--{{ $verdictPanelTone }}">
                         <div class="pb-verdict__label">
-                            @if ($card->verdict)
-                                <span class="pb-pill pb-pill--{{ $card->verdictTone }}">{{ $card->verdict }}</span>
-                            @endif
-                            @if ($page->percentText)
-                                <span class="pb-verdict__percent pb-tone-{{ $card->priceTone }}">{{ $page->percentText }}</span>
+                            <x-verdict-pill :card="$card" />
+                            {{-- The same reason as the dashboard card, so the two never disagree. --}}
+                            @if ($card->verdictReason)
+                                <span class="pb-verdict__percent pb-tone-flat">{{ $card->verdictReason }}</span>
                             @endif
                         </div>
                         <h2 id="pb-verdict-heading" class="pb-verdict__headline">{{ $page->headline }}</h2>
@@ -76,14 +81,19 @@
                                     @if ($latest->hasPriceFactor())
                                         <x-price-factor-price :cache="$latest" /> ·
                                     @endif
-                                    @if ($card->deltaText)
-                                        <strong class="pb-tone-{{ $card->priceTone }}">{{ $card->deltaText }}</strong>
+                                    @if ($card->deltaText && $card->hasRange)
+                                        <strong class="pb-tone-flat">{{ $card->deltaText }}</strong>
                                     @endif
-                                    @if ($card->avg)
+                                    @if ($card->avg && $card->hasRange)
                                         · {{ __('average :avg', ['avg' => $card->avg]) }}
                                     @endif
                                 </p>
                                 <x-original-price :cache="$latest" class="pb-verdict__sub" />
+                                @if ($card->unusualToday)
+                                    <p class="pb-verdict__warn">
+                                        <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-4 w-4" />{{ $card->unusualToday === 'low' ? __('Unusually low. Check the store page before you buy.') : __('Unusually high. Check the store page before you buy.') }}
+                                    </p>
+                                @endif
                             </div>
                         @else
                             <div class="pb-verdict__price pb-tone-flat">{{ __('Unavailable') }}</div>
@@ -91,7 +101,7 @@
 
                         <div class="pb-verdict__buy">
                             @if ($latest?->getUrl())
-                                <a href="{{ $latest->getUrl() }}" target="_blank" rel="noopener noreferrer" class="pb-btn-neutral pb-btn-buy pb-btn-lg">
+                                <a href="{{ $latest->getUrl() }}" target="_blank" rel="noopener noreferrer" @class(['pb-btn-neutral pb-btn-lg pb-verdict__buy-link', 'pb-btn-buy' => $card->isGoodToBuy])>
                                     {{ __('Buy at :store', ['store' => $latest->getStoreName()]) }}
                                     <x-filament::icon icon="heroicon-m-arrow-top-right-on-square" class="h-4 w-4" />
                                 </a>
@@ -103,37 +113,50 @@
                     </div>
 
                     <div class="pb-verdict__side">
-                        @if ($aggregates->isNotEmpty())
+                        @if ($card->hasRange)
                             <div class="product-price-summary">
                                 <p class="pb-verdict__side-title">{{ __('Where today\'s price sits') }}</p>
-                                @if ($card->meterSummary)
-                                    <p class="pb-meter__summary">{{ $card->meterSummary }}</p>
-                                @endif
                                 <div
                                     class="pb-meter pb-meter--lg"
                                     role="img"
-                                    aria-label="{{ __('Today :price. Low :low, average :avg, high :high.', ['price' => $latest?->getPriceFormatted(), 'low' => $aggregates['min'] ?? '—', 'avg' => $aggregates['avg'] ?? '—', 'high' => $aggregates['max'] ?? '—']) }}"
+                                    aria-label="{{ __('Today :price. Low :low, average :avg, high :high.', ['price' => $latest?->getUnitPriceFormatted(), 'low' => $card->low, 'avg' => $card->avg, 'high' => $card->high]) }}"
                                 >
                                     <span class="pb-meter__avg" style="left: {{ $card->avgPosition }}%"></span>
-                                    @if ($page->target)
+                                    @if ($page->target && $page->target['position'] !== null)
                                         <span class="pb-meter__target" style="left: {{ $page->target['position'] }}%"></span>
                                     @endif
-                                    <span class="pb-meter__dot pb-meter__dot--{{ $card->meterTone }}" style="left: {{ $card->pricePosition }}%"></span>
+                                    <span class="pb-meter__dot pb-meter__dot--{{ $card->verdictColour }}" style="left: {{ $card->pricePosition }}%"></span>
                                 </div>
                                 <div class="pb-meter__labels">
-                                    <span>{{ __('Low') }} {{ $aggregates['min'] ?? '—' }}</span>
-                                    <span>{{ __('Avg') }} {{ $aggregates['avg'] ?? '—' }}</span>
-                                    <span>{{ __('High') }} {{ $aggregates['max'] ?? '—' }}</span>
+                                    <span>{{ __('Low') }} {{ $card->low }}</span>
+                                    <span>{{ __('Avg') }} {{ $card->avg }}</span>
+                                    <span>{{ __('High') }} {{ $card->high }}</span>
                                 </div>
+                                @if ($card->outlierCount > 0)
+                                    <p class="pb-meter__note">
+                                        <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ trans_choice(':count unusual price left out of the range|:count unusual prices left out of the range', $card->outlierCount, ['count' => $card->outlierCount]) }}
+                                    </p>
+                                @endif
+                            </div>
+                        @elseif ($card->low)
+                            {{-- With one price, or the same price every day, a meter would show nothing. --}}
+                            <div class="product-price-summary">
+                                <p class="pb-verdict__side-title">{{ __('Where today\'s price sits') }}</p>
+                                <p class="pb-meter__flat">{{ __('Always :price so far', ['price' => $card->low]) }}</p>
                             </div>
                         @endif
 
                         <div class="pb-verdict__tiles">
                             @if ($page->lowestEver)
                                 <div class="pb-tile">
-                                    <div class="pb-tile__label">{{ __('Lowest ever') }}</div>
+                                    <div class="pb-tile__label">{{ __('12-month low') }}</div>
                                     <div class="pb-tile__value">{{ $page->lowestEverPrice }}</div>
                                     <div class="pb-tile__note">{{ $page->lowestEver['store'] }} · {{ \Illuminate\Support\Carbon::parse($page->lowestEver['date'])->isoFormat('D MMM YYYY') }}</div>
+                                    @if ($page->lowestIsUnusual)
+                                        <div class="pb-tile__note pb-tile__note--warn">
+                                            <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ __('Unusual reading, left out of the meter') }}
+                                        </div>
+                                    @endif
                                 </div>
                             @endif
                             @if ($page->target)
@@ -187,18 +210,18 @@
                 </div>
             </div>
 
-            <div x-show="tab === 'insights'" x-cloak>
+            <div x-show="tab === 'insights'" @if ($activeTab !== 'insights') x-cloak @endif id="pb-tab-insights" role="tabpanel" aria-labelledby="pb-tab-insights-button">
                 @include('filament.pages.product.insights.index', ['record' => $record])
             </div>
 
             @if ($canManageHistory)
-                <div x-show="tab === 'history'" x-cloak>
+                <div x-show="tab === 'history'" @if ($activeTab !== 'history') x-cloak @endif id="pb-tab-history" role="tabpanel" aria-labelledby="pb-tab-history-button">
                     @livewire(\App\Filament\Resources\ProductResource\Widgets\PriceHistoryTable::class, ['record' => $record, 'lazy' => true])
                 </div>
             @endif
 
             @if ($searchEnabled)
-                <div x-show="tab === 'search'" x-cloak>
+                <div x-show="tab === 'search'" @if ($activeTab !== 'search') x-cloak @endif id="pb-tab-search" role="tabpanel" aria-labelledby="pb-tab-search-button">
                     @livewire(\App\Filament\Resources\ProductResource\Widgets\CreateViaSearchForm::class, ['product' => $record, 'lazy' => true])
                 </div>
             @endif

@@ -10,7 +10,7 @@
                 <p class="pb-panel__sub">{{ __('Filters apply as you change them.') }} {{ __('Deleting a price record updates the chart and statistics. The tracked URL is kept.') }}</p>
             </div>
             <x-filament::button color="gray" size="sm" class="pb-btn-neutral" wire:click="clearFilters" wire:loading.attr="disabled">
-                {{ __('Clear all') }}
+                {{ __('Reset filters') }}
             </x-filament::button>
         </div>
 
@@ -21,8 +21,8 @@
                     <strong>{{ trans_choice(':count reading of zero or less|:count readings of zero or less', $suspectCount, ['count' => $suspectCount]) }}</strong>
                     <span>{{ __('A failed price check usually causes these. They pull the low price down.') }}</span>
                 </div>
-                <x-filament::button color="gray" size="sm" class="pb-btn-neutral" wire:click="selectSuspectPrices">
-                    {{ __('Select them') }}
+                <x-filament::button color="gray" size="sm" class="pb-btn-neutral" wire:click="showSuspectPrices">
+                    {{ __('Show them') }}
                 </x-filament::button>
             </div>
         @endif

@@ -125,6 +125,7 @@
         margin-top: 8px;
         font-size: 12px;
         color: var(--pb-sub);
+        text-wrap: pretty;
     }
 
     &__key {
@@ -134,6 +135,9 @@
         margin-right: 6px;
         border-radius: 2px;
         background: var(--pb-good);
+
+        &--bad { background: var(--pb-bad); }
+        &--flat { background: var(--pb-sub); }
     }
 
     &__waiting {
@@ -161,7 +165,10 @@
         border-radius: 3px 3px 0 0;
         background: var(--pb-border-strong);
 
+        // Today's band takes the verdict colour.
         &.is-current { background: var(--pb-good); }
+        &.is-current.is-bad { background: var(--pb-bad); }
+        &.is-current.is-flat { background: var(--pb-sub); }
     }
 }
 
@@ -213,8 +220,6 @@
         height: 100%;
         border-radius: 999px;
 
-        &--1 { background: var(--pb-store-1); }
-        &--2 { background: var(--pb-store-2); }
     }
 
     &__pct {

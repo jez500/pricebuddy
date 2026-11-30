@@ -6,6 +6,7 @@ use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProductResource\Widgets\PriceHistoryTable;
 use App\Models\Price;
 use App\Models\Product;
+use App\Models\Store;
 use App\Models\Url;
 use App\Models\User;
 use Filament\Tables\Table;
@@ -308,14 +309,38 @@ class PriceHistoryTableTest extends TestCase
         $this->assertStringNotContainsString($headings[1]->translatedFormat(Table::$defaultDateDisplayFormat), $group);
     }
 
-    public function test_suspect_zero_prices_show_a_banner_that_selects_them(): void
+    public function test_suspect_zero_prices_show_a_banner_that_filters_to_them(): void
     {
         $url = $this->product->urls()->firstOrFail();
         $zero = $url->prices()->create(['price' => 0, 'unit_price' => 0, 'store_id' => $url->store_id]);
         Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->set('filters.min_price', 5)
             ->assertSee('1 reading of zero or less')
-            ->call('selectSuspectPrices')
-            ->assertSet('selectedTableRecords', [(string) $zero->getKey()]);
+            ->assertSee('Show them')
+            ->call('showSuspectPrices')
+            ->assertHasNoErrors()
+            ->assertSet('filters.max_price', 0)
+            ->assertSet('filters.min_price', null)
+            ->assertCanSeeTableRecords([$zero])
+            ->assertCountTableRecords(1);
+    }
+
+    public function test_a_price_filter_needs_no_listing_when_every_listing_uses_one_currency(): void
+    {
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->set('filters.min_price', 1)
+            ->assertHasNoErrors()
+            ->assertSet('appliedFilters.min_price', 1);
+    }
+
+    public function test_a_price_filter_needs_a_listing_when_listings_use_different_currencies(): void
+    {
+        $eurStore = Store::factory()->create(['settings' => ['locale_settings' => ['locale' => 'de_DE', 'currency' => 'EUR']]]);
+        Url::factory()->for($this->product)->for($eurStore)->create();
+
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->set('filters.min_price', 1)
+            ->assertHasErrors(['filters.listing_id']);
     }
 
     public function test_no_banner_without_suspect_prices(): void
