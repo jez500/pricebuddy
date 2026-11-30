@@ -4,6 +4,7 @@ namespace Tests\Feature\Services\Dashboard;
 
 use App\Enums\StockStatus;
 use App\Models\Product;
+use App\Models\Store;
 use App\Models\Url;
 use App\Models\User;
 use App\Services\Dashboard\DashboardSections;
@@ -316,5 +317,30 @@ class DashboardSectionsTest extends TestCase
         $this->assertCount(1, $rows);
         $this->assertSame('Kettle', $rows[0]['title']);
         $this->assertSame('no price found yet', $rows[0]['detail']);
+    }
+
+    /**
+     * Without currency conversion, savings in two currencies cannot be added,
+     * so the summary has no total.
+     */
+    public function test_buy_now_savings_are_not_added_across_currencies(): void
+    {
+        $usd = Product::factory()
+            ->addUrlWithPrices('https://example.com/usd', [60, 50])
+            ->create(['user_id' => $this->user->id, 'status' => 'p']);
+        $jpy = Product::factory()
+            ->addUrlWithPrices('https://example.jp/jpy', [6000, 5000])
+            ->create(['user_id' => $this->user->id, 'status' => 'p']);
+        /** @var Store $store */
+        $store = $jpy->urls()->firstOrFail()->store;
+        $store->update(['settings' => ['locale_settings' => ['locale' => 'ja_JP', 'currency' => 'JPY']]]);
+        $jpy->updatePriceCache();
+        $this->setDealScore($usd, ['score' => 9.0, 'verdictKey' => 'great']);
+        $this->setDealScore($jpy->fresh(), ['score' => 9.0, 'verdictKey' => 'great']);
+
+        $summary = (new DashboardSections($this->user))->buyNowSummary();
+
+        $this->assertSame(2, $summary['count']);
+        $this->assertSame(0.0, $summary['savings']);
     }
 }
