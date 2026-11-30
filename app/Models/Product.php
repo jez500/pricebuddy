@@ -496,9 +496,39 @@ class Product extends Model
      */
     public function getPrimaryImageAttribute(): string
     {
-        return empty($this->image)
-            ? asset('/images/placeholder.png')
-            : $this->image;
+        return $this->absoluteImageUrl() ?? asset('/images/placeholder.png');
+    }
+
+    /**
+     * The product image as a full URL, or null when the product has no image.
+     *
+     * A store can save a relative path, such as a local image proxy. A relative
+     * path does not load in an email or a chat message, so it gets the app URL.
+     * A protocol-relative URL ("//cdn…") stays as it is.
+     */
+    public function absoluteImageUrl(): ?string
+    {
+        $image = $this->cleanImage();
+
+        if ($image === null) {
+            return null;
+        }
+
+        return str_starts_with($image, '/') && ! str_starts_with($image, '//')
+            ? url($image)
+            : $image;
+    }
+
+    /**
+     * The product image without control and invisible characters, or null when
+     * nothing printable is left. Scraped image URLs can carry a trailing newline,
+     * a tab or a zero width space. Joiners stay, because emoji need them.
+     */
+    protected function cleanImage(): ?string
+    {
+        $image = ScrapeUrl::stripInvisibleCharacters((string) $this->image);
+
+        return $image === '' ? null : $image;
     }
 
     /**

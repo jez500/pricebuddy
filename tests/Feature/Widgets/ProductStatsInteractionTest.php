@@ -230,6 +230,34 @@ class ProductStatsInteractionTest extends TestCase
             ->assertSeeHtml('class="pb-dash-grid hidden"');
     }
 
+    /**
+     * A large dashboard spends most of its time on cards. A collapsed group does
+     * not show its cards, so it does not render them. They render when the group
+     * opens again.
+     */
+    public function test_a_collapsed_group_does_not_render_its_cards(): void
+    {
+        $tag = Tag::factory()->create(['name' => 'Alpha', 'weight' => 10, 'user_id' => $this->user->id]);
+        $p = Product::factory()->create(['user_id' => $this->user->id, 'favourite' => true, 'status' => 'p', 'title' => 'Collapsed card product', 'price_cache' => [['price' => 1, 'date' => now()->toDateString(), 'history' => []]]]);
+        $p->tags()->attach($tag);
+
+        (new DashboardLayoutService($this->user))->toggleCategoryCollapse((string) $tag->id);
+
+        Livewire::test(ProductStats::class)
+            ->assertSeeHtml('<span class="pb-dash-group__count">1</span>')
+            ->assertDontSeeHtml('wire:key="prod-'.$p->id.'"')
+            ->call('toggleCategoryCollapse', (string) $tag->id)
+            ->assertSeeHtml('wire:key="prod-'.$p->id.'"');
+    }
+
+    /**
+     * The dashboard page appears first, and the widget with the cards loads after it.
+     */
+    public function test_the_watchlist_widget_loads_after_the_page(): void
+    {
+        $this->assertTrue((new \ReflectionProperty(ProductStats::class, 'isLazy'))->getValue());
+    }
+
     public function test_category_group_exposes_sortable_containers(): void
     {
         $tag = Tag::factory()->create(['name' => 'Alpha', 'weight' => 10, 'user_id' => $this->user->id]);

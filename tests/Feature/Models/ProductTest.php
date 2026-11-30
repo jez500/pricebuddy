@@ -130,6 +130,51 @@ class ProductTest extends TestCase
         $this->assertEquals('https://example.com/image.png', $product->primary_image);
     }
 
+    /**
+     * A store can save a relative image path, such as a local image proxy. A
+     * relative path does not load in an email or a chat message.
+     */
+    public function test_relative_image_paths_become_absolute_urls()
+    {
+        $product = $this->createOneProductWithUrlAndPrices(attrs: ['image' => '/proxy.php?u=https://cdn.example.com/a.png']);
+
+        $this->assertSame(url('/proxy.php?u=https://cdn.example.com/a.png'), $product->primary_image);
+        $this->assertSame(url('/proxy.php?u=https://cdn.example.com/a.png'), $product->absoluteImageUrl());
+        $this->assertStringStartsWith('http', $product->absoluteImageUrl());
+
+        $product->update(['image' => '//cdn.example.com/a.png']);
+        $this->assertSame('//cdn.example.com/a.png', $product->absoluteImageUrl());
+
+        $product->update(['image' => '']);
+        $this->assertNull($product->absoluteImageUrl());
+    }
+
+    /**
+     * Emails use the absolute image URL, so it must not keep invisible characters either.
+     */
+    public function test_absolute_image_url_removes_control_characters()
+    {
+        $product = $this->createOneProductWithUrlAndPrices(attrs: ['image' => "\u{200B}/proxy.php?u=a.png\n"]);
+        $this->assertSame(url('/proxy.php?u=a.png'), $product->absoluteImageUrl());
+
+        $product->update(['image' => "https://cdn.example.com/a\t.png "]);
+        $this->assertSame('https://cdn.example.com/a.png', $product->absoluteImageUrl());
+
+        $product->update(['image' => " \n\u{200B}"]);
+        $this->assertNull($product->absoluteImageUrl());
+    }
+
+    /**
+     * A zero width joiner is part of an emoji, so removing it changes the file name.
+     */
+    public function test_absolute_image_url_keeps_joiners()
+    {
+        $image = "https://cdn.example.com/\u{1F469}\u{200D}\u{1F4BB}.png";
+        $product = $this->createOneProductWithUrlAndPrices(attrs: ['image' => $image]);
+
+        $this->assertSame($image, $product->absoluteImageUrl());
+    }
+
     public function test_short_version_of_product_title()
     {
         $product = $this->createOneProductWithUrlAndPrices(attrs: ['title' => 'This is a very long product title that should be shortened']);

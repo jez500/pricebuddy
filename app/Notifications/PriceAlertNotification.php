@@ -102,7 +102,7 @@ class PriceAlertNotification extends Notification
             'storeName' => $this->url->store_name,
             'productUrl' => $this->getUrl(),
             'productName' => Str::limit(($this->product->title ?? 'Unknown product'), 100),
-            'imgUrl' => $this->product?->image,
+            'imgUrl' => $this->product?->absoluteImageUrl(),
             'newPrice' => $this->getPriceFormatted(),
             'priceBreakdown' => $this->getPriceBreakdown(),
             'averagePrice' => data_get($this->product?->price_aggregates, 'avg', '$0.00'),
