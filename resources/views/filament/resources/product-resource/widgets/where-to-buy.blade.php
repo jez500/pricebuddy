@@ -4,7 +4,9 @@
     /** @var \App\Models\Product $record */
     $record = $this->record;
     $page = ProductPageDto::fromProduct($record);
-    $unit = $page->card->latestPrice?->hasPriceFactor() ? $page->card->latestPrice->getUnitOfMeasure() : null;
+    // Show unit and pack prices when any listing is a pack, not only the first one.
+    $packListing = collect([...$page->inStock, ...$page->outOfStock])->first(fn (array $row): bool => $row['cache']->hasPriceFactor());
+    $unit = $packListing ? $packListing['cache']->getUnitOfMeasure() : null;
 @endphp
 <x-filament-widgets::widget>
     <section class="pb-panel pb-where" aria-labelledby="pb-where-heading">

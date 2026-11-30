@@ -8,6 +8,7 @@ use App\Enums\Trend;
 use App\Filament\Resources\ProductResource;
 use App\Models\Notification;
 use App\Models\Product;
+use App\Models\Url;
 use App\Models\User;
 use App\Notifications\PriceAlertNotification;
 use App\Notifications\StockAlertNotification;
@@ -132,15 +133,11 @@ class DashboardSections
     {
         $rows = [];
         foreach ($this->unpausedProducts() as $product) {
-            foreach ($product->getPriceCache() as $price) {
-                if ($price->isLastScrapeSuccessful()) {
-                    continue;
-                }
-                $lastGood = $price->getLastScrapeDate()?->diffForHumans(syntax: CarbonInterface::DIFF_RELATIVE_TO_NOW, short: true);
+            foreach ($this->failingListingsOf($product) as $listing) {
                 $rows[] = [
                     'title' => $product->title,
-                    'store' => (string) $price->getStoreName(),
-                    'detail' => $lastGood ? __('last good price :ago', ['ago' => $lastGood]) : __('no price found yet'),
+                    'store' => $listing['store'],
+                    'detail' => $listing['lastGood'] ? __('last good price :ago', ['ago' => $listing['lastGood']]) : __('no price found yet'),
                     'url' => ProductResource::getUrl('view', ['record' => $product]),
                 ];
                 if (count($rows) >= self::PANEL_LIMIT) {
@@ -150,6 +147,38 @@ class DashboardSections
         }
 
         return $rows;
+    }
+
+    /**
+     * The failing listings of one product: each price cache row whose last
+     * check failed, and each listing with no cache row. A listing gets a
+     * cache row only when a check finds a price or a stock status, so a
+     * listing without one has never had a good check.
+     *
+     * @return list<array{store:string, lastGood:?string}>
+     */
+    private function failingListingsOf(Product $product): array
+    {
+        $cache = $product->getPriceCache();
+        $failing = $cache
+            ->reject(fn (PriceCacheDto $price): bool => $price->isLastScrapeSuccessful())
+            ->map(fn (PriceCacheDto $price): array => [
+                'store' => (string) $price->getStoreName(),
+                'lastGood' => $price->getLastScrapeDate()?->diffForHumans(syntax: CarbonInterface::DIFF_RELATIVE_TO_NOW, short: true),
+            ])
+            ->values()
+            ->all();
+
+        $cachedUrlIds = $cache->map(fn (PriceCacheDto $price): ?int => $price->getUrlId())->filter()->all();
+
+        /** @var Url $url */
+        foreach ($product->urls as $url) {
+            if (! in_array($url->id, $cachedUrlIds, true)) {
+                $failing[] = ['store' => (string) $url->store?->name, 'lastGood' => null];
+            }
+        }
+
+        return $failing;
     }
 
     /**
@@ -201,6 +230,7 @@ class DashboardSections
             ->where('user_id', $this->user->id)
             ->published()
             ->where('paused', false)
+            ->with('urls.store')
             ->get();
     }
 
@@ -250,9 +280,7 @@ class DashboardSections
     public function failedListingCount(): int
     {
         return $this->unpausedProducts()
-            ->sum(fn (Product $p): int => $p->getPriceCache()
-                ->reject(fn (PriceCacheDto $price): bool => $price->isLastScrapeSuccessful())
-                ->count());
+            ->sum(fn (Product $p): int => count($this->failingListingsOf($p)));
     }
 
     /**

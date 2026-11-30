@@ -12,7 +12,7 @@
     };
     // The summary and the delta: teal for a good buy, rose for a bad price, muted otherwise.
     $summaryTone = in_array($card->priceTone, ['good', 'bad'], true) ? $card->priceTone : 'muted';
-    $modalId = 'compare-'.$product->id.'-'.($draggable ? 'grid' : 'section');
+    $modalId = 'compare-'.$product->id.'-'.$placement;
 @endphp
 <article {{ $attributes->merge(['class' => 'pb-card']) }}>
     <div class="pb-card__head">

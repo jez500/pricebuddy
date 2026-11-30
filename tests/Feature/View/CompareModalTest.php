@@ -65,4 +65,18 @@ class CompareModalTest extends TestCase
         $this->blade('<x-product-card :product="$product" />', ['product' => $this->product->fresh()])
             ->assertDontSee('fi-modal-heading', false);
     }
+
+    /**
+     * One product can show in a dashboard section and in the watchlist. Each
+     * card has its own comparison dialog.
+     */
+    public function test_each_placement_has_its_own_comparison_dialog(): void
+    {
+        $product = $this->product->fresh();
+
+        $this->blade('<x-product-card :product="$product" placement="recently_dropped" />', ['product' => $product])
+            ->assertSee('id="compare-'.$product->id.'-recently_dropped-heading"', false);
+        $this->blade('<x-product-card :product="$product" placement="watchlist" />', ['product' => $product])
+            ->assertSee('id="compare-'.$product->id.'-watchlist-heading"', false);
+    }
 }

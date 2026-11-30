@@ -335,4 +335,27 @@ class DashboardSectionsTest extends TestCase
 
         $this->assertSame(2, (new DashboardSections($this->user))->failedListingCount());
     }
+
+    /**
+     * A listing whose first check failed has no price, so it has no price
+     * cache row. The attention panel still lists and counts it.
+     */
+    public function test_a_listing_without_any_price_needs_attention(): void
+    {
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/fine', [100.0])
+            ->create(['user_id' => $this->user->id, 'status' => 'p', 'paused' => false, 'title' => 'Kettle']);
+        $cache = $product->price_cache;
+        $cache[0]['last_scrape'] = now()->subHour()->toDateTimeString();
+        $product->forceFill(['price_cache' => $cache])->saveQuietly();
+        Url::factory()->for($product)->create(['url' => 'https://example.org/never']);
+
+        $sections = new DashboardSections($this->user);
+        $rows = $sections->failedListings();
+
+        $this->assertSame(1, $sections->failedListingCount());
+        $this->assertCount(1, $rows);
+        $this->assertSame('Kettle', $rows[0]['title']);
+        $this->assertSame('no price found yet', $rows[0]['detail']);
+    }
 }

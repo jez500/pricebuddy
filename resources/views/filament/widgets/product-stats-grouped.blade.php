@@ -113,7 +113,7 @@
                                         data-product-id="{{ $product->id }}"
                                         @if ($canReorder) x-sortable-item="{{ $product->id }}" @endif
                                     >
-                                        <x-product-card :product="$product" :draggable="$canReorder" />
+                                        <x-product-card :product="$product" :draggable="$canReorder" placement="watchlist" />
                                     </div>
                                 @endforeach
                             </div>

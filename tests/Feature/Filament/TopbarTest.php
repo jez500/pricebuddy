@@ -58,4 +58,14 @@ class TopbarTest extends TestCase
             fn (string $url): int => (int) basename($url)
         )->all());
     }
+
+    /**
+     * On a phone the button shows only its icon, so it needs a label of its own.
+     */
+    public function test_the_add_product_button_has_an_accessible_name(): void
+    {
+        $this->get('/admin')
+            ->assertOk()
+            ->assertSee('aria-label="Add product"', false);
+    }
 }

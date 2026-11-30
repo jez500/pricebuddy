@@ -91,4 +91,20 @@ class ViewProductOverviewTest extends TestCase
             ->assertSeeHtml("mountAction('fetch'")
             ->assertSeeHtml("mountAction('delete'");
     }
+
+    /**
+     * The table shows pack prices when any listing is a pack, also when the
+     * cheapest listing is a single item.
+     */
+    public function test_where_to_buy_shows_pack_prices_when_any_listing_is_a_pack(): void
+    {
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/single', [10, 10])
+            ->addUrlWithPrices('https://example.org/six-pack', [72, 72], 6)
+            ->create(['user_id' => $this->user->id]);
+
+        Livewire::test(ProductUrlStats::class, ['record' => $product->fresh()])
+            ->assertSee('Pack price')
+            ->assertSee('$72.00');
+    }
 }

@@ -7,7 +7,7 @@
         <div class="grid gap-6 md:grid-cols-2 2xl:grid-cols-3">
             @foreach ($products as $product)
                 <div wire:key="{{ $sectionKey }}-{{ $product->id }}">
-                    <x-product-card :product="$product" />
+                    <x-product-card :product="$product" :placement="$sectionKey" />
                 </div>
             @endforeach
         </div>

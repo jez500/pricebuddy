@@ -172,14 +172,12 @@ class ProductStatsInteractionTest extends TestCase
         Livewire::test(ProductStats::class)->assertDontSee('Potential savings');
     }
 
-    public function test_needs_attention_section_shows_negative_verdict_as_non_positive_badge(): void
+    /**
+     * A product card with a cached negative verdict ("wait") shows a
+     * danger-coloured badge, never the success colour of a great deal.
+     */
+    public function test_a_card_shows_a_negative_verdict_as_a_danger_badge(): void
     {
-        // needs_attention doesn't filter on deal score, so a product with a
-        // cached negative verdict ("wait") must render a danger-coloured badge,
-        // never the success colour used for a genuine great deal.
-        // needs_attention is hidden by default; enable it so the product renders.
-        (new DashboardLayoutService($this->user))->toggleSection('needs_attention');
-
         $product = Product::factory()->create([
             'user_id' => $this->user->id,
             'status' => 'p',
@@ -330,5 +328,22 @@ class ProductStatsInteractionTest extends TestCase
             ->assertSeeHtml('wire:click="toggleCategoryCollapse(\''.$tag->id.'\')"')
             ->assertSeeHtml('class="pb-dash-group__toggle"')
             ->assertDontSeeHtml('Drag to reorder');
+    }
+
+    /**
+     * With "Group by: None" the grid is one group, "all". Its collapse button
+     * stores the "all" state, and the grid reads it back.
+     */
+    public function test_the_ungrouped_grid_collapses_and_expands(): void
+    {
+        Product::factory()->create(['user_id' => $this->user->id, 'favourite' => true, 'status' => 'p', 'price_cache' => [['price' => 1, 'date' => now()->toDateString(), 'history' => []]]]);
+
+        $component = Livewire::test(ProductStats::class)
+            ->set('groupBy', 'none')
+            ->call('toggleCategoryCollapse', 'all')
+            ->assertSeeHtml('class="pb-dash-grid hidden"');
+
+        $component->call('toggleCategoryCollapse', 'all')
+            ->assertDontSeeHtml('class="pb-dash-grid hidden"');
     }
 }

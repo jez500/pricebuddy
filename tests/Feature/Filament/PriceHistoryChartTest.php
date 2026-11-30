@@ -83,8 +83,11 @@ class PriceHistoryChartTest extends TestCase
 
     public function test_chart_includes_a_dashed_average_line(): void
     {
+        // Two stores on the same two days. The daily best is 60 then 50, so the
+        // average is 55. An average of every reading would be 75.
         $product = Product::factory()
-            ->addUrlWithPrices('https://example-a.com/p', [60, 55, 50])
+            ->addUrlWithPrices('https://example-a.com/p', [60, 50])
+            ->addUrlWithPrices('https://example-b.com/p', [100, 90])
             ->create();
 
         $datasets = $this->datasetsByLabel($product);

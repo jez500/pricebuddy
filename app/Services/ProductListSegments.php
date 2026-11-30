@@ -61,7 +61,8 @@ class ProductListSegments
             'good' => in_array(data_get($product->insights_cache, 'dealScore.verdictKey'), ['great', 'good'], true),
             'lowest' => $product->trend === Trend::Lowest->value,
             'pricey' => $product->trend === Trend::Up->value,
-            'alerts' => ! empty($product->notify_price) || ! empty($product->notify_percent),
+            'alerts' => ! empty($product->notify_price) || ! empty($product->notify_percent)
+                || $product->notify_in_stock || $product->notify_on_change,
             'attention' => ! $product->paused && $product->getPriceCache()
                 ->contains(fn (PriceCacheDto $price): bool => ! $price->isLastScrapeSuccessful()),
             'paused' => (bool) $product->paused,

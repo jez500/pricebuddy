@@ -165,7 +165,7 @@ class ProductStats extends Widget
             'none' => [[
                 'heading' => __('All products'),
                 'signature' => 'all',
-                'collapsed' => false,
+                'collapsed' => $layout->isCategoryCollapsed('all'),
                 'products' => collect($grouped)->flatMap(fn (array $group): iterable => $group['products'])->unique('id')->values()->all(),
             ]],
             default => $this->orderGroups($grouped, $layout),

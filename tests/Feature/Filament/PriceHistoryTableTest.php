@@ -8,6 +8,7 @@ use App\Models\Price;
 use App\Models\Product;
 use App\Models\Url;
 use App\Models\User;
+use Filament\Tables\Table;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
@@ -281,11 +282,30 @@ class PriceHistoryTableTest extends TestCase
         $component->assertSee('pb-change--up', false);
     }
 
+    /**
+     * The setUp readings are on three days. Two readings on one more day go
+     * in one group, under that day's heading.
+     */
     public function test_rows_are_grouped_by_day(): void
     {
-        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+        $url = $this->product->urls()->firstOrFail();
+        $day = now()->subDays(10)->setTime(9, 0);
+        $url->prices()->create(['price' => 71, 'unit_price' => 71, 'store_id' => $url->store_id, 'created_at' => $day]);
+        $url->prices()->create(['price' => 72, 'unit_price' => 72, 'store_id' => $url->store_id, 'created_at' => $day->copy()->addHours(5)]);
+        $headings = [now()->subDays(10), now()->subDays(3), now()->subDays(2), now()->subDays(1)];
+
+        $html = Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
             ->assertSet('tableGrouping', 'created_at')
-            ->assertSee('Every recorded price');
+            ->assertSee('Every recorded price')
+            ->assertSeeInOrder(array_map(fn ($date): string => $date->translatedFormat(Table::$defaultDateDisplayFormat), array_reverse($headings)))
+            ->html();
+
+        // Both readings of the earlier day sit after its heading, and no other heading comes between them.
+        $older = $headings[0]->translatedFormat(Table::$defaultDateDisplayFormat);
+        $group = substr($html, (int) strpos($html, $older));
+        $this->assertMatchesRegularExpression('/\$71\.00/', $group);
+        $this->assertMatchesRegularExpression('/\$72\.00/', $group);
+        $this->assertStringNotContainsString($headings[1]->translatedFormat(Table::$defaultDateDisplayFormat), $group);
     }
 
     public function test_suspect_zero_prices_show_a_banner_that_selects_them(): void

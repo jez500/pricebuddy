@@ -50,11 +50,14 @@ class ProductListSegmentsTest extends TestCase
     {
         $byPrice = $this->productWithVerdict('average', ['notify_price' => 50]);
         $byPercent = $this->productWithVerdict('average', ['notify_percent' => 10]);
+        // The factory sets a target and a percentage, so these clear them.
+        $byStock = $this->productWithVerdict('average', ['notify_price' => null, 'notify_percent' => null, 'notify_in_stock' => true]);
+        $byChange = $this->productWithVerdict('average', ['notify_price' => null, 'notify_percent' => null, 'notify_on_change' => true]);
         $this->productWithVerdict('average', ['notify_price' => null, 'notify_percent' => null]);
 
         $ids = (new ProductListSegments($this->user))->ids('alerts');
 
-        $this->assertEqualsCanonicalizing([$byPrice->id, $byPercent->id], $ids);
+        $this->assertEqualsCanonicalizing([$byPrice->id, $byPercent->id, $byStock->id, $byChange->id], $ids);
     }
 
     public function test_attention_segment_holds_active_products_with_a_failed_listing(): void
