@@ -6,6 +6,7 @@ use App\Enums\Statuses;
 use App\Filament\Resources\ProductResource;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Fluent;
 use Illuminate\Validation\Rule;
 
 class UpdateProductRequest extends FormRequest
@@ -32,6 +33,11 @@ class UpdateProductRequest extends FormRequest
             'weight' => 'sometimes|numeric',
             'notify_price' => 'sometimes|numeric',
             'notify_percent' => 'sometimes|numeric',
+            'ignore_price_below' => 'sometimes|nullable|numeric|min:0',
+            'ignore_price_above' => [
+                'sometimes', 'nullable', 'numeric', 'min:0',
+                Rule::when(fn (Fluent $input): bool => filled($input->get('ignore_price_below')), 'gt:ignore_price_below'),
+            ],
             'favourite' => 'sometimes|boolean',
             'only_official' => 'nullable|boolean',
             'notify_in_stock' => 'sometimes|boolean',

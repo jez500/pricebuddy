@@ -50,12 +50,13 @@ class PriceHistoryCleanupTest extends TestCase
         $user = User::factory()->create();
         $product = Product::factory()
             ->for($user)
-            ->addUrlWithPrices('https://cleanup.example/item', [0.01, 80, 90])
+            // $20 is wrong, but not far enough from $80 for the insights to leave it out as a bad scrape.
+            ->addUrlWithPrices('https://cleanup.example/item', [20, 80, 90])
             ->create(['notify_price' => null, 'notify_percent' => null]);
-        $bad = $product->prices()->where('price', '<', 1)->firstOrFail();
+        $bad = $product->prices()->where('price', '<', 30)->firstOrFail();
 
-        $this->assertEquals(0.01, $product->fresh()->getPriceCacheAggregate('min'));
-        $this->assertEquals(0.01, $product->fresh()->insights_cache['stats']['lowest']);
+        $this->assertEquals(20, $product->fresh()->getPriceCacheAggregate('min'));
+        $this->assertEquals(20, $product->fresh()->insights_cache['stats']['lowest']);
 
         $cleanup = app(PriceHistoryCleanup::class);
         $snapshot = $cleanup->snapshot($user, $product, [$bad->getKey()]);
@@ -283,6 +284,13 @@ class PriceHistoryCleanupTest extends TestCase
 
         $this->expectException(ValidationException::class);
         $this->cleanup->validateFilters(['min_price' => 30]);
+    }
+
+    public function test_a_filter_for_zero_or_less_needs_no_listing(): void
+    {
+        $this->assertSame(['max_price' => 0], $this->cleanup->validateFilters(['max_price' => 0]));
+        $this->assertTrue($this->cleanup->listingRequired(['min_price' => 0, 'max_price' => 0]));
+        $this->assertTrue($this->cleanup->listingRequired(['max_price' => 1]));
     }
 
     public function test_a_deleted_listing_filter_returns_no_records(): void

@@ -15,6 +15,7 @@ use App\Services\Helpers\SettingsHelper;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\View;
 use Tests\TestCase;
@@ -565,5 +566,33 @@ class ProductTest extends TestCase
         return Product::factory()
             ->addUrlWithPrices($url, $prices)
             ->createOne($attrs);
+    }
+
+    public function test_price_history_keeps_the_last_price_of_each_day(): void
+    {
+        $product = $this->createOneProductWithUrlAndPrices(prices: [40]);
+        $url = $product->urls->first();
+        $this->travelTo(now()->setTime(22, 0));
+        $url->prices()->update(['created_at' => now()->subDays(2)]);
+
+        // A drop in the morning, then a rise in the evening: the day ends at $70.
+        $url->prices()->create(['price' => 50, 'unit_price' => 50, 'store_id' => $url->store_id, 'created_at' => now()->setTime(8, 0)]);
+        $url->prices()->create(['price' => 70, 'unit_price' => 70, 'store_id' => $url->store_id, 'created_at' => now()->setTime(20, 0)]);
+
+        $history = $product->fresh()->getPriceHistory();
+
+        $this->assertEquals(70, $history[$url->id]->get(now()->toDateString()));
+    }
+
+    /**
+     * Some stores send titles with HTML entities. Titles saved before the
+     * cleaner decoded them still read as plain text.
+     */
+    public function test_title_reads_html_entities_as_text(): void
+    {
+        $product = Product::factory()->create();
+        DB::table('products')->where('id', $product->id)->update(['title' => 'Radio &amp; USB-C']);
+
+        $this->assertSame('Radio & USB-C', $product->fresh()->title);
     }
 }
