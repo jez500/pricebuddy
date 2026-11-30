@@ -6,8 +6,10 @@ use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProductResource\Widgets\PriceHistoryTable;
 use App\Models\Price;
 use App\Models\Product;
+use App\Models\Store;
 use App\Models\Url;
 use App\Models\User;
+use Filament\Tables\Table;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
@@ -227,5 +229,123 @@ class PriceHistoryTableTest extends TestCase
             ->assertSee('No matching price records');
         $this->assertSame(1, $this->product->urls()->count());
         $this->assertEquals(0, $this->product->fresh()->current_price);
+    }
+
+    public function test_filters_apply_as_they_change_without_the_apply_button(): void
+    {
+        $url = $this->product->urls()->firstOrFail();
+        $rows = $url->prices()->reorder('id')->get();
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->set('filters.listing_id', $url->id)
+            ->set('filters.max_price', 50)
+            ->assertHasNoErrors()
+            ->assertCanSeeTableRecords([$rows[0], $rows[1]])
+            ->assertCanNotSeeTableRecords([$rows[2]])
+            ->assertDontSee('Apply filters')
+            ->assertSee('Filters apply as you change them.');
+    }
+
+    public function test_the_range_shortcut_limits_records_to_recent_days(): void
+    {
+        $url = $this->product->urls()->firstOrFail();
+        $old = $url->prices()->create(['price' => 70, 'unit_price' => 70, 'store_id' => $url->store_id, 'created_at' => now()->subDays(20)]);
+        $component = Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->assertCanSeeTableRecords([$old])
+            ->set('filters.range', '7d')
+            ->assertHasNoErrors()
+            ->assertCanNotSeeTableRecords([$old])
+            ->assertCanSeeTableRecords($url->prices()->whereKeyNot($old->id)->get());
+
+        $component->set('filters.range', 'all')->assertCanSeeTableRecords([$old]);
+    }
+
+    public function test_only_changes_hides_readings_that_repeat_the_previous_price(): void
+    {
+        $product = Product::factory()->for($this->user)
+            ->addUrlWithPrices('https://repeat.example/item', [40, 40, 50])->create();
+        $rows = $product->prices()->reorder('id')->get();
+        Livewire::test(PriceHistoryTable::class, ['record' => $product->id])
+            ->assertCanSeeTableRecords($rows)
+            ->set('filters.changes_only', true)
+            ->assertCanSeeTableRecords([$rows[0], $rows[2]])
+            ->assertCanNotSeeTableRecords([$rows[1]]);
+    }
+
+    public function test_the_change_column_compares_with_the_previous_reading(): void
+    {
+        $rows = $this->product->prices()->reorder('id')->get();
+        $component = Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id]);
+        $changes = $component->instance()->priceChanges();
+
+        $this->assertNull($changes[$rows[0]->id]);
+        $this->assertEqualsWithDelta(10.0, $changes[$rows[1]->id], 0.001);
+        $this->assertEqualsWithDelta(10.0, $changes[$rows[2]->id], 0.001);
+        $component->assertSee('pb-change--up', false);
+    }
+
+    /**
+     * The setUp readings are on three days. Two readings on one more day go
+     * in one group, under that day's heading.
+     */
+    public function test_rows_are_grouped_by_day(): void
+    {
+        $url = $this->product->urls()->firstOrFail();
+        $day = now()->subDays(10)->setTime(9, 0);
+        $url->prices()->create(['price' => 71, 'unit_price' => 71, 'store_id' => $url->store_id, 'created_at' => $day]);
+        $url->prices()->create(['price' => 72, 'unit_price' => 72, 'store_id' => $url->store_id, 'created_at' => $day->copy()->addHours(5)]);
+        $headings = [now()->subDays(10), now()->subDays(3), now()->subDays(2), now()->subDays(1)];
+
+        $html = Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->assertSet('tableGrouping', 'created_at')
+            ->assertSee('Every recorded price')
+            ->assertSeeInOrder(array_map(fn ($date): string => $date->translatedFormat(Table::$defaultDateDisplayFormat), array_reverse($headings)))
+            ->html();
+
+        // Both readings of the earlier day sit after its heading, and no other heading comes between them.
+        $older = $headings[0]->translatedFormat(Table::$defaultDateDisplayFormat);
+        $group = substr($html, (int) strpos($html, $older));
+        $this->assertMatchesRegularExpression('/\$71\.00/', $group);
+        $this->assertMatchesRegularExpression('/\$72\.00/', $group);
+        $this->assertStringNotContainsString($headings[1]->translatedFormat(Table::$defaultDateDisplayFormat), $group);
+    }
+
+    public function test_suspect_zero_prices_show_a_banner_that_filters_to_them(): void
+    {
+        $url = $this->product->urls()->firstOrFail();
+        $zero = $url->prices()->create(['price' => 0, 'unit_price' => 0, 'store_id' => $url->store_id]);
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->set('filters.min_price', 5)
+            ->assertSee('1 reading of zero or less')
+            ->assertSee('Show them')
+            ->call('showSuspectPrices')
+            ->assertHasNoErrors()
+            ->assertSet('filters.max_price', 0)
+            ->assertSet('filters.min_price', null)
+            ->assertCanSeeTableRecords([$zero])
+            ->assertCountTableRecords(1);
+    }
+
+    public function test_a_price_filter_needs_no_listing_when_every_listing_uses_one_currency(): void
+    {
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->set('filters.min_price', 1)
+            ->assertHasNoErrors()
+            ->assertSet('appliedFilters.min_price', 1);
+    }
+
+    public function test_a_price_filter_needs_a_listing_when_listings_use_different_currencies(): void
+    {
+        $eurStore = Store::factory()->create(['settings' => ['locale_settings' => ['locale' => 'de_DE', 'currency' => 'EUR']]]);
+        Url::factory()->for($this->product)->for($eurStore)->create();
+
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->set('filters.min_price', 1)
+            ->assertHasErrors(['filters.listing_id']);
+    }
+
+    public function test_no_banner_without_suspect_prices(): void
+    {
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->assertDontSee('of zero or less');
     }
 }

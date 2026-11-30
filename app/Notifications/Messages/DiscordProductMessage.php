@@ -154,7 +154,7 @@ class DiscordProductMessage extends GenericNotificationMessage
         $message->thumbnailUrl = $url->product?->image;
         $message->historyUrl = $url->product?->view_url ? url($url->product->view_url) : '';
         $message->field(__('Store'), self::escapeMarkdown((string) $url->store_name));
-        $message->field(__('Availability'), $url->getAvailabilityStatus()?->getLabel() ?? __('In Stock'));
+        $message->field(__('Availability'), $url->getAvailabilityStatus()?->getLabel() ?? __('In stock'));
 
         return $message;
     }

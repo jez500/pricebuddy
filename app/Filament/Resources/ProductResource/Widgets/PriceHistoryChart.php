@@ -15,23 +15,26 @@ use Illuminate\Support\Collection;
  */
 class PriceHistoryChart extends ChartWidget
 {
+    /**
+     * Store line colours. They avoid teal (brand and good price), green, rose (bad price),
+     * violet (alerts) and amber (system health), so each colour keeps one meaning.
+     */
     const CHART_COLORS = [
-        AdminPanelProvider::PRIMARY_COLOR,
-        Color::Pink,
-        Color::Yellow,
-        Color::Purple,
-        Color::Emerald,
-        Color::Violet,
-        Color::Sky,
-        Color::Amber,
         Color::Blue,
+        Color::Orange,
+        Color::Cyan,
+        Color::Fuchsia,
+        Color::Indigo,
+        Color::Lime,
+        Color::Sky,
+        Color::Stone,
     ];
 
     public Model|Product|null $record = null;
 
     protected static ?string $maxHeight = '300px';
 
-    protected static ?string $heading = 'Store price history';
+    protected static ?string $heading = 'Price by store';
 
     protected static ?string $pollingInterval = null;
 
@@ -61,17 +64,21 @@ class PriceHistoryChart extends ChartWidget
 
         $datasets = [];
 
-        $urls = Url::findMany($history->keys())->values();
+        $urlIds = $history->keys()->sort()->values()->all();
+        $urls = Url::findMany($urlIds)->sortBy('id')->values();
 
-        foreach ($urls as $idx => $url) {
+        foreach ($urls as $url) {
             $data = $history->get($url->id);
+            $color = self::storeColor($url->id, $urlIds);
 
             $datasets[] = [
                 'label' => $url->store?->name,
                 'data' => $data,
-                'backgroundColor' => 'rgba('.$this->getDatasetColor($idx).', 0.4)',
-                'borderColor' => 'rgba('.$this->getDatasetColor($idx).', 0.9)',
-                'fill' => true,
+                'backgroundColor' => 'rgba('.$color.', 0.4)',
+                'borderColor' => 'rgba('.$color.', 0.9)',
+                // Store lines are not filled. Filled areas stack and hide the
+                // best-price and average lines.
+                'fill' => false,
                 'tension' => 0.2,
             ];
         }
@@ -102,13 +109,28 @@ class PriceHistoryChart extends ChartWidget
             'spanGaps' => true,
         ];
 
-        // Flat target line when a notify price is configured.
+        // Flat average line, from the same prices as the best-price line.
+        $bestPrices = array_filter($bestByDate, fn ($price): bool => $price !== null && $price > 0);
+        if ($bestPrices !== []) {
+            $datasets[] = [
+                'label' => 'Average',
+                'data' => array_fill(0, count($labels), round(array_sum($bestPrices) / count($bestPrices), 2)),
+                'borderColor' => 'rgba('.Color::Zinc[400].', 0.9)',
+                'backgroundColor' => 'rgba(0, 0, 0, 0)',
+                'borderWidth' => 1,
+                'borderDash' => [5, 5],
+                'pointRadius' => 0,
+                'fill' => false,
+            ];
+        }
+
+        // Flat target line when a notify price is configured. Alerts are violet.
         if ($this->record->notify_price !== null) {
             $target = (float) $this->record->notify_price;
             $datasets[] = [
                 'label' => 'Your target',
                 'data' => array_fill(0, count($labels), $target),
-                'borderColor' => 'rgba(239, 68, 68, 0.9)',
+                'borderColor' => 'rgba('.Color::Violet[600].', 0.9)',
                 'backgroundColor' => 'rgba(0, 0, 0, 0)',
                 'borderWidth' => 1,
                 'borderDash' => [5, 5],
@@ -161,12 +183,20 @@ class PriceHistoryChart extends ChartWidget
             ->toArray();
     }
 
-    protected function getDatasetColor(int $idx)
+    /**
+     * The line colour of one listing, as "r, g, b". Colours follow the listing
+     * id, so a store keeps its colour on every Insights card.
+     *
+     * @param  list<int>  $urlIds  the ids of every listing in the chart
+     */
+    public static function storeColor(int $urlId, array $urlIds): string
     {
-        if (isset(self::CHART_COLORS[$idx])) {
-            return self::CHART_COLORS[$idx][500];
-        } else {
-            return Color::Gray[500];
-        }
+        $sorted = $urlIds;
+        sort($sorted);
+        $index = array_search($urlId, $sorted, true);
+
+        return $index !== false && isset(self::CHART_COLORS[$index])
+            ? self::CHART_COLORS[$index][500]
+            : Color::Gray[500];
     }
 }

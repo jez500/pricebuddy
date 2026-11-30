@@ -19,11 +19,11 @@ class StockStatusTest extends TestCase
 
     public function test_all_cases_have_labels()
     {
-        $this->assertSame('In Stock', StockStatus::InStock->getLabel());
-        $this->assertSame('Pre-Order', StockStatus::PreOrder->getLabel());
-        $this->assertSame('Back Order', StockStatus::BackOrder->getLabel());
-        $this->assertSame('Special Order', StockStatus::SpecialOrder->getLabel());
-        $this->assertSame('Out of Stock', StockStatus::OutOfStock->getLabel());
+        $this->assertSame('In stock', StockStatus::InStock->getLabel());
+        $this->assertSame('Pre-order', StockStatus::PreOrder->getLabel());
+        $this->assertSame('Back order', StockStatus::BackOrder->getLabel());
+        $this->assertSame('Special order', StockStatus::SpecialOrder->getLabel());
+        $this->assertSame('Out of stock', StockStatus::OutOfStock->getLabel());
         $this->assertSame('Discontinued', StockStatus::Discontinued->getLabel());
     }
 

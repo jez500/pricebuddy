@@ -131,7 +131,8 @@ class AiConfigHealer
             return $scrapeResult;
         }
 
-        $html = data_get($scrapeResult, 'body');
+        // A block page is not the product page, so healing ignores its body and fetches a fresh page.
+        $html = data_get($scrapeResult, ScrapeUrl::BLOCKED_PAGE_KEY) ? null : data_get($scrapeResult, 'body');
 
         // A failed fetch has no page, so healing fetches a fresh one, static then in the
         // browser. That is how a store blocked by a challenge page (eg a 403) recovers.
@@ -418,6 +419,10 @@ class AiConfigHealer
      */
     protected function isBlockedFetch(array $scrapeResult): bool
     {
+        if (data_get($scrapeResult, ScrapeUrl::BLOCKED_PAGE_KEY)) {
+            return true;
+        }
+
         return collect(data_get($scrapeResult, 'errors', []))
             ->contains(fn (mixed $error): bool => in_array((int) data_get($error, 'code'), self::BLOCKED_FETCH_STATUSES, true));
     }

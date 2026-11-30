@@ -122,6 +122,33 @@ class DeterministicHealTest extends TestCase
         $this->assertArrayNotHasKey(ScrapeUrl::SCRAPE_FAILED_KEY, $result);
     }
 
+    /**
+     * A store can send a challenge page with HTTP 200. The scrape marks it as a block
+     * page, and healing fetches a fresh page, as it does for a 403.
+     */
+    public function test_heals_a_block_page_through_the_browser(): void
+    {
+        $this->mock(AiService::class, fn ($m) => $m->shouldReceive('runAgent')->never());
+
+        WebScraper::shouldReceive('make')->andReturnUsing(
+            fn (string $service) => (new WebScraperFake)->setBody($service === 'api' ? $this->schemaOrgHtml() : '<title>Just a moment...</title>'),
+        );
+
+        $url = $this->urlForNewStore();
+
+        $result = AiConfigHealer::new()->heal($url, [
+            'store' => $url->store,
+            'body' => '<html><head><title>Just a moment...</title></head><body></body></html>',
+            'errors' => [],
+            ScrapeUrl::SCRAPE_FAILED_KEY => true,
+            ScrapeUrl::BLOCKED_PAGE_KEY => true,
+        ]);
+
+        $this->assertSame('api', data_get($url->store->fresh()->settings, 'scraper_service'));
+        $this->assertNotEmpty($result['price'] ?? null);
+        $this->assertArrayNotHasKey(ScrapeUrl::SCRAPE_FAILED_KEY, $result);
+    }
+
     public function test_failed_fetch_stays_failed_when_healing_cannot_recover_it(): void
     {
         $this->mock(AiService::class, fn ($m) => $m->shouldReceive('runAgent')->andReturn(null));

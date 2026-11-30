@@ -3,14 +3,17 @@
 namespace App\Filament\Resources\TagResource\Pages;
 
 use App\Filament\Resources\TagResource;
+use App\Filament\Traits\HasPhoneFormBar;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
 
 class EditTag extends EditRecord
 {
+    use HasPhoneFormBar;
+
     protected static string $resource = TagResource::class;
 
-    protected function getHeaderActions(): array
+    protected function formHeaderActions(): array
     {
         return [
             Actions\DeleteAction::make(),
