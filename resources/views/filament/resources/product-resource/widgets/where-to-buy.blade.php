@@ -117,6 +117,9 @@
                                         @endif
                                     </td>
                                     <td class="pb-num">{{ $row['hasVisiblePrice'] ? $row['unitPrice'] : '—' }}</td>
+                                    @if ($unit)
+                                        <td class="pb-num">{{ $row['hasVisiblePrice'] ? ($row['packPrice'] ?? '—') : '—' }}</td>
+                                    @endif
                                     <td><span class="pb-pill pb-pill--fair">{{ __($row['cache']->getStockStatusLabel()) }}</span></td>
                                     <td>
                                         <div class="pb-where__actions">

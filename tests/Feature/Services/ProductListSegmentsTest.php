@@ -3,6 +3,7 @@
 namespace Tests\Feature\Services;
 
 use App\Models\Product;
+use App\Models\Url;
 use App\Models\User;
 use App\Services\ProductListSegments;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -100,5 +101,20 @@ class ProductListSegmentsTest extends TestCase
         Product::factory()->create(['user_id' => $other->id, 'paused' => true]);
 
         $this->assertSame(0, (new ProductListSegments($this->user))->count('paused'));
+    }
+
+    /**
+     * A listing with no price yet has no cache row. The attention filter
+     * counts it, as the Needs attention panel does.
+     */
+    public function test_attention_segment_holds_a_product_with_a_listing_without_any_price(): void
+    {
+        $product = $this->productWithVerdict('average');
+        $cache = $product->price_cache;
+        $cache[0]['last_scrape'] = now()->toDateTimeString();
+        $product->forceFill(['price_cache' => $cache])->saveQuietly();
+        Url::factory()->for($product)->create(['url' => 'https://example.org/never']);
+
+        $this->assertSame([$product->id], (new ProductListSegments($this->user))->ids('attention'));
     }
 }

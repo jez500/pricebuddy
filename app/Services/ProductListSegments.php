@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Dto\PriceCacheDto;
 use App\Enums\Trend;
 use App\Models\Product;
+use App\Models\Url;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -63,8 +64,7 @@ class ProductListSegments
             'pricey' => $product->trend === Trend::Up->value,
             'alerts' => ! empty($product->notify_price) || ! empty($product->notify_percent)
                 || $product->notify_in_stock || $product->notify_on_change,
-            'attention' => ! $product->paused && $product->getPriceCache()
-                ->contains(fn (PriceCacheDto $price): bool => ! $price->isLastScrapeSuccessful()),
+            'attention' => ! $product->paused && self::hasFailingListing($product),
             'paused' => (bool) $product->paused,
             default => false,
         };
@@ -77,6 +77,25 @@ class ProductListSegments
     {
         return $this->products ??= Product::query()
             ->where('user_id', $this->user->id)
+            ->with('urls')
             ->get();
+    }
+
+    /**
+     * Whether the last check of a listing failed, or a listing has no price
+     * yet. A listing without a price has no cache row. This is the rule of
+     * the Needs attention panel.
+     */
+    private static function hasFailingListing(Product $product): bool
+    {
+        $cache = $product->getPriceCache();
+
+        if ($cache->contains(fn (PriceCacheDto $price): bool => ! $price->isLastScrapeSuccessful())) {
+            return true;
+        }
+
+        $cachedUrlIds = $cache->map(fn (PriceCacheDto $price): ?int => $price->getUrlId())->filter()->all();
+
+        return $product->urls->contains(fn (Url $url): bool => ! in_array($url->id, $cachedUrlIds, true));
     }
 }

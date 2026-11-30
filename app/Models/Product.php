@@ -857,12 +857,24 @@ class Product extends Model
             ->get();
 
         $converter = CurrencyConverter::new();
+        $converting = $convert && $converter->isEnabled();
+        $currencies = $converter->storeCurrencies($prices->flatMap(fn ($row): array => [$row->price_store_id, $row->store_id]));
+
+        // A URL can move to a store in another currency, and it keeps its old prices.
+        // Keep only the prices in the currency of the URL's current store. A price
+        // that is converted is in the default currency.
+        $inCurrency = function (?int $storeId) use ($converting, $converter, $currencies): ?string {
+            $currency = $currencies->get($storeId);
+
+            return $converting && $converter->shouldConvert($currency) ? $converter->targetCurrency() : ($currency === null ? null : strtoupper($currency));
+        };
+        $prices = $prices
+            ->filter(fn (object $row): bool => $inCurrency($row->price_store_id ?? $row->store_id) === $inCurrency($row->store_id))
+            ->values();
 
         // Convert each observation with the currency of the store it was recorded at
         // (a URL can move to another store) and the rate of its own date.
-        if ($convert && $converter->isEnabled() && $prices->isNotEmpty()) {
-            $currencies = $converter->storeCurrencies($prices->map(fn ($row) => $row->price_store_id ?? $row->store_id));
-
+        if ($converting && $prices->isNotEmpty()) {
             $prices->each(function (object $row) use ($converter, $currencies, $priceColumn): void {
                 $currency = $currencies->get($row->price_store_id ?? $row->store_id);
 

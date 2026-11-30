@@ -6,6 +6,7 @@ use App\Dto\PriceCacheDto;
 use App\Dto\ProductPageDto;
 use App\Enums\StockStatus;
 use App\Models\Product;
+use App\Models\Store;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -113,5 +114,29 @@ class ProductPageDtoTest extends TestCase
         $this->assertNotNull($target);
         $this->assertSame('$10.00', $target['price']);
         $this->assertSame('$2.00 away', $target['note']);
+    }
+
+    /**
+     * A listing that moved to a store in another currency keeps its old
+     * prices. Without conversion they are in another currency, so the
+     * history leaves them out and the 12-month low does not use them.
+     */
+    public function test_prices_from_a_former_store_in_another_currency_are_left_out(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/moved', [5, 50, 60, 55])
+            ->create(['user_id' => $user->id]);
+        $url = $product->urls()->firstOrFail();
+        $url->store->update(['settings' => ['locale_settings' => ['locale' => 'en_US', 'currency' => 'USD']]]);
+        $eurStore = Store::factory()->create(['settings' => ['locale_settings' => ['locale' => 'de_DE', 'currency' => 'EUR']]]);
+        $url->prices()->where('price', 5)->update(['store_id' => $eurStore->id]);
+        $product->updatePriceCache();
+        $product->updateInsightsCache();
+        $product = $product->fresh();
+
+        $this->assertNotContains(5.0, $product->getPriceHistory(convert: false)->get($url->id)->map(fn ($price): float => (float) $price)->all());
+        $this->assertSame('$50.00', ProductPageDto::fromProduct($product)->lowestEverPrice);
     }
 }

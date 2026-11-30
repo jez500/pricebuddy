@@ -3,6 +3,7 @@
 namespace Tests\Feature\Filament;
 
 use App\Dto\ProductCardDto;
+use App\Enums\StockStatus;
 use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProductResource\Widgets\ProductUrlStats;
 use App\Models\Product;
@@ -106,5 +107,20 @@ class ViewProductOverviewTest extends TestCase
         Livewire::test(ProductUrlStats::class, ['record' => $product->fresh()])
             ->assertSee('Pack price')
             ->assertSee('$72.00');
+    }
+
+    /**
+     * An out-of-stock pack shows its pack price as well as its unit price.
+     */
+    public function test_an_out_of_stock_pack_shows_its_pack_price(): void
+    {
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/single', [10, 10])
+            ->addUrlWithPrices('https://example.org/six-pack', [72, 66], 6, StockStatus::OutOfStock)
+            ->create(['user_id' => $this->user->id]);
+
+        Livewire::test(ProductUrlStats::class, ['record' => $product->fresh()])
+            ->assertSee('$11.00')
+            ->assertSee('$66.00');
     }
 }
