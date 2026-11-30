@@ -12,11 +12,18 @@ class SettingsHelper
 {
     public static ?array $settings = null;
 
+    /**
+     * True after the settings table is found. The table does not go away after
+     * the migrations make it, so the check runs only until it passes. A false
+     * result is not kept, because an install can run its migrations later.
+     */
+    protected static bool $hasSettingsTable = false;
+
     public static function getSettings(): array
     {
         try {
             return static::$settings ??
-                (config('app.key') && Schema::hasTable('settings')
+                (config('app.key') && static::hasSettingsTable()
                     ? AppSettings::new()->toArray()
                     : []
                 );
@@ -27,6 +34,11 @@ class SettingsHelper
         } catch (Exception $e) {
             return [];
         }
+    }
+
+    protected static function hasSettingsTable(): bool
+    {
+        return static::$hasSettingsTable = static::$hasSettingsTable || Schema::hasTable('settings');
     }
 
     public static function getSetting(string $name, $default = null): mixed

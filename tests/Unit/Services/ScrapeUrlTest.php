@@ -9,6 +9,7 @@ use App\Services\ScrapeUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 use Tests\Traits\ScraperTrait;
 use Yoeriboven\LaravelLogDb\Models\LogMessage;
@@ -99,6 +100,27 @@ class ScrapeUrlTest extends TestCase
         $this->assertEmpty($result['price']);
 
         $this->assertSame(1, LogMessage::where('message', 'Error scraping URL 3 times')->count());
+    }
+
+    /**
+     * A failed scrape logs the start of the page, enough to see a captcha or a
+     * block page. A whole page can be over 1 MB, and the log keeps it for days.
+     */
+    public function test_failed_scrape_logs_only_the_start_of_the_page()
+    {
+        LogMessage::query()->delete();
+
+        $html = '<html><head><title>Blocked</title></head><body>'.str_repeat('x', 50_000).'</body></html>';
+        Http::fake(['*' => Http::response($html)]);
+
+        ScrapeUrl::new(self::TEST_URL)->setMaxAttempts(1)->scrape();
+
+        $log = LogMessage::query()->where('message', 'Error scraping URL 1 times')->sole();
+        $logged = data_get($log->context, 'scraped_html');
+
+        $this->assertStringStartsWith('<html><head><title>Blocked</title>', $logged);
+        $this->assertLessThanOrEqual(ScrapeUrl::LOGGED_HTML_LENGTH + 100, mb_strlen($logged));
+        $this->assertStringContainsString('characters not logged', $logged);
     }
 
     public function test_get_store_returns_correct_store()
@@ -291,6 +313,76 @@ HTML),
 
         $this->assertTrue($result[ScrapeUrl::NOT_FOUND_KEY] ?? false);
         $this->assertArrayNotHasKey(ScrapeUrl::SCRAPE_FAILED_KEY, $result);
+    }
+
+    /**
+     * Block and captcha pages that a store can send with status 200. The browser
+     * scraper also returns them without the store's error status.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function blockedPageCases(): array
+    {
+        return [
+            'cloudflare block' => ['<html><head><title>Attention Required! | Cloudflare</title></head><body><h1>Sorry, you have been blocked</h1></body></html>'],
+            'cloudflare challenge' => ['<html><head><title>Just a moment...</title></head><body></body></html>'],
+            'cloudflare error details' => ['<html><head><title>Example Store</title></head><body><div id="cf-error-details">Access denied</div></body></html>'],
+            'amazon captcha' => ['<html><head><title>Amazon.com</title></head><body><form action="/errors/validateCaptcha">Type the characters</form></body></html>'],
+            'amazon robot check' => ['<html><head><title>Robot Check</title></head><body></body></html>'],
+            'access denied' => ['<html><head><title>Access Denied</title></head><body>You don\'t have permission</body></html>'],
+            'datadome captcha' => ['<html><head><title>example.com</title></head><body><iframe src="https://geo.captcha-delivery.com/captcha/"></iframe></body></html>'],
+            'perimeterx captcha' => ['<html><head><title>Access to this page has been denied</title></head><body><div id="px-captcha"></div></body></html>'],
+        ];
+    }
+
+    /**
+     * A block page says nothing about the product. With "missing price means out of
+     * stock" on, it would read as out of stock, and the next good scrape would send
+     * a false "back in stock" alert.
+     */
+    #[DataProvider('blockedPageCases')]
+    public function test_a_block_page_is_a_failed_scrape(string $html)
+    {
+        $this->store->update([
+            'scrape_strategy' => [
+                'title' => ['type' => 'selector', 'value' => 'title'],
+                'price' => ['type' => 'selector', 'value' => '.price'],
+            ],
+            'settings' => array_merge($this->store->settings ?? [], ['missing_price_out_of_stock' => true]),
+        ]);
+
+        Http::fake(['*' => Http::response($html)]);
+
+        $result = ScrapeUrl::new(self::TEST_URL)->setMaxAttempts(1)->scrape();
+
+        $this->assertTrue($result[ScrapeUrl::SCRAPE_FAILED_KEY] ?? false);
+        $this->assertFalse(ScrapeUrl::hasStockResult($result, $this->store->fresh()->scrape_strategy->availability ?? null));
+    }
+
+    /**
+     * Cloudflare adds its challenge script to normal pages too, and a product can
+     * have a block-page phrase in its name.
+     */
+    public function test_a_product_page_is_not_a_block_page()
+    {
+        $this->store->update([
+            'scrape_strategy' => [
+                'title' => ['type' => 'selector', 'value' => 'title'],
+                'price' => ['type' => 'selector', 'value' => '.price'],
+            ],
+        ]);
+
+        Http::fake(['*' => Http::sequence()
+            ->push('<html><head><title>Example product</title><script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script></head><body><span class="price">$25</span></body></html>')
+            ->push('<html><head><title>Access Denied (Blu-ray) | Example Store</title></head><body><span class="price">$15</span></body></html>'),
+        ]);
+
+        foreach (['$25', '$15'] as $price) {
+            $result = ScrapeUrl::new(self::TEST_URL)->setMaxAttempts(1)->scrape(['use_cache' => false]);
+
+            $this->assertArrayNotHasKey(ScrapeUrl::SCRAPE_FAILED_KEY, $result);
+            $this->assertSame($price, $result['price']);
+        }
     }
 
     /**

@@ -496,8 +496,24 @@ class Product extends Model
      */
     public function getPrimaryImageAttribute(): string
     {
-        return empty($this->image)
-            ? asset('/images/placeholder.png')
+        return $this->absoluteImageUrl() ?? asset('/images/placeholder.png');
+    }
+
+    /**
+     * The product image as a full URL, or null when the product has no image.
+     *
+     * A store can save a relative path, such as a local image proxy. A relative
+     * path does not load in an email or a chat message, so it gets the app URL.
+     * A protocol-relative URL ("//cdn…") stays as it is.
+     */
+    public function absoluteImageUrl(): ?string
+    {
+        if (empty($this->image)) {
+            return null;
+        }
+
+        return str_starts_with($this->image, '/') && ! str_starts_with($this->image, '//')
+            ? url($this->image)
             : $this->image;
     }
 
