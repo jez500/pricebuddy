@@ -73,6 +73,12 @@ class ScrapeUrl
     public const string SCRAPE_FAILED_KEY = 'scrape_failed';
 
     /**
+     * Marks a scrape result whose page was a block or captcha page sent with a success
+     * status. The result also has SCRAPE_FAILED_KEY. Healing treats it like a 403.
+     */
+    public const string BLOCKED_PAGE_KEY = 'blocked_page';
+
+    /**
      * The stock status and matched variants for a URL that tracks a variant. Read via
      * self::resolveStockStatus() so the store's availability match config can't
      * re-interpret it.
@@ -337,6 +343,12 @@ class ScrapeUrl
                     : null;
             }
 
+            $imageSlot = $strategy->image ?? null;
+
+            if (filled($output['image'] ?? null) && $imageSlot instanceof StandardStrategyDto && blank($imageSlot->prepend)) {
+                $output['image'] = self::resolveAgainstPage($output['image'], $this->url);
+            }
+
             $output['body'] = $page->getBody();
             $output['errors'] = $scraper->getErrors();
             $output = $this->applyNotFoundPageGuards($output);
@@ -348,6 +360,7 @@ class ScrapeUrl
                 ]);
 
                 $output[self::SCRAPE_FAILED_KEY] = true;
+                $output[self::BLOCKED_PAGE_KEY] = true;
 
                 return $output;
             }
@@ -572,6 +585,34 @@ class ScrapeUrl
         }
 
         return null;
+    }
+
+    /**
+     * Resolve a relative URL from a page against the URL of that page. An absolute
+     * or protocol-relative URL stays as it is.
+     */
+    public static function resolveAgainstPage(string $value, string $pageUrl): string
+    {
+        if (str_starts_with($value, '//') || preg_match('/^[a-z][a-z0-9+.-]*:/i', $value)) {
+            return $value;
+        }
+
+        $page = parse_url($pageUrl);
+
+        if (! isset($page['scheme'], $page['host'])) {
+            return $value;
+        }
+
+        $origin = $page['scheme'].'://'.$page['host'].(isset($page['port']) ? ':'.$page['port'] : '');
+
+        if (str_starts_with($value, '/')) {
+            return $origin.$value;
+        }
+
+        $path = $page['path'] ?? '/';
+        $directory = substr($path, 0, (int) strrpos($path, '/') + 1);
+
+        return $origin.($directory === '' ? '/' : $directory).$value;
     }
 
     public static function getMethodFromType(string $type): string

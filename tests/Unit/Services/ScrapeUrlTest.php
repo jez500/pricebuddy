@@ -356,6 +356,7 @@ HTML),
         $result = ScrapeUrl::new(self::TEST_URL)->setMaxAttempts(1)->scrape();
 
         $this->assertTrue($result[ScrapeUrl::SCRAPE_FAILED_KEY] ?? false);
+        $this->assertTrue($result[ScrapeUrl::BLOCKED_PAGE_KEY] ?? false);
         $this->assertFalse(ScrapeUrl::hasStockResult($result, $this->store->fresh()->scrape_strategy->availability ?? null));
     }
 
@@ -381,8 +382,45 @@ HTML),
             $result = ScrapeUrl::new(self::TEST_URL)->setMaxAttempts(1)->scrape(['use_cache' => false]);
 
             $this->assertArrayNotHasKey(ScrapeUrl::SCRAPE_FAILED_KEY, $result);
+            $this->assertArrayNotHasKey(ScrapeUrl::BLOCKED_PAGE_KEY, $result);
             $this->assertSame($price, $result['price']);
         }
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: ?string, 2: string}>
+     */
+    public static function scrapedImageCases(): array
+    {
+        return [
+            'root relative' => ['/images/a.jpg', null, 'https://example.com/images/a.jpg'],
+            'path relative' => ['img/a.jpg', null, 'https://example.com/shop/img/a.jpg'],
+            'protocol relative' => ['//cdn.example.net/a.jpg', null, '//cdn.example.net/a.jpg'],
+            'absolute' => ['https://cdn.example.net/a.jpg', null, 'https://cdn.example.net/a.jpg'],
+            'prepended app path' => ['https://cdn.example.net/a.jpg', '/proxy.php?u=', '/proxy.php?u=https://cdn.example.net/a.jpg'],
+        ];
+    }
+
+    /**
+     * A relative image src is relative to the store page, not to PriceBuddy. A store
+     * that prepends its own path, such as a local image proxy, keeps that path.
+     */
+    #[DataProvider('scrapedImageCases')]
+    public function test_a_relative_image_resolves_against_the_scraped_page(string $src, ?string $prepend, string $expected)
+    {
+        $this->store->update([
+            'scrape_strategy' => [
+                'title' => ['type' => 'selector', 'value' => 'title'],
+                'price' => ['type' => 'selector', 'value' => '.price'],
+                'image' => ['type' => 'selector', 'value' => 'img|src', 'prepend' => $prepend],
+            ],
+        ]);
+
+        Http::fake(['*' => Http::response('<html><head><title>Example product</title></head><body><span class="price">$25</span><img src="'.$src.'"></body></html>')]);
+
+        $result = ScrapeUrl::new('https://example.com/shop/item?id=1')->setMaxAttempts(1)->scrape(['use_cache' => false]);
+
+        $this->assertSame($expected, $result['image']);
     }
 
     /**
