@@ -49,6 +49,7 @@ class ProductCardDto
         public readonly bool $hasRange = false,
         public readonly int $outlierCount = 0,
         public readonly float $rangeLow = 0.0,
+        public readonly float $rangeHigh = 0.0,
         public readonly ?string $unusualToday = null,
     ) {}
 
@@ -162,6 +163,7 @@ class ProductCardDto
             hasRange: $meterMax > $meterMin,
             outlierCount: $outlierCount,
             rangeLow: $meterMin,
+            rangeHigh: $meterMax,
             unusualToday: $comparable ? self::unusualToday($days, $current) : null,
         );
     }
@@ -178,7 +180,7 @@ class ProductCardDto
         $unusual = self::unusualDays($days);
 
         if (! in_array(true, $unusual, true)) {
-            return [$min, $max, 0];
+            return $current > 0 ? [min($min, $current), max($max, $current), 0] : [$min, $max, 0];
         }
 
         $kept = array_values(array_filter($days, fn (float $value, int $index): bool => ! $unusual[$index], ARRAY_FILTER_USE_BOTH));

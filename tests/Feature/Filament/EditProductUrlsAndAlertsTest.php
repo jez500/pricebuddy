@@ -130,4 +130,29 @@ class EditProductUrlsAndAlertsTest extends TestCase
         $this->assertSame(1, substr_count($html, 'mod-a'));
         $this->assertSame(1, substr_count($html, 'mod-f'));
     }
+
+    public function test_a_listing_whose_first_check_failed_says_so(): void
+    {
+        $product = Product::factory()->create(['user_id' => $this->user->id]);
+        Url::factory()->for($product)->create(['last_checked_at' => now(), 'last_check_failed' => true]);
+        $product->updatePriceCache();
+
+        Livewire::test(UrlsTableWidget::class, ['record' => $product->fresh()])
+            ->assertSee('Check failed')
+            ->assertDontSee('Not checked yet');
+    }
+
+    public function test_a_failed_check_gives_the_age_of_the_last_price(): void
+    {
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/item', [30, 20])
+            ->create(['user_id' => $this->user->id]);
+        $url = $product->urls()->first();
+        $url->prices()->update(['created_at' => now()->subDays(3)]);
+        $url->update(['last_checked_at' => now(), 'last_check_failed' => true]);
+        $product->updatePriceCache();
+
+        Livewire::test(UrlsTableWidget::class, ['record' => $product->fresh()])
+            ->assertSee('Check failed · last price 3d ago');
+    }
 }

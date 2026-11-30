@@ -15,7 +15,8 @@
                 </h2>
                 @if ($summary['savings'] > 0)
                     <p class="pb-panel__sub">
-                        {!! __('Together they cost :amount than their average prices.', ['amount' => '<strong class="pb-dash-deals__saving">'.e(__(':amount less', ['amount' => $summary['savingsFormatted']])).'</strong>']) !!}
+                        {{-- The saving compares unit prices, so a multi-pack counts once per unit. --}}
+                        {!! __('Added together, their unit prices are :amount than their average prices.', ['amount' => '<strong class="pb-dash-deals__saving">'.e(__(':amount less', ['amount' => $summary['savingsFormatted']])).'</strong>']) !!}
                     </p>
                 @endif
             @else

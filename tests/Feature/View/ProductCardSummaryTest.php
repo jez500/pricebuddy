@@ -228,4 +228,25 @@ class ProductCardSummaryTest extends TestCase
         $this->blade('<x-product-card :product="$product" />', ['product' => $product])
             ->assertSee('1 unusual price left out of the range', false);
     }
+
+    /**
+     * When the meter leaves out unusual prices and the rest are all the same,
+     * the card does not say "Always". It says how many prices it left out.
+     */
+    public function test_a_flat_range_with_left_out_prices_keeps_the_note(): void
+    {
+        $prices = array_fill(0, 30, 100.0);
+        $prices[10] = 60.0;
+        $prices[] = 100.0;
+        $product = $this->productWithPrices($prices);
+        $card = ProductCardDto::fromProduct($product);
+
+        $this->assertFalse($card->hasRange);
+        $this->assertSame(1, $card->outlierCount);
+
+        $this->blade('<x-product-card :product="$product" />', ['product' => $product])
+            ->assertDontSee('Always '.$card->low.' so far', false)
+            ->assertSee('Usually '.$card->low, false)
+            ->assertSee('1 unusual price left out of the range');
+    }
 }

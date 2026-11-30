@@ -24,7 +24,7 @@
 
     <div
         x-data="{ tab: '{{ $activeTab }}' }"
-        x-init="$watch('tab', (value) => { const url = new URL(window.location); url.searchParams.set('tab', value); history.replaceState(history.state, '', url) })"
+        x-init="$watch('tab', (value) => { const url = new URL(window.location); url.searchParams.set('tab', value); if (value !== 'search') { url.searchParams.delete('searchQuery') } history.replaceState(history.state, '', url) })"
         class="pb-product"
     >
         {{-- Tabs --}}

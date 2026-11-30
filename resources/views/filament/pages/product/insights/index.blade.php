@@ -1,4 +1,5 @@
 @php
+    use App\Dto\PriceCacheDto;
     use App\Enums\Trend;
     use Illuminate\Support\Number;
 
@@ -16,7 +17,7 @@
         fn (string $iso): bool => strtoupper($iso) === $converter->targetCurrency() || $converter->shouldConvert($iso)
     )
         ? $converter->targetCurrency()
-        : ($record->urls->first()?->store?->currency ?? 'USD');
+        : (PriceCacheDto::verdictCurrency($record->getPriceCache()) ?? $record->urls->first()?->store?->currency ?? 'USD');
     $money = fn ($value) => Number::currency((float) $value, in: $currency);
 @endphp
 

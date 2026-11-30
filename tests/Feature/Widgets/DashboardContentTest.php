@@ -93,6 +93,7 @@ class DashboardContentTest extends TestCase
         Livewire::test(ProductStats::class)
             ->assertSee('Good to buy now')
             ->assertSee('2 good deals right now')
+            ->assertSee('Added together, their unit prices are')
             ->assertSee('See all deals')
             ->assertSeeHtml('activeTab=good');
     }
@@ -294,14 +295,14 @@ class DashboardContentTest extends TestCase
 
     /**
      * "Alerts" on the bell and the panel means a notification. The chip means a
-     * product with a target, so it says that.
+     * product with a target price or a price-drop alert, so it says that.
      */
-    public function test_the_target_chip_is_named_has_target(): void
+    public function test_the_alert_chip_is_named_has_price_alert(): void
     {
         $this->product('Echo', [100, 80], 'great', 9, ['notify_price' => 50]);
 
         Livewire::test(ProductStats::class)
-            ->assertSee('Has target')
+            ->assertSee('Has price alert')
             ->assertDontSeeHtml('>Alerts<');
     }
 

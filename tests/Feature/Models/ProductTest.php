@@ -588,11 +588,40 @@ class ProductTest extends TestCase
      * Some stores send titles with HTML entities. Titles saved before the
      * cleaner decoded them still read as plain text.
      */
-    public function test_title_reads_html_entities_as_text(): void
+    /**
+     * The setter decodes a new title once. The getter does not decode it again,
+     * so text that looks like an entity stays as it was saved.
+     */
+    public function test_a_title_is_decoded_once(): void
+    {
+        $product = Product::factory()->create(['title' => 'HTML &amp;amp; guide']);
+
+        $this->assertSame('HTML &amp; guide', $product->fresh()->title);
+    }
+
+    public function test_the_migration_decodes_titles_saved_before_the_setter_decoded_them(): void
     {
         $product = Product::factory()->create();
-        DB::table('products')->where('id', $product->id)->update(['title' => 'Radio &amp; USB-C']);
+        DB::table('products')->where('id', $product->id)->update(['title' => 'Salt &amp; Pepper &#039;Mill&#039;']);
 
-        $this->assertSame('Radio & USB-C', $product->fresh()->title);
+        (require database_path('migrations/2026_11_30_120000_decode_product_titles.php'))->up();
+
+        $this->assertSame("Salt & Pepper 'Mill'", $product->fresh()->title);
+    }
+
+    /**
+     * A price saved without a unit price is its own unit price, also when
+     * currency conversion is off.
+     */
+    public function test_the_unit_price_history_uses_the_price_when_the_unit_price_is_missing(): void
+    {
+        $product = $this->createOneProductWithUrlAndPrices(prices: [40, 30]);
+        $url = $product->urls->first();
+        $newest = $url->prices()->latest('id')->first();
+        DB::table('prices')->where('id', $newest->id)->update(['unit_price' => null]);
+
+        $history = $product->getPriceHistory('unit_price', convert: false)->get($url->id);
+
+        $this->assertSame(30.0, (float) $history->last());
     }
 }

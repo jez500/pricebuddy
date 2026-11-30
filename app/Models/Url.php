@@ -610,12 +610,10 @@ class Url extends Model
             return self::VARIANT_SCRAPE_OK;
         }
 
-        if (data_get($scrapeResult, ScrapeUrl::VARIANT_ERROR_KEY)) {
-            return self::VARIANT_SCRAPE_FAILED;
-        }
+        $variantError = (bool) data_get($scrapeResult, ScrapeUrl::VARIANT_ERROR_KEY);
 
         if (! array_key_exists(ScrapeUrl::VARIANT_FILTER_KEY, $scrapeResult)) {
-            return self::VARIANT_SCRAPE_OK;
+            return $variantError ? self::VARIANT_SCRAPE_FAILED : self::VARIANT_SCRAPE_OK;
         }
 
         $scrapedFor = VariantFilterDto::fromArray($scrapeResult[ScrapeUrl::VARIANT_FILTER_KEY]);
@@ -625,11 +623,12 @@ class Url extends Model
         $stored = $this->exists ? static::query()->whereKey($this->getKey())->value('variant') : $this->variant;
         $tracked = VariantFilterDto::fromArray(is_array($stored) ? $stored : null);
 
+        // A result for another variant is stale, even when it is an error.
         if ($scrapedFor?->key() !== $tracked?->key()) {
             return self::VARIANT_SCRAPE_STALE;
         }
 
-        return $scrapedFor && ! ScrapeUrl::hasVariantResult($scrapeResult)
+        return $variantError || ($scrapedFor && ! ScrapeUrl::hasVariantResult($scrapeResult))
             ? self::VARIANT_SCRAPE_FAILED
             : self::VARIANT_SCRAPE_OK;
     }

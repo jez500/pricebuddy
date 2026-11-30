@@ -141,4 +141,49 @@ class ProductPageDtoTest extends TestCase
         $this->assertNotContains(5.0, $product->getPriceHistory(convert: false)->get($url->id)->map(fn ($price): float => (float) $price)->all());
         $this->assertSame('$50.00', ProductPageDto::fromProduct($product)->lowestEverPrice);
     }
+
+    /**
+     * The meter leaves out an unusual day. The target marker uses the same
+     * range as the meter, so it sits where the meter shows its price.
+     */
+    public function test_the_target_marker_uses_the_meter_range(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $prices = [];
+        for ($day = 0; $day < 30; $day++) {
+            $prices[] = $day % 2 === 0 ? 100.0 : 120.0;
+        }
+        $prices[10] = 20.0;
+        $prices[] = 110.0;
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/item', $prices)
+            ->create(['user_id' => $user->id, 'notify_price' => 110]);
+
+        $page = ProductPageDto::fromProduct($product->fresh());
+
+        $this->assertSame(100.0, $page->card->rangeLow);
+        $this->assertSame(50.0, $page->target['position']);
+    }
+
+    /**
+     * Without currency conversion, a 12-month low from listings in two
+     * currencies has no single currency, so the Alerts tab leaves it out.
+     */
+    public function test_the_alert_context_leaves_out_the_low_for_mixed_currencies(): void
+    {
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/item', [50, 100])
+            ->addUrlWithPrices('https://example.de/item', [90, 90])
+            ->create();
+        /** @var Store $store */
+        $store = $product->urls()->where('url', 'like', '%example.de%')->firstOrFail()->store;
+        $store->update(['settings' => ['locale_settings' => ['locale' => 'de_DE', 'currency' => 'EUR']]]);
+        $product->updatePriceCache();
+
+        $context = (string) ProductPageDto::alertPriceContext($product->fresh());
+
+        $this->assertStringContainsString('Cheapest in stock today', $context);
+        $this->assertStringNotContainsString('12-month low', $context);
+    }
 }

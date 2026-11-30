@@ -33,14 +33,16 @@ class UrlsTableWidget extends BaseWidget
         /** @var Product $product */
         $product = $this->record;
 
-        $caches = $product->getPriceCache()->keyBy(fn (PriceCacheDto $cache): ?int => $cache->getUrlId());
-        $cacheFor = fn (Url $record): ?PriceCacheDto => $caches->get($record->id);
+        // The table is built before an action runs, so a cell reads the cache of
+        // the product it loaded with its row. A row edit then shows its new price.
+        $cacheFor = fn (Url $record): ?PriceCacheDto => $record->product?->getPriceCache()
+            ->first(fn (PriceCacheDto $cache): bool => $cache->getUrlId() === $record->id);
 
         return $table
             ->heading('Product URLs')
             ->description(__('Changes to listings save straight away. Save changes applies to the other tabs.'))
             ->query(
-                $product->urls()->with('store')->getQuery()
+                $product->urls()->with(['store', 'product'])->getQuery()
             )
             ->columns([
                 Tables\Columns\Layout\Split::make([
@@ -79,10 +81,10 @@ class UrlsTableWidget extends BaseWidget
                         ->grow(false),
                     Tables\Columns\TextColumn::make('check_status')
                         ->label('Status')
-                        ->getStateUsing(fn (Url $record): ?string => self::checkStatus($cacheFor($record)))
+                        ->getStateUsing(fn (Url $record): ?string => self::checkStatus($cacheFor($record), $record))
                         ->badge()
-                        ->color(fn (Url $record): string => self::checkFailed($cacheFor($record)) ? 'warning' : 'gray')
-                        ->icon(fn (Url $record): ?string => self::checkFailed($cacheFor($record)) ? 'heroicon-m-exclamation-triangle' : null)
+                        ->color(fn (Url $record): string => self::checkFailed($cacheFor($record), $record) ? 'warning' : 'gray')
+                        ->icon(fn (Url $record): ?string => self::checkFailed($cacheFor($record), $record) ? 'heroicon-m-exclamation-triangle' : null)
                         ->grow(false),
                 ]),
 
@@ -184,28 +186,36 @@ class UrlsTableWidget extends BaseWidget
     }
 
     /**
-     * The result of the last check, in words.
+     * The result of the last check, in words. A listing without a saved price
+     * has no cache entry, so its own check result is used.
      */
-    public static function checkStatus(?PriceCacheDto $cache): ?string
+    public static function checkStatus(?PriceCacheDto $cache, ?Url $url = null): ?string
     {
         if ($cache === null) {
-            return __('Not checked yet');
+            return $url?->last_check_failed ? __('Check failed') : __('Not checked yet');
         }
 
-        $ago = $cache->getLastCheckDate()?->diffForHumans(syntax: CarbonInterface::DIFF_RELATIVE_TO_NOW, short: true);
+        $short = fn (?CarbonInterface $date): ?string => $date?->diffForHumans(syntax: CarbonInterface::DIFF_RELATIVE_TO_NOW, short: true);
 
         if (self::checkFailed($cache)) {
-            return $ago ? __('Check failed · last price :ago', ['ago' => $ago]) : __('Check failed');
+            $priceAgo = $short($cache->getLastScrapeDate());
+
+            return $priceAgo ? __('Check failed · last price :ago', ['ago' => $priceAgo]) : __('Check failed');
         }
 
+        $ago = $short($cache->getLastCheckDate());
         $checked = $ago ? __('Checked :ago', ['ago' => $ago]) : __('Checked');
 
         return $cache->isUnavailable() ? __($cache->getStockStatusLabel()).' · '.$checked : $checked;
     }
 
-    public static function checkFailed(?PriceCacheDto $cache): bool
+    public static function checkFailed(?PriceCacheDto $cache, ?Url $url = null): bool
     {
-        return $cache !== null && (! $cache->isLastScrapeSuccessful() || $cache->isOverdue());
+        if ($cache === null) {
+            return (bool) $url?->last_check_failed;
+        }
+
+        return ! $cache->isLastScrapeSuccessful() || $cache->isOverdue();
     }
 
     public static function notifyVariantNotFound(): void

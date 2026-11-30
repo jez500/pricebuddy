@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Price;
 use App\Models\Product;
+use App\Models\Store;
 use App\Models\Url;
 use App\Models\User;
 use Carbon\Carbon;
@@ -42,8 +43,19 @@ class PriceHistoryCleanup
             return true;
         }
 
-        return $product->urls()->with('store')->get()
-            ->pluck('store.currency')
+        // A listing keeps its prices when it moves to another store, so the
+        // stores of the saved prices count as well as the current stores.
+        $storeIds = Price::query()
+            ->whereHas('url', fn (Builder $query) => $query->where('product_id', $product->getKey()))
+            ->whereNotNull('store_id')
+            ->distinct()
+            ->pluck('store_id')
+            ->merge($product->urls()->pluck('store_id'))
+            ->filter()
+            ->unique();
+
+        return Store::query()->whereIn('id', $storeIds)->get()
+            ->map(fn (Store $store): string => (string) $store->currency)
             ->filter()->unique()->count() > 1;
     }
 

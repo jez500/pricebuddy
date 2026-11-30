@@ -5,6 +5,7 @@ namespace App\Services\Insights;
 use App\Dto\Insights\ListingHistory;
 use App\Dto\Insights\ProductInsightsData;
 use App\Dto\Insights\TargetTrackerData;
+use App\Dto\PriceCacheDto;
 use App\Models\Product;
 use Illuminate\Support\Collection;
 
@@ -36,7 +37,8 @@ class ProductInsights
         }
 
         self::$built ??= new \WeakMap;
-        $raw = $product->getAttributes()['price_cache'] ?? null;
+        // The target tracker reads the target, so a new target builds the insights again.
+        $raw = [$product->getAttributes()['price_cache'] ?? null, $product->getAttributes()['notify_price'] ?? null];
         $memo = self::$built[$product] ?? null;
 
         if ($memo !== null && $memo['raw'] === $raw) {
@@ -60,9 +62,8 @@ class ProductInsights
         $series = (new DailyBestSeriesBuilder)->fromListings($listings);
         $current = $this->currentPrice($product, $series);
 
-        $bestListing = $this->selectBestListing($listings);
-
-        $bestStore = $bestListing?->storeName;
+        // The store of today's price, from the same price cache row as the price.
+        $bestStore = $product->getPriceCache()->first()?->getStoreName() ?? $this->selectBestListing($listings)?->storeName;
 
         $stats = (new PriceStatsCalculator)->calculate($series, $listings, $current);
         $percentile = (new PercentileCalculator)->calculate($series, $current);
@@ -128,6 +129,12 @@ class ProductInsights
         $target = $product->notify_price !== null ? (float) $product->notify_price : null;
 
         if ($target === null || $target <= 0) {
+            return null;
+        }
+
+        // One target cannot be compared with prices in two currencies.
+        $prices = $product->getPriceCache();
+        if ($prices->isNotEmpty() && PriceCacheDto::verdictCurrency($prices) === null) {
             return null;
         }
 

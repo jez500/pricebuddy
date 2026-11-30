@@ -7,6 +7,7 @@ use App\Models\Url;
 use App\Services\AiConfigHealer;
 use App\Services\AiExtractionService;
 use App\Services\Helpers\SettingsHelper;
+use App\Services\ScrapeUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Once;
@@ -100,5 +101,35 @@ class UrlCheckResultTest extends TestCase
         $second = $url->product->fresh()->getPriceCache()->first()->getLastCheckDate();
 
         $this->assertTrue($second->greaterThan($first));
+    }
+
+    /**
+     * A check that started before the variant changed can finish after it.
+     * Its error is about the old variant, so it does not fail the new one.
+     */
+    public function test_a_variant_error_for_an_old_variant_leaves_the_check_state_alone(): void
+    {
+        $url = $this->listing();
+        $url->forceFill(['variant' => ['values' => ['Blue']], 'last_check_failed' => false])->save();
+
+        $url->updatePrice(scrapeResult: [
+            ScrapeUrl::VARIANT_ERROR_KEY => 'Variant not found',
+            ScrapeUrl::VARIANT_FILTER_KEY => ['values' => ['Red']],
+        ]);
+
+        $this->assertFalse($url->fresh()->last_check_failed);
+    }
+
+    public function test_a_variant_error_for_the_tracked_variant_fails_the_check(): void
+    {
+        $url = $this->listing();
+        $url->forceFill(['variant' => ['values' => ['Blue']], 'last_check_failed' => false])->save();
+
+        $url->updatePrice(scrapeResult: [
+            ScrapeUrl::VARIANT_ERROR_KEY => 'Variant not found',
+            ScrapeUrl::VARIANT_FILTER_KEY => ['values' => ['Blue']],
+        ]);
+
+        $this->assertTrue($url->fresh()->last_check_failed);
     }
 }

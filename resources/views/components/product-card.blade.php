@@ -76,8 +76,17 @@
             @endif
         </div>
     @elseif ($card->low)
-        {{-- With one price, or the same price every day, a meter would show nothing. --}}
-        <p class="pb-card__meter-wrap pb-meter__flat">{{ __('Always :price so far', ['price' => $card->low]) }}</p>
+        {{-- With one price, or the same price every day, a meter would show nothing. When the meter left out unusual prices, the price was not always the same. --}}
+        <div class="pb-card__meter-wrap">
+            <p class="pb-meter__flat">
+                {{ $card->outlierCount > 0 ? __('Usually :price', ['price' => $card->low]) : __('Always :price so far', ['price' => $card->low]) }}
+            </p>
+            @if ($card->outlierCount > 0)
+                <p class="pb-meter__note">
+                    <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ trans_choice(':count unusual price left out of the range|:count unusual prices left out of the range', $card->outlierCount, ['count' => $card->outlierCount]) }}
+                </p>
+            @endif
+        </div>
     @endif
 
     @if ($card->alertText || $card->failedListingCount > 0 || $product->paused || $latestPrice?->isUnavailable())

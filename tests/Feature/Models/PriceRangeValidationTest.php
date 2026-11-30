@@ -170,4 +170,25 @@ class PriceRangeValidationTest extends TestCase
 
         $this->assertSame(10.0, $product->fresh()->ignore_price_above);
     }
+
+    /**
+     * An update can send one limit. The API checks it against the stored limit,
+     * so the product never has a range that rejects every price.
+     */
+    public function test_the_api_checks_one_new_limit_against_the_stored_limit(): void
+    {
+        $product = Product::factory()->for($this->user)->create(['ignore_price_below' => 50, 'ignore_price_above' => 100]);
+        $this->actingAs($this->user);
+        $base = ['title' => $product->title, 'image' => $product->image];
+
+        $this->putJson("/api/products/{$product->id}", [...$base, 'ignore_price_above' => 10])
+            ->assertJsonValidationErrors(['ignore_price_above']);
+        $this->putJson("/api/products/{$product->id}", [...$base, 'ignore_price_below' => 200])
+            ->assertJsonValidationErrors(['ignore_price_above']);
+        $this->assertSame([50.0, 100.0], [$product->fresh()->ignore_price_below, $product->fresh()->ignore_price_above]);
+
+        $this->putJson("/api/products/{$product->id}", [...$base, 'ignore_price_below' => null, 'ignore_price_above' => 10])
+            ->assertSuccessful();
+        $this->assertSame(10.0, $product->fresh()->ignore_price_above);
+    }
 }

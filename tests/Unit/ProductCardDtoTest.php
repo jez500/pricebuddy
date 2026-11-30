@@ -161,4 +161,11 @@ class ProductCardDtoTest extends TestCase
         $this->assertNull(ProductCardDto::sparklinePath([10]));
         $this->assertNull(ProductCardDto::sparklinePath([]));
     }
+
+    public function test_the_meter_holds_the_current_price_when_no_day_is_unusual(): void
+    {
+        $days = array_fill(0, 30, 100.0);
+
+        $this->assertSame([1.0, 100.0, 0], ProductCardDto::meterRange($days, 100.0, 100.0, 1.0));
+    }
 }

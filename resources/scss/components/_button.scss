@@ -62,8 +62,9 @@
     .dark & {
         background-color: rgba(var(--c-600), 1);
 
+        // White text needs a dark hover. Rose 500 gives only 3.7:1.
         &:hover {
-            background-color: rgba(var(--c-500), 1);
+            background-color: rgba(var(--danger-700), 1);
         }
     }
 }

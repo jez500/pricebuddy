@@ -6,6 +6,7 @@ use App\Enums\StockStatus;
 use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProductResource\Widgets\PriceHistoryChart;
 use App\Models\Product;
+use App\Models\Store;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -116,7 +117,7 @@ class ProductInsightsTabTest extends TestCase
         $this->get(ProductResource::getUrl('view', ['record' => $product]))
             ->assertOk()
             ->assertSee('No listing in stock')
-            ->assertDontSee('Now $0.00');
+            ->assertDontSeeText('Now $0.00');
     }
 
     public function test_the_target_card_waits_for_a_check_when_the_target_is_new(): void
@@ -187,5 +188,27 @@ class ProductInsightsTabTest extends TestCase
             ->assertOk()
             ->assertSee('pb-tile__value pb-tone-flat', false)
             ->assertSee('is-current is-bad', false);
+    }
+
+    /**
+     * Without conversion, the insights use the currency of the listing in
+     * stock, not the currency of the first listing.
+     */
+    public function test_insights_use_the_currency_of_the_listing_in_stock(): void
+    {
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example-a.com/p', [90, 95, 99, 98, 97, 96], availability: StockStatus::OutOfStock)
+            ->addUrlWithPrices('https://example-b.de/p', [80, 75, 72, 74, 71, 70])
+            ->create(['user_id' => $this->user->getKey()]);
+        /** @var Store $store */
+        $store = $product->urls()->where('url', 'like', '%example-b.de%')->firstOrFail()->store;
+        $store->update(['settings' => ['locale_settings' => ['locale' => 'de_DE', 'currency' => 'EUR']]]);
+        $product->updatePriceCache();
+        $product->updateInsightsCache();
+
+        $this->get(ProductResource::getUrl('view', ['record' => $product, 'tab' => 'insights']))
+            ->assertOk()
+            ->assertSee('€70.00')
+            ->assertDontSee('$70.00');
     }
 }

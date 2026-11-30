@@ -391,4 +391,39 @@ class ProductStatsInteractionTest extends TestCase
         $this->assertSame([], $theirs->fresh()->tags->pluck('id')->all());
         $this->assertSame([$myTag->id], $mine->fresh()->tags->pluck('id')->all());
     }
+
+    /**
+     * An Undo from an older move does not overwrite a newer move. It leaves
+     * the tags as they are and says why.
+     */
+    public function test_undo_of_an_older_move_leaves_a_newer_move_in_place(): void
+    {
+        $a = Tag::factory()->create(['user_id' => $this->user->id]);
+        $b = Tag::factory()->create(['user_id' => $this->user->id]);
+        $c = Tag::factory()->create(['user_id' => $this->user->id]);
+        $product = Product::factory()->create(['user_id' => $this->user->id]);
+        $product->tags()->attach($a);
+
+        Livewire::test(ProductStats::class)
+            ->call('moveProductToCategory', $product->id, (string) $b->id, [$product->id])
+            ->call('moveProductToCategory', $product->id, (string) $c->id, [$product->id])
+            ->call('undoProductMove', $product->id, [$a->id], [$b->id])
+            ->assertNotified(__('Not undone'));
+
+        $this->assertSame([$c->id], $product->fresh()->tags->pluck('id')->all());
+    }
+
+    public function test_undo_of_the_latest_move_restores_its_tags(): void
+    {
+        $a = Tag::factory()->create(['user_id' => $this->user->id]);
+        $b = Tag::factory()->create(['user_id' => $this->user->id]);
+        $product = Product::factory()->create(['user_id' => $this->user->id]);
+        $product->tags()->attach($a);
+
+        Livewire::test(ProductStats::class)
+            ->call('moveProductToCategory', $product->id, (string) $b->id, [$product->id])
+            ->call('undoProductMove', $product->id, [$a->id], [$b->id]);
+
+        $this->assertSame([$a->id], $product->fresh()->tags->pluck('id')->all());
+    }
 }

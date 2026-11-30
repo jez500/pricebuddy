@@ -447,4 +447,17 @@ class ViewProductOverviewTest extends TestCase
             ->assertSee('$11.00')
             ->assertSee('$66.00');
     }
+
+    /**
+     * A search link opens the Search tab. When the user leaves Search, the
+     * page removes the query, so a reload opens the tab in ?tab=.
+     */
+    public function test_leaving_search_removes_the_search_query_from_the_url(): void
+    {
+        $product = Product::factory()->create(['user_id' => auth()->id()]);
+
+        $this->get(ProductResource::getUrl('view', ['record' => $product]))
+            ->assertOk()
+            ->assertSee("url.searchParams.delete('searchQuery')", false);
+    }
 }

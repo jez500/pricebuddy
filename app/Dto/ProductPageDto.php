@@ -86,7 +86,8 @@ class ProductPageDto
             headline: self::headline($card->verdictTone, $latest?->getStoreName(), $mixedCurrencies),
             lowestEver: $lowestEver,
             lowestEverPrice: $lowestEver ? $money($lowestEver['price']) : null,
-            target: self::target($product, $money, $card->low ? $stats->lowest : 0.0, $card->low ? $stats->highest : 0.0),
+            // The marker uses the meter's range, which leaves out unusual days.
+            target: self::target($product, $money, $card->low ? $card->rangeLow : 0.0, $card->low ? $card->rangeHigh : 0.0),
             inStock: $rows->reject(fn (array $row): bool => $row['cache']->isUnavailable())->values()->all(),
             outOfStock: $rows->filter(fn (array $row): bool => $row['cache']->isUnavailable())->values()->all(),
             // The meter leaves out unusual readings. When the lowest one is among them, the tile says so.
@@ -127,7 +128,8 @@ class ProductPageDto
             $parts[] = __('Cheapest in stock today: :price at :store', ['price' => $cheapest->getPriceFormatted(), 'store' => $cheapest->getStoreName()]);
         }
 
-        if ($days !== []) {
+        // Without one currency, the daily lows mix amounts in different currencies.
+        if ($days !== [] && PriceCacheDto::verdictCurrency($prices) !== null) {
             [$low] = ProductCardDto::meterRange($days, min($days), max($days), $cheapest?->getPrice() ?? 0.0);
             $parts[] = __('12-month low: :price', ['price' => $money($low)]);
         }

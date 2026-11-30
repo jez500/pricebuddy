@@ -379,4 +379,19 @@ class PriceHistoryCleanupTest extends TestCase
         $this->expectException(ValidationException::class);
         $this->cleanup->snapshot($this->user, $product, range(1, PriceHistoryCleanup::MAX_BATCH_SIZE + 1));
     }
+
+    /**
+     * A listing that moved to a store in another currency keeps its old
+     * prices. A price filter then needs a listing, or it compares both currencies.
+     */
+    public function test_history_from_a_former_store_in_another_currency_needs_a_listing(): void
+    {
+        $product = $this->product([40, 60]);
+        $listing = $product->urls()->firstOrFail();
+        $listing->store->update(['settings' => ['locale_settings' => ['locale' => 'en_US', 'currency' => 'USD']]]);
+        $eurStore = Store::factory()->create(['settings' => ['locale_settings' => ['locale' => 'de_DE', 'currency' => 'EUR']]]);
+        $listing->prices()->first()->update(['store_id' => $eurStore->id]);
+
+        $this->assertTrue($this->cleanup->listingRequired(['min_price' => 30], $product));
+    }
 }

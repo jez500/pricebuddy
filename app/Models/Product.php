@@ -602,12 +602,12 @@ class Product extends Model
 
     /**
      * Truncate long titles and strip the site name noise stores append to them.
-     * Titles saved before the cleaner decoded HTML entities are decoded on read.
+     * The setter decodes HTML entities once. A migration decoded older titles.
      */
     public function title(): Attribute
     {
         return Attribute::make(
-            get: fn ($v) => ScrapeUrl::preSaveTruncate(is_string($v) ? html_entity_decode($v, ENT_QUOTES | ENT_HTML5, 'UTF-8') : $v),
+            get: fn ($v) => ScrapeUrl::preSaveTruncate($v),
             set: fn ($v) => ScrapeUrl::preSaveTruncate(ScrapeUrl::preSaveCleanTitle($v))
         );
     }
@@ -989,7 +989,8 @@ class Product extends Model
                 // The last price of each day for this listing.
                 $storeHistory = $prices->sortBy([['created_at', 'asc'], ['id', 'asc']])
                     ->groupBy(fn (object $row): string => Carbon::parse($row->created_at)->toDateString())
-                    ->map(fn (Collection $day): mixed => $day->last()->{$priceColumn});
+                    // A price saved without a unit price is its own unit price.
+                    ->map(fn (Collection $day): mixed => $day->last()->{$priceColumn} ?? $day->last()->price);
 
                 // If only one price, extend back one day.
                 if ($storeHistory->count() === 1) {

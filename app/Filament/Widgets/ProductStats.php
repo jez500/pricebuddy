@@ -32,7 +32,7 @@ class ProductStats extends Widget
         'all' => 'All',
         'good' => 'Good to buy',
         'pricey' => 'Pricey',
-        'alerts' => 'Has target',
+        'alerts' => 'Has price alert',
         'attention' => 'Needs attention',
         'paused' => 'Paused',
     ];
@@ -340,19 +340,21 @@ class ProductStats extends Widget
                     ->button()
                     ->color('gray')
                     ->close()
-                    ->dispatch('undo-product-move', ['productId' => $product->id, 'tagIds' => $previousTagIds]),
+                    ->dispatch('undo-product-move', ['productId' => $product->id, 'tagIds' => $previousTagIds, 'movedTagIds' => $targetTagIds]),
             ])
             ->send();
     }
 
     /**
      * Put back the tags a product had before a move. Only the user's own
-     * product and the user's own tags are restored.
+     * product and the user's own tags are restored. When a later move changed
+     * the tags again, this Undo is out of date, so the tags stay as they are.
      *
      * @param  array<int, int|string>  $tagIds
+     * @param  array<int, int|string>|null  $movedTagIds  The tags the move set.
      */
     #[On('undo-product-move')]
-    public function undoProductMove(int $productId, array $tagIds): void
+    public function undoProductMove(int $productId, array $tagIds, ?array $movedTagIds = null): void
     {
         $product = Product::query()
             ->where('user_id', auth()->id())
@@ -360,6 +362,21 @@ class ProductStats extends Widget
 
         if (! $product instanceof Product) {
             return;
+        }
+
+        if ($movedTagIds !== null) {
+            $current = $product->tags()->pluck('tags.id')->map(fn ($id): int => (int) $id)->sort()->values()->all();
+            $moved = collect($movedTagIds)->map(fn ($id): int => (int) $id)->sort()->values()->all();
+
+            if ($current !== $moved) {
+                Notification::make()
+                    ->title(__('Not undone'))
+                    ->body(__('A later move changed the tags of :title.', ['title' => $product->title]))
+                    ->warning()
+                    ->send();
+
+                return;
+            }
         }
 
         $ownedTagIds = Tag::query()
