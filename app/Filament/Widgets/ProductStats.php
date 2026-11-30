@@ -32,7 +32,7 @@ class ProductStats extends Widget
         'all' => 'All',
         'good' => 'Good to buy',
         'pricey' => 'Pricey',
-        'alerts' => 'Has price alert',
+        'alerts' => 'Has alert',
         'attention' => 'Needs attention',
         'paused' => 'Paused',
     ];

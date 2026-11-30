@@ -295,14 +295,14 @@ class DashboardContentTest extends TestCase
 
     /**
      * "Alerts" on the bell and the panel means a notification. The chip means a
-     * product with a target price or a price-drop alert, so it says that.
+     * product with an alert set up on its Alerts tab, so it says that.
      */
-    public function test_the_alert_chip_is_named_has_price_alert(): void
+    public function test_the_alert_chip_is_named_has_alert(): void
     {
         $this->product('Echo', [100, 80], 'great', 9, ['notify_price' => 50]);
 
         Livewire::test(ProductStats::class)
-            ->assertSee('Has price alert')
+            ->assertSee('Has alert')
             ->assertDontSeeHtml('>Alerts<');
     }
 

@@ -183,9 +183,10 @@ The price meter needs a range:
   the range. The card says how many prices it left out. The price history and the
   insights still include them.
 
-The **Has price alert** filter shows the products that have a target price or a
-price-drop alert. The **Price and stock alerts** panel shows the price and stock
-alerts sent to you this week. The bell in the topbar counts all of your
+The **Has alert** filter shows the products that have an alert set up: a target
+price, a price-drop percentage, a back-in-stock alert or an alert for any price
+change. The **Price and stock alerts** panel shows the price and stock alerts
+sent to you this week. The bell in the topbar counts all of your
 notifications.
 
 On a phone, the bar at the bottom of the screen holds **Add product** and a
