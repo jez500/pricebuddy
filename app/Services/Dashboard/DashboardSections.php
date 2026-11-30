@@ -25,6 +25,9 @@ class DashboardSections
     private const PANEL_LIMIT = 5;
 
     /** @var ?Collection<int, Product> */
+    private ?Collection $publishedFavourites = null;
+
+    /** @var ?Collection<int, Product> */
     private ?Collection $trackedProducts = null;
 
     /** @var ?Collection<int, Product> */
@@ -41,13 +44,23 @@ class DashboardSections
      */
     private function trackedProducts(): Collection
     {
-        return $this->trackedProducts ??= Product::query()
+        return $this->trackedProducts ??= $this->publishedFavourites()
+            ->filter(fn (Product $p): bool => $this->isTracked($p))
+            ->values();
+    }
+
+    /**
+     * All published favourite products of the user, memoized so the stat bar only queries once.
+     *
+     * @return Collection<int, Product>
+     */
+    private function publishedFavourites(): Collection
+    {
+        return $this->publishedFavourites ??= Product::query()
             ->where('user_id', $this->user->id)
             ->published()
             ->favourite()
-            ->get()
-            ->filter(fn (Product $p): bool => $this->isTracked($p))
-            ->values();
+            ->get();
     }
 
     /**
@@ -73,7 +86,9 @@ class DashboardSections
             'tracked' => $products->count(),
             'atLowest' => $products->filter(fn (Product $p): bool => ProductCardDto::for($p)->isAtLowest)->count(),
             'belowAverage' => $products->filter(fn (Product $p): bool => ProductCardDto::for($p)->priceTone === 'good')->count(),
-            'outOfStock' => $products->filter(fn (Product $p): bool => $this->isOutOfStock($p))->count(),
+            // Counted over all published favourites: a product whose only URL is out of
+            // stock has no current price, so it is never part of the tracked set.
+            'outOfStock' => $this->publishedFavourites()->filter(fn (Product $p): bool => $this->isOutOfStock($p))->count(),
             'potentialSavings' => $this->formatSaving($products, $this->totalSaving($products)),
         ];
     }

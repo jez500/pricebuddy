@@ -203,6 +203,39 @@ class DashboardSectionsTest extends TestCase
         $this->assertSame(1, $stats['outOfStock']);
     }
 
+    public function test_stat_bar_out_of_stock_counts_products_without_a_current_price(): void
+    {
+        // A product whose only URL is out of stock has no current price, so it is
+        // not tracked, but it still has to show up in the out-of-stock count.
+        Product::factory()->create([
+            'user_id' => $this->user->id,
+            'status' => 'p',
+            'current_price' => 0,
+            'price_cache' => [['price' => null, 'availability' => StockStatus::OutOfStock->value, 'history' => []]],
+        ]);
+
+        $stats = (new DashboardSections($this->user))->statBar();
+
+        $this->assertSame(0, $stats['tracked']);
+        $this->assertSame(1, $stats['outOfStock']);
+    }
+
+    public function test_stat_bar_out_of_stock_ignores_products_that_are_not_favourites(): void
+    {
+        // The dashboard shows favourites only, so the tile counts favourites only.
+        Product::factory()->create([
+            'user_id' => $this->user->id,
+            'status' => 'p',
+            'favourite' => false,
+            'current_price' => 0,
+            'price_cache' => [['price' => null, 'availability' => StockStatus::OutOfStock->value, 'history' => []]],
+        ]);
+
+        $stats = (new DashboardSections($this->user))->statBar();
+
+        $this->assertSame(0, $stats['outOfStock']);
+    }
+
     public function test_recently_dropped_includes_products_with_a_recent_drop_and_excludes_others(): void
     {
         // Strictly decreasing: every earlier (backdated) price is greater than
