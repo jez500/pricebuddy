@@ -3,7 +3,7 @@
 @endphp
 <div class="pb-list-cell">
     @if ($card->verdict)
-        <span class="pb-pill pb-pill--{{ $card->verdictTone }}">{{ $card->verdict }}</span>
+        <x-verdict-pill :card="$card" />
     @else
         <span class="pb-list-muted">—</span>
     @endif

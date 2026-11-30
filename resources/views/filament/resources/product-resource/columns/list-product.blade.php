@@ -11,6 +11,22 @@
     </div>
     <div class="min-w-0">
         <div class="pb-list-product__title" title="{{ $product->title }}">{{ $product->title }}</div>
+        <div class="pb-list-product__meta">
+            {{ trans_choice(':count store|:count stores', $card->storeCount, ['count' => $card->storeCount]) }}
+            @if ($card->checkedAgo)
+                · {{ __('checked :ago', ['ago' => $card->checkedAgo]) }}
+            @endif
+        </div>
+        {{-- On a phone the price columns are hidden, so the price and the verdict show here. --}}
+        <div class="pb-list-product__mobile">
+            @if ($card->latestPrice?->hasVisiblePrice())
+                <span class="pb-list-price">{{ $card->latestPrice->getUnitPriceFormatted() }}@if ($card->latestPrice->hasPriceFactor())<span class="pb-list-unit"> / {{ $card->latestPrice->getUnitOfMeasure() }}</span>@endif</span>
+            @endif
+            @if ($card->deltaPercent)
+                <span class="pb-list-delta pb-tone-{{ $card->priceTone }}">{{ $card->deltaPercent }}</span>
+            @endif
+            <x-verdict-pill :card="$card" />
+        </div>
         <div class="pb-list-product__pills">
             @foreach ($product->tags as $tag)
                 <span class="pb-pill pb-pill--tag">{{ $tag->name }}</span>

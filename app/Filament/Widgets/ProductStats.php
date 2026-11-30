@@ -2,11 +2,14 @@
 
 namespace App\Filament\Widgets;
 
+use App\Dto\ProductCardDto;
 use App\Models\Product;
 use App\Models\Tag;
 use App\Services\Dashboard\DashboardLayoutService;
 use App\Services\Dashboard\DashboardSections;
 use App\Services\ProductListSegments;
+use Filament\Notifications\Actions\Action as NotificationAction;
+use Filament\Notifications\Notification;
 use Filament\Widgets\Widget;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -28,8 +31,8 @@ class ProductStats extends Widget
     public const array WATCHLIST_SEGMENTS = [
         'all' => 'All',
         'good' => 'Good to buy',
-        'pricey' => 'Above usual',
-        'alerts' => 'Alerts',
+        'pricey' => 'Pricey',
+        'alerts' => 'Has target',
         'attention' => 'Needs attention',
         'paused' => 'Paused',
     ];
@@ -41,14 +44,18 @@ class ProductStats extends Widget
     public const array SORT_OPTIONS = ['deal' => 'Best deal first', 'drop' => 'Biggest drop', 'name' => 'Name', 'mine' => 'My order'];
 
     /**
-     * Verdict groups. Each verdict key maps to one group.
+     * The verdict groups, in display order. "Good to buy" uses the same rule
+     * as the "Good to buy" tab, so a good price that is out of stock has its
+     * own group. A low-confidence verdict goes in "No verdict yet".
      *
-     * @var array<string, array{0:string, 1:list<string>}>
+     * @var array<string, string>
      */
     private const array VERDICT_GROUPS = [
-        'good' => ['Good to buy', ['great', 'good']],
-        'fair' => ['Fair price', ['average', 'fair']],
-        'pricey' => ['Above usual', ['pricey', 'wait']],
+        'good' => 'Good to buy',
+        'unavailable' => 'Good price, out of stock',
+        'fair' => 'Fair price',
+        'pricey' => 'Pricey',
+        'none' => 'No verdict yet',
     ];
 
     public string $groupBy = 'tag';
@@ -192,23 +199,32 @@ class ProductStats extends Widget
     {
         $products = collect($grouped)->flatMap(fn (array $group): iterable => $group['products'])->unique('id');
         $groups = [];
-        foreach (self::VERDICT_GROUPS as $key => [$heading, $verdicts]) {
+        foreach (self::VERDICT_GROUPS as $key => $heading) {
             $groups[] = [
                 'heading' => __($heading),
                 'signature' => 'verdict-'.$key,
                 'collapsed' => $layout->isCategoryCollapsed('verdict-'.$key),
-                'products' => $products->filter(fn (Product $p): bool => in_array(data_get($p->insights_cache, 'dealScore.verdictKey'), $verdicts, true))->values()->all(),
+                'products' => $products->filter(fn (Product $p): bool => self::verdictGroup($p) === $key)->values()->all(),
             ];
         }
-        $known = collect(self::VERDICT_GROUPS)->flatMap(fn (array $group): array => $group[1])->all();
-        $groups[] = [
-            'heading' => __('No verdict yet'),
-            'signature' => 'verdict-none',
-            'collapsed' => $layout->isCategoryCollapsed('verdict-none'),
-            'products' => $products->reject(fn (Product $p): bool => in_array(data_get($p->insights_cache, 'dealScore.verdictKey'), $known, true))->values()->all(),
-        ];
 
         return $groups;
+    }
+
+    /**
+     * The key of the verdict group that a product belongs to.
+     */
+    private static function verdictGroup(Product $product): string
+    {
+        $card = ProductCardDto::for($product);
+
+        return match (true) {
+            $card->isGoodToBuy => 'good',
+            in_array($card->verdictTone, ['great', 'good'], true) => 'unavailable',
+            $card->verdictTone === 'fair' => 'fair',
+            in_array($card->verdictTone, ['pricey', 'wait'], true) => 'pricey',
+            default => 'none',
+        };
     }
 
     /**
@@ -219,7 +235,7 @@ class ProductStats extends Widget
     {
         return match ($this->sortBy) {
             'deal' => $products->sortByDesc(fn (Product $p): float => (float) data_get($p->insights_cache, 'dealScore.score', 0)),
-            'drop' => $products->sortByDesc(fn (Product $p): float => $p->getPriceCacheAggregate('avg') - $p->current_price),
+            'drop' => $products->sortByDesc(fn (Product $p): float => ProductCardDto::for($p)->saving),
             'name' => $products->sortBy(fn (Product $p): string => mb_strtolower((string) $p->title)),
             default => $products,
         };
@@ -290,6 +306,8 @@ class ProductStats extends Widget
     /**
      * Move a product into another category by replacing its tags with the
      * destination group's tag-set, then persist the destination ordering.
+     * The move changes the product's tags, so a notification says so and
+     * offers Undo.
      *
      * @param  array<int, int|string>  $orderedIds
      */
@@ -303,9 +321,55 @@ class ProductStats extends Widget
             return;
         }
 
-        $product->tags()->sync($this->tagIdsForSignature($targetSignature));
+        $previousTagIds = $product->tags()->pluck('tags.id')->map(fn ($id): int => (int) $id)->all();
+        $targetTagIds = $this->tagIdsForSignature($targetSignature);
+
+        $product->tags()->sync($targetTagIds);
 
         $this->reorderProducts($orderedIds);
+
+        $heading = self::categoryHeading(Tag::query()->whereIn('id', $targetTagIds)->get());
+
+        Notification::make()
+            ->title(__('Moved :title to :group', ['title' => $product->title, 'group' => __($heading)]))
+            ->body(__('Its tags changed to match the group.'))
+            ->success()
+            ->actions([
+                NotificationAction::make('undo')
+                    ->label(__('Undo'))
+                    ->button()
+                    ->color('gray')
+                    ->close()
+                    ->dispatch('undo-product-move', ['productId' => $product->id, 'tagIds' => $previousTagIds]),
+            ])
+            ->send();
+    }
+
+    /**
+     * Put back the tags a product had before a move. Only the user's own
+     * product and the user's own tags are restored.
+     *
+     * @param  array<int, int|string>  $tagIds
+     */
+    #[On('undo-product-move')]
+    public function undoProductMove(int $productId, array $tagIds): void
+    {
+        $product = Product::query()
+            ->where('user_id', auth()->id())
+            ->find($productId);
+
+        if (! $product instanceof Product) {
+            return;
+        }
+
+        $ownedTagIds = Tag::query()
+            ->where('user_id', auth()->id())
+            ->whereIn('id', array_map('intval', $tagIds))
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        $product->tags()->sync($ownedTagIds);
     }
 
     /**
@@ -337,7 +401,7 @@ class ProductStats extends Widget
     public function refreshSections(): void {}
 
     /**
-     * Open or close the "Needs attention" or "Your alerts" panel.
+     * Open or close the "Needs attention" or "Price and stock alerts" panel.
      */
     public function togglePanel(string $key): void
     {

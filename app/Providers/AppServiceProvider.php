@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Enums\NotificationMethods;
-use App\Filament\Pages\HomeDashboard;
 use App\Filament\Pages\StatusPage;
 use App\Filament\Resources\ProductResource;
 use App\Models\Product;
@@ -78,14 +77,17 @@ class AppServiceProvider extends ServiceProvider
 
         FilamentView::registerRenderHook(
             PanelsRenderHook::SIDEBAR_FOOTER,
-            fn (): string => view('components.sidebar-footer', [
-                'content' => config('app.version', 'development'),
-                'failedListingCount' => auth()->user() instanceof User
-                    ? (new DashboardSections(auth()->user()))->failedListingCount()
-                    : 0,
-                'reviewUrl' => HomeDashboard::getUrl(),
-                'statusUrl' => StatusPage::getUrl(),
-            ])->render(),
+            function (): string {
+                $sections = auth()->user() instanceof User ? new DashboardSections(auth()->user()) : null;
+
+                return view('components.sidebar-footer', [
+                    'content' => config('app.version', 'development'),
+                    'failedListingCount' => $sections?->failedListingCount() ?? 0,
+                    'overdueListingCount' => $sections?->overdueListingCount() ?? 0,
+                    'reviewUrl' => ProductResource::getUrl('index', ['activeTab' => 'attention']),
+                    'statusUrl' => StatusPage::getUrl(),
+                ])->render();
+            },
         );
 
         FilamentView::registerRenderHook(
@@ -162,14 +164,20 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * Cmd/Ctrl + K focuses the topbar search, so Spotlight keeps only Cmd/Ctrl + /.
-     * The placeholder names what the search finds.
+     * The placeholder names what the search finds. addLines() marks the
+     * translation group as loaded, so Filament's own file for it is never read.
+     * Every line of the group is set here for that reason.
      */
     protected function configureTopbarSearch(): void
     {
         config()->set('livewire-ui-spotlight.shortcuts', ['slash']);
 
         app('translator')->addLines(
-            ['global-search.field.placeholder' => 'Search products, stores, URLs'],
+            [
+                'global-search.field.label' => 'Search products, stores and URLs',
+                'global-search.field.placeholder' => 'Search products, stores, URLs',
+                'global-search.no_results_message' => 'No search results found.',
+            ],
             'en',
             'filament-panels',
         );

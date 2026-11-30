@@ -1,7 +1,6 @@
 @php
     use App\Dto\ProductCardDto;
     use App\Filament\Resources\ProductResource;
-    use App\Services\Helpers\CurrencyHelper;
 @endphp
 
 <section class="pb-panel pb-dash-deals" aria-labelledby="pb-buy-now" wire:key="section-buy_now">
@@ -12,16 +11,16 @@
             </p>
             @if ($summary['count'] > 0)
                 <h2 id="pb-buy-now" class="pb-dash-panel__title">
-                    {{ trans_choice(':count product is below its usual price|:count products are below their usual price', $summary['count'], ['count' => $summary['count']]) }}
+                    {{ trans_choice(':count good deal right now|:count good deals right now', $summary['count'], ['count' => $summary['count']]) }}
                 </h2>
                 @if ($summary['savings'] > 0)
                     <p class="pb-panel__sub">
-                        {!! __('Together they cost :amount than their 12-month averages.', ['amount' => '<strong class="pb-dash-deals__saving">'.e(__(':amount less', ['amount' => $summary['savingsFormatted']])).'</strong>']) !!}
+                        {!! __('Together they cost :amount than their average prices.', ['amount' => '<strong class="pb-dash-deals__saving">'.e(__(':amount less', ['amount' => $summary['savingsFormatted']])).'</strong>']) !!}
                     </p>
                 @endif
             @else
-                <h2 id="pb-buy-now" class="pb-dash-panel__title">{{ __('No product is below its usual price') }}</h2>
-                <p class="pb-panel__sub">{{ __('PriceBuddy shows deals here when a price falls below its average.') }}</p>
+                <h2 id="pb-buy-now" class="pb-dash-panel__title">{{ __('No good deals right now') }}</h2>
+                <p class="pb-panel__sub">{{ __('PriceBuddy shows a product here when its verdict is a good or great price and a store has it in stock.') }}</p>
             @endif
         </div>
         @if ($summary['count'] > 0)
@@ -35,7 +34,6 @@
         @php
             $card = ProductCardDto::for($product);
             $price = $card->latestPrice;
-            $saving = $product->getPriceCacheAggregate('avg') - $product->current_price;
         @endphp
         <div class="pb-dash-deal" wire:key="deal-{{ $product->id }}">
             <span class="pb-dash-thumb">
@@ -43,15 +41,13 @@
             </span>
             <div class="pb-dash-deal__text">
                 <a href="{{ ProductResource::getUrl('view', ['record' => $product]) }}" class="pb-dash-deal__title">{{ $product->title }}</a>
-                <div class="pb-dash-deal__store">{{ $price?->getStoreName() }}@if ($price?->hasPriceFactor()) · {{ $price->getUnitPriceFormatted() }} {{ __('per :unit', ['unit' => $price->getUnitOfMeasure()]) }}@endif</div>
+                <div class="pb-dash-deal__store">{{ $price?->getStoreName() }}@if ($price?->hasPriceFactor()) · <x-price-factor-price :cache="$price" />@endif</div>
             </div>
-            @if ($card->verdict)
-                <span class="pb-pill pb-pill--{{ $card->verdictTone }}" title="{{ $card->verdict }}">{{ $card->verdictLabel }}</span>
-            @endif
+            <x-verdict-pill :card="$card" />
             <div class="pb-dash-deal__price">
-                <div class="pb-dash-deal__amount">{{ $price?->getPriceFormatted() }}</div>
-                @if ($saving > 0)
-                    <div class="pb-dash-deal__delta">−{{ CurrencyHelper::toString($saving, 2, $price?->getLocale(), $price?->getCurrency()) }} {{ __('vs avg') }}</div>
+                <div class="pb-dash-deal__amount">{{ $price?->getUnitPriceFormatted() }}@if ($price?->hasPriceFactor())<span class="pb-list-unit"> / {{ $price->getUnitOfMeasure() }}</span>@endif</div>
+                @if ($card->deltaText)
+                    <div class="pb-dash-deal__delta pb-tone-flat">{{ $card->deltaText }}</div>
                 @endif
             </div>
             @if ($price?->getUrl())
