@@ -12,9 +12,17 @@
         }
     }
 
+    // Rose-400 is 2.7:1 on white. Rose-700 passes 4.5:1. Dark mode keeps
+    // rose-400, which passes on the dark surface.
     &.fi-color-danger {
         .fi-btn-label, svg {
-            @apply text-custom-400 !important;
+            color: rgb(var(--danger-700)) !important;
+        }
+    }
+
+    .dark &.fi-color-danger {
+        .fi-btn-label, svg {
+            color: rgb(var(--danger-400)) !important;
         }
     }
 
@@ -32,5 +40,43 @@
                 @apply bg-gray-200/10;
             }
         }
+    }
+}
+
+// The submit button of a confirmation is the one filled danger button, so the
+// irreversible step looks like one.
+.fi-body .fi-modal-footer-actions .fi-btn.fi-color-danger {
+    background-color: rgba(var(--c-600), 1);
+    box-shadow: none;
+    --tw-ring-color: transparent;
+
+    .fi-btn-label,
+    svg {
+        color: white !important;
+    }
+
+    &:hover {
+        background-color: rgba(var(--danger-700), 1);
+    }
+
+    .dark & {
+        background-color: rgba(var(--c-600), 1);
+
+        // White text needs a dark hover. Rose 500 gives only 3.7:1.
+        &:hover {
+            background-color: rgba(var(--danger-700), 1);
+        }
+    }
+}
+
+// The "⋯" menu of a table row: sub ink for 3:1, and a 44px target on phones.
+.fi-body .fi-icon-btn.pb-row-menu-trigger {
+    color: var(--pb-sub);
+
+    &:hover { color: var(--pb-text); }
+
+    @media screen and (max-width: 639.98px) {
+        width: 44px;
+        height: 44px;
     }
 }

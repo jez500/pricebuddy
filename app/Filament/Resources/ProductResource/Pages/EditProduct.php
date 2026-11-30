@@ -5,15 +5,36 @@ namespace App\Filament\Resources\ProductResource\Pages;
 use App\Enums\Icons;
 use App\Filament\Actions\BaseAction;
 use App\Filament\Resources\ProductResource;
+use App\Filament\Traits\HasPhoneFormBar;
 use App\Models\Product;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\HtmlString;
 
 class EditProduct extends EditRecord
 {
+    use HasPhoneFormBar;
+
     protected static string $resource = ProductResource::class;
 
-    protected function getHeaderActions(): array
+    /**
+     * Scraped titles run long. The heading is clamped to two lines, as on the
+     * product page, so it does not push the form down. The full title shows on hover.
+     */
+    public function getHeading(): string|Htmlable
+    {
+        /** @var Product $product */
+        $product = $this->getRecord();
+
+        return new HtmlString(sprintf(
+            '<span class="max-w-3xl line-clamp-2" title="%s">%s</span>',
+            e($product->title),
+            e(__('Edit :title', ['title' => $product->title])),
+        ));
+    }
+
+    protected function formHeaderActions(): array
     {
         return [
             ProductResource\Actions\AddUrlAction::make(),
@@ -48,5 +69,7 @@ class EditProduct extends EditRecord
 
         $product->tags()->sync($this->data['tags']);
         $product->updatePriceCache();
+        // The target tracker in the insights uses the alert price, so rebuild it too.
+        $product->updateInsightsCache();
     }
 }

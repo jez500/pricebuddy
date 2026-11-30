@@ -1,0 +1,979 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T01:33:32.458318+00:00",
+  "title": "Design System: PriceBuddy",
+  "extensions": {
+    "colorMeta": {
+      "page": {
+        "role": "neutral",
+        "displayName": "Shelf Gray",
+        "canonical": "#F6F7F9",
+        "tonalRamp": [
+          "#101828",
+          "#344054",
+          "#475467",
+          "#667085",
+          "#98A2B3",
+          "#D0D5DD",
+          "#E4E7EC",
+          "#F9FAFB"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Tag White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#101828",
+          "#344054",
+          "#475467",
+          "#667085",
+          "#98A2B3",
+          "#D0D5DD",
+          "#E4E7EC",
+          "#F9FAFB"
+        ]
+      },
+      "surface-sunken": {
+        "role": "neutral",
+        "displayName": "Sunken Gray",
+        "canonical": "#F9FAFB",
+        "tonalRamp": [
+          "#101828",
+          "#344054",
+          "#475467",
+          "#667085",
+          "#98A2B3",
+          "#D0D5DD",
+          "#E4E7EC",
+          "#F9FAFB"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover Gray",
+        "canonical": "#F2F4F7",
+        "tonalRamp": [
+          "#101828",
+          "#344054",
+          "#475467",
+          "#667085",
+          "#98A2B3",
+          "#D0D5DD",
+          "#E4E7EC",
+          "#F9FAFB"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#E4E7EC",
+        "tonalRamp": [
+          "#101828",
+          "#344054",
+          "#475467",
+          "#667085",
+          "#98A2B3",
+          "#D0D5DD",
+          "#E4E7EC",
+          "#F9FAFB"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "#D0D5DD",
+        "tonalRamp": [
+          "#101828",
+          "#344054",
+          "#475467",
+          "#667085",
+          "#98A2B3",
+          "#D0D5DD",
+          "#E4E7EC",
+          "#F9FAFB"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#101828",
+        "tonalRamp": [
+          "#101828",
+          "#344054",
+          "#475467",
+          "#667085",
+          "#98A2B3",
+          "#D0D5DD",
+          "#E4E7EC",
+          "#F9FAFB"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "#344054",
+        "tonalRamp": [
+          "#101828",
+          "#344054",
+          "#475467",
+          "#667085",
+          "#98A2B3",
+          "#D0D5DD",
+          "#E4E7EC",
+          "#F9FAFB"
+        ]
+      },
+      "sub": {
+        "role": "neutral",
+        "displayName": "Sub",
+        "canonical": "#475467",
+        "tonalRamp": [
+          "#101828",
+          "#344054",
+          "#475467",
+          "#667085",
+          "#98A2B3",
+          "#D0D5DD",
+          "#E4E7EC",
+          "#F9FAFB"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#667085",
+        "tonalRamp": [
+          "#101828",
+          "#344054",
+          "#475467",
+          "#667085",
+          "#98A2B3",
+          "#D0D5DD",
+          "#E4E7EC",
+          "#F9FAFB"
+        ]
+      },
+      "brand-teal": {
+        "role": "primary",
+        "displayName": "Price-Tag Teal",
+        "canonical": "#0F766E",
+        "tonalRamp": [
+          "#042F2E",
+          "#134E4A",
+          "#115E59",
+          "#0F766E",
+          "#0D9488",
+          "#2DD4BF",
+          "#99F6E4",
+          "#F0FDFA"
+        ]
+      },
+      "on-brand": {
+        "role": "primary",
+        "displayName": "On Teal",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#042F2E",
+          "#134E4A",
+          "#115E59",
+          "#0F766E",
+          "#0D9488",
+          "#2DD4BF",
+          "#99F6E4",
+          "#F0FDFA"
+        ]
+      },
+      "good-bg": {
+        "role": "primary",
+        "displayName": "Mint Wash",
+        "canonical": "#CCFBF1",
+        "tonalRamp": [
+          "#042F2E",
+          "#134E4A",
+          "#115E59",
+          "#0F766E",
+          "#0D9488",
+          "#2DD4BF",
+          "#99F6E4",
+          "#F0FDFA"
+        ]
+      },
+      "good-text": {
+        "role": "primary",
+        "displayName": "Deep Teal Ink",
+        "canonical": "#115E59",
+        "tonalRamp": [
+          "#042F2E",
+          "#134E4A",
+          "#115E59",
+          "#0F766E",
+          "#0D9488",
+          "#2DD4BF",
+          "#99F6E4",
+          "#F0FDFA"
+        ]
+      },
+      "bad-rose": {
+        "role": "secondary",
+        "displayName": "Overpriced Rose",
+        "canonical": "#BE123C",
+        "tonalRamp": [
+          "#4C0519",
+          "#881337",
+          "#9F1239",
+          "#BE123C",
+          "#E11D48",
+          "#FB7185",
+          "#FECDD3",
+          "#FFF1F2"
+        ]
+      },
+      "bad-bg": {
+        "role": "secondary",
+        "displayName": "Blush",
+        "canonical": "#FFE4E6",
+        "tonalRamp": [
+          "#4C0519",
+          "#881337",
+          "#9F1239",
+          "#BE123C",
+          "#E11D48",
+          "#FB7185",
+          "#FECDD3",
+          "#FFF1F2"
+        ]
+      },
+      "bad-text": {
+        "role": "secondary",
+        "displayName": "Wine",
+        "canonical": "#9F1239",
+        "tonalRamp": [
+          "#4C0519",
+          "#881337",
+          "#9F1239",
+          "#BE123C",
+          "#E11D48",
+          "#FB7185",
+          "#FECDD3",
+          "#FFF1F2"
+        ]
+      },
+      "alert-violet": {
+        "role": "tertiary",
+        "displayName": "Alert Violet",
+        "canonical": "#7C3AED",
+        "tonalRamp": [
+          "#2E1065",
+          "#4C1D95",
+          "#5B21B6",
+          "#7C3AED",
+          "#8B5CF6",
+          "#A78BFA",
+          "#DDD6FE",
+          "#F5F3FF"
+        ]
+      },
+      "alert-bg": {
+        "role": "tertiary",
+        "displayName": "Lilac",
+        "canonical": "#EDE9FE",
+        "tonalRamp": [
+          "#2E1065",
+          "#4C1D95",
+          "#5B21B6",
+          "#7C3AED",
+          "#8B5CF6",
+          "#A78BFA",
+          "#DDD6FE",
+          "#F5F3FF"
+        ]
+      },
+      "alert-text": {
+        "role": "tertiary",
+        "displayName": "Plum",
+        "canonical": "#5B21B6",
+        "tonalRamp": [
+          "#2E1065",
+          "#4C1D95",
+          "#5B21B6",
+          "#7C3AED",
+          "#8B5CF6",
+          "#A78BFA",
+          "#DDD6FE",
+          "#F5F3FF"
+        ]
+      },
+      "warn-amber": {
+        "role": "tertiary",
+        "displayName": "Health Amber",
+        "canonical": "#D97706",
+        "tonalRamp": [
+          "#451A03",
+          "#78350F",
+          "#92400E",
+          "#B45309",
+          "#D97706",
+          "#FBBF24",
+          "#FDE68A",
+          "#FFFBEB"
+        ]
+      },
+      "warn-bg": {
+        "role": "tertiary",
+        "displayName": "Pale Amber",
+        "canonical": "#FEF3C7",
+        "tonalRamp": [
+          "#451A03",
+          "#78350F",
+          "#92400E",
+          "#B45309",
+          "#D97706",
+          "#FBBF24",
+          "#FDE68A",
+          "#FFFBEB"
+        ]
+      },
+      "warn-text": {
+        "role": "tertiary",
+        "displayName": "Burnt Amber",
+        "canonical": "#92400E",
+        "tonalRamp": [
+          "#451A03",
+          "#78350F",
+          "#92400E",
+          "#B45309",
+          "#D97706",
+          "#FBBF24",
+          "#FDE68A",
+          "#FFFBEB"
+        ]
+      },
+      "store-1": {
+        "role": "tertiary",
+        "displayName": "Store Blue",
+        "canonical": "#2563EB",
+        "tonalRamp": [
+          "#172554",
+          "#1E3A8A",
+          "#1E40AF",
+          "#2563EB",
+          "#3B82F6",
+          "#60A5FA",
+          "#BFDBFE",
+          "#EFF6FF"
+        ]
+      },
+      "store-2": {
+        "role": "tertiary",
+        "displayName": "Store Orange",
+        "canonical": "#EA580C",
+        "tonalRamp": [
+          "#431407",
+          "#7C2D12",
+          "#9A3412",
+          "#EA580C",
+          "#F97316",
+          "#FB923C",
+          "#FED7AA",
+          "#FFF7ED"
+        ]
+      },
+      "dark-page": {
+        "role": "neutral",
+        "displayName": "Night Shelf",
+        "tonalRamp": [
+          "#09090B",
+          "#18181B",
+          "#27272A",
+          "#3F3F46",
+          "#52525B",
+          "#A1A1AA",
+          "#E4E4E7",
+          "#FAFAFA"
+        ],
+        "mode": "dark"
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "displayName": "Night Tag",
+        "tonalRamp": [
+          "#09090B",
+          "#18181B",
+          "#27272A",
+          "#3F3F46",
+          "#52525B",
+          "#A1A1AA",
+          "#E4E4E7",
+          "#FAFAFA"
+        ],
+        "mode": "dark"
+      },
+      "dark-surface-sunken": {
+        "role": "neutral",
+        "displayName": "Night Sunken",
+        "tonalRamp": [
+          "#09090B",
+          "#18181B",
+          "#27272A",
+          "#3F3F46",
+          "#52525B",
+          "#A1A1AA",
+          "#E4E4E7",
+          "#FAFAFA"
+        ],
+        "mode": "dark"
+      },
+      "dark-hover": {
+        "role": "neutral",
+        "displayName": "Night Hover",
+        "tonalRamp": [
+          "#09090B",
+          "#18181B",
+          "#27272A",
+          "#3F3F46",
+          "#52525B",
+          "#A1A1AA",
+          "#E4E4E7",
+          "#FAFAFA"
+        ],
+        "mode": "dark"
+      },
+      "dark-border-strong": {
+        "role": "neutral",
+        "displayName": "Night Strong Hairline",
+        "tonalRamp": [
+          "#09090B",
+          "#18181B",
+          "#27272A",
+          "#3F3F46",
+          "#52525B",
+          "#A1A1AA",
+          "#E4E4E7",
+          "#FAFAFA"
+        ],
+        "mode": "dark"
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "tonalRamp": [
+          "#09090B",
+          "#18181B",
+          "#27272A",
+          "#3F3F46",
+          "#52525B",
+          "#A1A1AA",
+          "#E4E4E7",
+          "#FAFAFA"
+        ],
+        "mode": "dark"
+      },
+      "dark-ink-2": {
+        "role": "neutral",
+        "displayName": "Night Ink 2",
+        "tonalRamp": [
+          "#09090B",
+          "#18181B",
+          "#27272A",
+          "#3F3F46",
+          "#52525B",
+          "#A1A1AA",
+          "#E4E4E7",
+          "#FAFAFA"
+        ],
+        "mode": "dark"
+      },
+      "dark-sub": {
+        "role": "neutral",
+        "displayName": "Night Sub",
+        "tonalRamp": [
+          "#09090B",
+          "#18181B",
+          "#27272A",
+          "#3F3F46",
+          "#52525B",
+          "#A1A1AA",
+          "#E4E4E7",
+          "#FAFAFA"
+        ],
+        "mode": "dark"
+      },
+      "dark-brand-teal": {
+        "role": "primary",
+        "displayName": "Night Teal",
+        "tonalRamp": [
+          "#042F2E",
+          "#134E4A",
+          "#115E59",
+          "#0F766E",
+          "#0D9488",
+          "#2DD4BF",
+          "#99F6E4",
+          "#F0FDFA"
+        ],
+        "mode": "dark"
+      },
+      "dark-on-brand": {
+        "role": "primary",
+        "displayName": "On Night Teal",
+        "tonalRamp": [
+          "#042F2E",
+          "#134E4A",
+          "#115E59",
+          "#0F766E",
+          "#0D9488",
+          "#2DD4BF",
+          "#99F6E4",
+          "#F0FDFA"
+        ],
+        "mode": "dark"
+      },
+      "dark-good-solid": {
+        "role": "primary",
+        "displayName": "Night Teal Solid",
+        "tonalRamp": [
+          "#042F2E",
+          "#134E4A",
+          "#115E59",
+          "#0F766E",
+          "#0D9488",
+          "#2DD4BF",
+          "#99F6E4",
+          "#F0FDFA"
+        ],
+        "mode": "dark"
+      },
+      "dark-good-bg": {
+        "role": "primary",
+        "displayName": "Night Mint",
+        "tonalRamp": [
+          "#042F2E",
+          "#134E4A",
+          "#115E59",
+          "#0F766E",
+          "#0D9488",
+          "#2DD4BF",
+          "#99F6E4",
+          "#F0FDFA"
+        ],
+        "mode": "dark"
+      },
+      "dark-good-text": {
+        "role": "primary",
+        "displayName": "Night Teal Ink",
+        "tonalRamp": [
+          "#042F2E",
+          "#134E4A",
+          "#115E59",
+          "#0F766E",
+          "#0D9488",
+          "#2DD4BF",
+          "#99F6E4",
+          "#F0FDFA"
+        ],
+        "mode": "dark"
+      },
+      "dark-bad-rose": {
+        "role": "secondary",
+        "displayName": "Night Rose",
+        "tonalRamp": [
+          "#4C0519",
+          "#881337",
+          "#9F1239",
+          "#BE123C",
+          "#E11D48",
+          "#FB7185",
+          "#FECDD3",
+          "#FFF1F2"
+        ],
+        "mode": "dark"
+      },
+      "dark-bad-bg": {
+        "role": "secondary",
+        "displayName": "Night Blush",
+        "tonalRamp": [
+          "#4C0519",
+          "#881337",
+          "#9F1239",
+          "#BE123C",
+          "#E11D48",
+          "#FB7185",
+          "#FECDD3",
+          "#FFF1F2"
+        ],
+        "mode": "dark"
+      },
+      "dark-bad-text": {
+        "role": "secondary",
+        "displayName": "Night Wine",
+        "tonalRamp": [
+          "#4C0519",
+          "#881337",
+          "#9F1239",
+          "#BE123C",
+          "#E11D48",
+          "#FB7185",
+          "#FECDD3",
+          "#FFF1F2"
+        ],
+        "mode": "dark"
+      },
+      "dark-alert-violet": {
+        "role": "tertiary",
+        "displayName": "Night Violet",
+        "tonalRamp": [
+          "#2E1065",
+          "#4C1D95",
+          "#5B21B6",
+          "#7C3AED",
+          "#8B5CF6",
+          "#A78BFA",
+          "#DDD6FE",
+          "#F5F3FF"
+        ],
+        "mode": "dark"
+      },
+      "dark-alert-bg": {
+        "role": "tertiary",
+        "displayName": "Night Lilac",
+        "tonalRamp": [
+          "#2E1065",
+          "#4C1D95",
+          "#5B21B6",
+          "#7C3AED",
+          "#8B5CF6",
+          "#A78BFA",
+          "#DDD6FE",
+          "#F5F3FF"
+        ],
+        "mode": "dark"
+      },
+      "dark-alert-text": {
+        "role": "tertiary",
+        "displayName": "Night Plum",
+        "tonalRamp": [
+          "#2E1065",
+          "#4C1D95",
+          "#5B21B6",
+          "#7C3AED",
+          "#8B5CF6",
+          "#A78BFA",
+          "#DDD6FE",
+          "#F5F3FF"
+        ],
+        "mode": "dark"
+      },
+      "dark-warn-amber": {
+        "role": "tertiary",
+        "displayName": "Night Amber",
+        "tonalRamp": [
+          "#451A03",
+          "#78350F",
+          "#92400E",
+          "#B45309",
+          "#D97706",
+          "#FBBF24",
+          "#FDE68A",
+          "#FFFBEB"
+        ],
+        "mode": "dark"
+      },
+      "dark-warn-bg": {
+        "role": "tertiary",
+        "displayName": "Night Pale Amber",
+        "tonalRamp": [
+          "#451A03",
+          "#78350F",
+          "#92400E",
+          "#B45309",
+          "#D97706",
+          "#FBBF24",
+          "#FDE68A",
+          "#FFFBEB"
+        ],
+        "mode": "dark"
+      },
+      "dark-warn-text": {
+        "role": "tertiary",
+        "displayName": "Night Burnt Amber",
+        "tonalRamp": [
+          "#451A03",
+          "#78350F",
+          "#92400E",
+          "#B45309",
+          "#D97706",
+          "#FBBF24",
+          "#FDE68A",
+          "#FFFBEB"
+        ],
+        "mode": "dark"
+      },
+      "dark-store-1": {
+        "role": "tertiary",
+        "displayName": "Night Store Blue",
+        "tonalRamp": [
+          "#172554",
+          "#1E3A8A",
+          "#1E40AF",
+          "#2563EB",
+          "#3B82F6",
+          "#60A5FA",
+          "#BFDBFE",
+          "#EFF6FF"
+        ],
+        "mode": "dark"
+      },
+      "dark-store-2": {
+        "role": "tertiary",
+        "displayName": "Night Store Orange",
+        "tonalRamp": [
+          "#431407",
+          "#7C2D12",
+          "#9A3412",
+          "#EA580C",
+          "#F97316",
+          "#FB923C",
+          "#FED7AA",
+          "#FFF7ED"
+        ],
+        "mode": "dark"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The best price in the product page verdict panel. One per screen."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The verdict headline."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel and modal titles."
+      },
+      "price": {
+        "displayName": "Price",
+        "purpose": "The unit price on a product card."
+      },
+      "card-title": {
+        "displayName": "Card Title",
+        "purpose": "Product names, clamped to two lines."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Table cells, fields, search."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Store names, units, sublines, footers."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Pills, tile labels, button text."
+      },
+      "eyebrow": {
+        "displayName": "Eyebrow",
+        "purpose": "Sidebar group labels only. Uppercase."
+      }
+    },
+    "shadows": [
+      {
+        "name": "ring",
+        "value": "0 0 0 1px var(--pb-border)",
+        "purpose": "Every card, panel, health card and thumbnail."
+      },
+      {
+        "name": "inset-ring",
+        "value": "inset 0 0 0 1px var(--pb-border-strong)",
+        "purpose": "Buttons, chips, tiles, key badges."
+      },
+      {
+        "name": "card-ground",
+        "value": "0 0 0 1px var(--pb-border), 0 1px 2px rgba(16, 24, 40, .04)",
+        "purpose": "Product cards and product page panels."
+      },
+      {
+        "name": "overlay",
+        "value": "0 0 0 1px var(--pb-border), 0 24px 48px rgb(16 24 40 / 24%)",
+        "purpose": "Modals only."
+      },
+      {
+        "name": "hairline-bottom",
+        "value": "0 1px 0 0 var(--pb-border)",
+        "purpose": "Topbar and sidebar header bottom edge."
+      }
+    ],
+    "motion": [
+      {
+        "name": "hover-bg",
+        "value": "background-color 75ms",
+        "purpose": "Neutral button hover."
+      },
+      {
+        "name": "chevron",
+        "value": "transform .15s ease",
+        "purpose": "Panel chevron rotates 180deg when a panel opens."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ],
+    "source": {
+      "tokens": "resources/scss/_tokens.scss",
+      "components": "resources/scss/components/",
+      "panel": "app/Providers/Filament/AdminPanelProvider.php"
+    }
+  },
+  "components": [
+    {
+      "name": "Neutral Button",
+      "kind": "button",
+      "refersTo": "button-neutral",
+      "description": "The default action button everywhere except Buy.",
+      "html": "<button class=\"ds-btn-neutral\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path fill-rule=\"evenodd\" d=\"M15.312 11.424a5.5 5.5 0 0 1-9.201 2.466l-.312-.311h2.433a.75.75 0 0 0 0-1.5H3.989a.75.75 0 0 0-.75.75v4.242a.75.75 0 0 0 1.5 0v-2.43l.31.31a7 7 0 0 0 11.712-3.138.75.75 0 0 0-1.449-.39Zm1.23-3.723a.75.75 0 0 0 .219-.53V2.929a.75.75 0 0 0-1.5 0V5.36l-.31-.31A7 7 0 0 0 3.239 8.188a.75.75 0 1 0 1.448.389A5.5 5.5 0 0 1 13.89 6.11l.311.31h-2.432a.75.75 0 0 0 0 1.5h4.243a.75.75 0 0 0 .53-.219Z\" clip-rule=\"evenodd\"/></svg>Fetch prices</button>",
+      "css": ".ds-btn-neutral{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:0;border-radius:8px;background:var(--pb-surface, #FFFFFF);box-shadow:inset 0 0 0 1px var(--pb-border-strong, #D0D5DD);color:var(--pb-text-2, #344054);font:600 13px/1 Inter, ui-sans-serif, system-ui, sans-serif;cursor:pointer;transition:background-color 75ms}.ds-btn-neutral:hover,.ds-btn-neutral:focus-visible{background:var(--pb-hover, #F2F4F7);color:var(--pb-text, #101828)}.ds-btn-neutral:focus-visible{outline:2px solid var(--pb-brand, #0F766E);outline-offset:2px}"
+    },
+    {
+      "name": "Buy Button",
+      "kind": "button",
+      "refersTo": "button-buy",
+      "description": "The only filled brand-colour button. It opens the store page.",
+      "html": "<a class=\"ds-btn-buy\" href=\"#\">Buy at Amazon</a>",
+      "css": ".ds-btn-buy{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:8px;background:var(--pb-good-solid, #0F766E);color:var(--pb-on-brand, #FFFFFF);font:600 13px/1 Inter, ui-sans-serif, system-ui, sans-serif;text-decoration:none;white-space:nowrap}.ds-btn-buy:hover,.ds-btn-buy:focus-visible{filter:brightness(.92)}.ds-btn-buy:focus-visible{outline:2px solid var(--pb-brand, #0F766E);outline-offset:2px}"
+    },
+    {
+      "name": "Delete Text Button",
+      "kind": "button",
+      "refersTo": "button-neutral",
+      "description": "A destructive action as rose text, with no ring.",
+      "html": "<button class=\"ds-btn-delete\">Delete</button>",
+      "css": ".ds-btn-delete{height:32px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--pb-bad, #BE123C);font:600 13px/1 Inter, ui-sans-serif, system-ui, sans-serif;cursor:pointer}.ds-btn-delete:hover,.ds-btn-delete:focus-visible{background:var(--pb-bad-bg, #FFE4E6);color:var(--pb-bad-text, #9F1239)}"
+    },
+    {
+      "name": "Verdict Pills",
+      "kind": "chip",
+      "refersTo": "pill-great",
+      "description": "One pill per verdict or status. The word always carries the meaning with the colour.",
+      "html": "<div class=\"ds-pills\"><span class=\"ds-pill ds-pill--great\">Great time to buy</span><span class=\"ds-pill ds-pill--good\">Good price</span><span class=\"ds-pill ds-pill--fair\">Fair</span><span class=\"ds-pill ds-pill--pricey\">A bit pricey</span><span class=\"ds-pill ds-pill--wait\">Wait</span><span class=\"ds-pill ds-pill--alert\">Target hit</span><span class=\"ds-pill ds-pill--health\">Scrape error</span></div>",
+      "css": ".ds-pills{display:flex;flex-wrap:wrap;gap:6px}.ds-pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font:600 12px/1 Inter, ui-sans-serif, system-ui, sans-serif;white-space:nowrap}.ds-pill--great{background:var(--pb-good-solid, #0F766E);color:#FFFFFF}.ds-pill--good{background:var(--pb-good-bg, #CCFBF1);color:var(--pb-good-text, #115E59)}.ds-pill--fair{background:var(--pb-hover, #F2F4F7);color:var(--pb-text-2, #344054)}.ds-pill--pricey{background:var(--pb-bad-bg, #FFE4E6);color:var(--pb-bad-text, #9F1239)}.ds-pill--wait{background:var(--pb-bad, #BE123C);color:#FFFFFF}.ds-pill--alert{background:var(--pb-alert-bg, #EDE9FE);color:var(--pb-alert-text, #5B21B6)}.ds-pill--health{background:var(--pb-warn-bg, #FEF3C7);color:var(--pb-warn-text, #92400E)}"
+    },
+    {
+      "name": "Filter Chips",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "Products list filters. The active chip inverts to ink.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip is-active\">All <b>24</b></button><button class=\"ds-chip ds-chip--good\">Good to buy <b>5</b></button><button class=\"ds-chip ds-chip--warn\">Needs attention <b>2</b></button></div>",
+      "css": ".ds-chips{display:flex;flex-wrap:wrap;gap:8px}.ds-chip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:0;border-radius:999px;background:var(--pb-surface, #FFFFFF);box-shadow:inset 0 0 0 1px var(--pb-border-strong, #D0D5DD);color:var(--pb-text-2, #344054);font:500 14px/1 Inter, ui-sans-serif, system-ui, sans-serif;cursor:pointer}.ds-chip b{font-weight:600;color:var(--pb-sub, #475467)}.ds-chip:hover{background:var(--pb-hover, #F2F4F7)}.ds-chip.is-active{background:var(--pb-text, #101828);box-shadow:none;color:var(--pb-surface, #FFFFFF)}.ds-chip.is-active b{color:var(--pb-border-strong, #D0D5DD)}.ds-chip--good::before,.ds-chip--warn::before{content:'';width:8px;height:8px;border-radius:999px}.ds-chip--good::before{background:var(--pb-good, #0F766E)}.ds-chip--warn::before{background:var(--pb-warn, #D97706)}"
+    },
+    {
+      "name": "Product Card",
+      "kind": "card",
+      "refersTo": "product-card",
+      "description": "The dashboard card: title, unit price, price meter and a summary in words.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-card__head\"><div class=\"ds-card__thumb\"></div><div><a class=\"ds-card__title\" href=\"#\">Vitamin D3 1000IU, 250 tablets</a><div class=\"ds-card__meta\">Health · 3 stores</div></div></div><div class=\"ds-card__price-row\"><span class=\"ds-card__price\">$0.14</span> <span class=\"ds-card__per\">per tablet @Chemist</span></div><div class=\"ds-meter\"><p class=\"ds-meter__summary\">Cheaper than 82% of the last year</p><div class=\"ds-meter__track\"><span class=\"ds-meter__avg\" style=\"left:55%\"></span><span class=\"ds-meter__dot\" style=\"left:20%\"></span></div><div class=\"ds-meter__labels\"><span>$0.12</span><span>$0.21</span></div></div><div class=\"ds-card__foot\"><span class=\"ds-card__summary\">9% below average</span><span class=\"ds-pill-good\">Good price</span></div></article>",
+      "css": ".ds-card{display:flex;flex-direction:column;max-width:360px;background:var(--pb-surface, #FFFFFF);border-radius:14px;box-shadow:0 0 0 1px var(--pb-border, #E4E7EC),0 1px 2px rgba(16,24,40,.04);color:var(--pb-text, #101828);font-family:Inter, ui-sans-serif, system-ui, sans-serif;font-feature-settings:'tnum' 1,'cv11' 1}.ds-card__head{display:flex;gap:12px;padding:16px 16px 0}.ds-card__thumb{flex:none;width:48px;height:48px;border-radius:10px;background:var(--pb-hover, #F2F4F7)}.ds-card__title{font-size:15px;font-weight:600;line-height:1.35;color:inherit;text-decoration:none}.ds-card__title:hover{color:var(--pb-brand-text, #0F766E)}.ds-card__meta{margin-top:3px;font-size:12px;color:var(--pb-muted, #667085)}.ds-card__price-row{padding:14px 16px 0}.ds-card__price{font-size:26px;font-weight:700;line-height:1;letter-spacing:-.02em}.ds-card__per{font-size:13px;color:var(--pb-sub, #475467)}.ds-meter{padding:16px 16px 14px}.ds-meter__summary{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--pb-text-2, #344054)}.ds-meter__track{position:relative;height:6px;border-radius:999px;background:var(--pb-hover, #F2F4F7);box-shadow:inset 0 0 0 1px var(--pb-border, #E4E7EC)}.ds-meter__avg{position:absolute;top:-4px;width:2px;height:14px;margin-left:-1px;border-radius:2px;background:var(--pb-sub, #475467)}.ds-meter__dot{position:absolute;top:-5px;width:16px;height:16px;margin-left:-8px;border-radius:999px;border:3px solid var(--pb-surface, #FFFFFF);box-shadow:0 0 0 1px var(--pb-border-strong, #D0D5DD);background:var(--pb-good, #0F766E);box-sizing:border-box}.ds-meter__labels{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--pb-muted, #667085)}.ds-card__foot{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--pb-border, #E4E7EC);border-radius:0 0 14px 14px;background:var(--pb-card-foot, rgba(0,0,0,.01));font-size:13px}.ds-card__summary{flex:1;font-weight:600;color:var(--pb-good, #0F766E)}.ds-pill-good{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--pb-good-bg, #CCFBF1);color:var(--pb-good-text, #115E59);font-size:12px;font-weight:600}"
+    },
+    {
+      "name": "Stat Tile",
+      "kind": "card",
+      "refersTo": "stat-tile",
+      "description": "A small ringed box for one number, such as the all-time low.",
+      "html": "<div class=\"ds-tiles\"><div class=\"ds-tile\"><div class=\"ds-tile__label\">All-time low</div><div class=\"ds-tile__value\">$31.20</div><div class=\"ds-tile__note\">12 Mar 2026</div></div><div class=\"ds-tile ds-tile--alert\"><div class=\"ds-tile__label\">Your target</div><div class=\"ds-tile__value\">$30.00</div><div class=\"ds-tile__note\">$1.20 to go</div></div></div>",
+      "css": ".ds-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:360px;font-family:Inter, ui-sans-serif, system-ui, sans-serif;font-feature-settings:'tnum' 1}.ds-tile{padding:12px 14px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--pb-border, #E4E7EC);color:var(--pb-text, #101828)}.ds-tile__label{font-size:12px;color:var(--pb-sub, #475467)}.ds-tile__value{margin-top:2px;font-size:18px;font-weight:700}.ds-tile__note{font-size:12px;color:var(--pb-muted, #667085)}.ds-tile--alert{background:color-mix(in srgb,var(--pb-alert-bg, #EDE9FE) 50%,var(--pb-surface, #FFFFFF));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pb-alert, #7C3AED) 30%,transparent)}.ds-tile--alert .ds-tile__label,.ds-tile--alert .ds-tile__note{color:var(--pb-alert-text, #5B21B6)}"
+    },
+    {
+      "name": "Topbar Search",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "The filled global search field with the Cmd+K key badge.",
+      "html": "<label class=\"ds-search\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path fill-rule=\"evenodd\" d=\"M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z\" clip-rule=\"evenodd\"/></svg><input placeholder=\"Search products\"><kbd>⌘K</kbd></label>",
+      "css": ".ds-search{display:flex;align-items:center;gap:8px;max-width:520px;height:40px;padding:0 10px 0 12px;border-radius:8px;background:var(--pb-hover, #F2F4F7);color:var(--pb-muted, #667085);font-family:Inter, ui-sans-serif, system-ui, sans-serif}.ds-search:focus-within{background:var(--pb-surface, #FFFFFF);box-shadow:inset 0 0 0 1px var(--pb-brand, #0F766E)}.ds-search input{flex:1;min-width:0;border:0;background:transparent;outline:0;font-size:14px;color:var(--pb-text, #101828)}.ds-search input::placeholder{color:var(--pb-muted, #667085)}.ds-search kbd{padding:2px 6px;border-radius:6px;background:var(--pb-surface, #FFFFFF);box-shadow:inset 0 0 0 1px var(--pb-border-strong, #D0D5DD);font:600 11px/1.3 Inter, ui-sans-serif, system-ui, sans-serif;color:var(--pb-text-2, #344054)}"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Sidebar items. Hover is neutral. Only the active item is teal.",
+      "html": "<nav class=\"ds-nav\"><div class=\"ds-nav__group\">Shopping</div><a class=\"ds-nav__item is-active\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25\"/></svg>Dashboard</a><a class=\"ds-nav__item\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z\"/><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6 6h.008v.008H6V6Z\"/></svg>Products</a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:2px;width:240px;padding:16px;background:var(--pb-bg, #F6F7F9);font-family:Inter, ui-sans-serif, system-ui, sans-serif}.ds-nav__group{padding:0 12px;margin-bottom:6px;font-size:11px;font-weight:600;line-height:1rem;letter-spacing:.06em;text-transform:uppercase;color:var(--pb-muted, #667085)}.ds-nav__item{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px;border-radius:8px;color:var(--pb-text-2, #344054);font-size:14px;font-weight:500;text-decoration:none}.ds-nav__item svg{color:var(--pb-muted, #667085)}.ds-nav__item:hover,.ds-nav__item:focus-visible{background:var(--pb-nav-hover, #F2F4F7);color:var(--pb-text, #101828)}.ds-nav__item.is-active{background:var(--pb-nav-active, #EEF1F4);color:var(--pb-brand-text, #0F766E);font-weight:600}.ds-nav__item.is-active svg{color:var(--pb-brand-text, #0F766E)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Honest Price Tag",
+    "overview": "A price tag states one fact and does not decorate it. PriceBuddy works the same way. The interface is a calm, neutral field of zinc grays. Colour appears only when it means something: a good price, a bad price, a user alert, or a system problem. Each of those meanings has exactly one colour, and a word or an icon always repeats the colour's meaning. The largest type on any screen is a price. A price always sits next to its unit (\"per tablet\") and its context (\"9% below average\").\n\nThe density is calm and precise, not sparse. Controls are compact (32 to 40px). Numbers use tabular figures so that prices line up in columns. Surfaces are flat and drawn with 1px rings, not lifted with shadows. Teal is the brand, but it is rationed. It marks the active navigation item, the focus state, the Buy button and a good price. It never decorates.\n\nThe system lives inside the Filament v3 panel. It re-skins Filament through the `--pb-*` custom properties in `resources/scss/_tokens.scss` and through `fi-*` overrides. Custom Blade carries the shopper surfaces (dashboard, product card, product page, Insights). Light and dark mode are equal citizens. Every token has a dark value.",
+    "keyCharacteristics": [
+      "One colour, one meaning: teal for brand, action and a good price; rose for a bad price; violet for user alerts; amber for system health; gray for fair, unknown and stock.",
+      "The verdict is always in words beside the colour (\"Great time to buy\", \"Wait, it's expensive right now\").",
+      "Price is the hero: 26px on cards, 44px on the product page verdict, always tabular.",
+      "Flat, ring-drawn surfaces. Real shadows only on overlays.",
+      "Neutral outline buttons everywhere. Buy is the only filled brand button."
+    ],
+    "rules": [
+      {
+        "name": "The One Meaning Rule",
+        "body": "A semantic colour means one thing on every screen. Teal is good, rose is bad, violet is the user's alert, amber is system health. Stock status never uses a price colour. It stays gray.",
+        "section": "colors"
+      },
+      {
+        "name": "The Word Beside the Colour Rule",
+        "body": "No colour carries meaning alone. Every verdict pill, trend, chip dot and meter dot has a text label or an icon next to it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Rationed Teal Rule",
+        "body": "Teal is not decoration. Hover states stay neutral. Only the active, focused, good, or \"buy\" state turns teal. The active tab bar and the active nav item count as \"active\".",
+        "section": "colors"
+      },
+      {
+        "name": "The Price Is the Headline Rule",
+        "body": "On any card or panel that shows a price, the price is the largest and heaviest text. A title never outweighs the number.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Every number uses tabular figures. Do not turn off `tnum` for a component.",
+        "section": "typography"
+      },
+      {
+        "name": "The Ring, Not Lift Rule",
+        "body": "A surface at rest gets a 1px ring. Only an overlay that sits above the page (a modal, a dropdown) gets a real shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take every colour from a `--pb-*` token in `resources/scss/_tokens.scss`, and give each new token a `.dark` value.",
+      "**Do** put the verdict in words next to every verdict colour.",
+      "**Do** make the price the largest text on any card or panel, with tabular figures.",
+      "**Do** use the neutral outline button for every action except Buy.",
+      "**Do** draw surfaces with a 1px ring, and keep real shadows for overlays.",
+      "**Do** start override selectors with `.fi-body`, because Filament's CSS loads after the app CSS.",
+      "**Do** keep text contrast at WCAG 2.2 AA in both modes. In light mode, use teal-700 (`brand-teal`) behind white text, not teal-600."
+    ],
+    "donts": [
+      "**Don't** use amber for anything except system health. Good news is never amber.",
+      "**Don't** use a price colour (teal or rose) for stock status. Stock is gray.",
+      "**Don't** add a second green. The `success` slot is the brand teal.",
+      "**Don't** turn hover states teal. Hover is neutral gray.",
+      "**Don't** add another filled brand-colour button beside Buy.",
+      "**Don't** publish Filament vendor views or copy Filament internals to restyle a component. Restyle with `fi-*` overrides and custom Blade.",
+      "**Don't** hide button labels behind hover on new components."
+    ]
+  }
+}

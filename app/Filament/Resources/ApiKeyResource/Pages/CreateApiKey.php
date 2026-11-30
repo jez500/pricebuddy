@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\ApiKeyResource\Pages;
 
 use App\Filament\Resources\ApiKeyResource;
+use App\Filament\Traits\HasPhoneFormBar;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
@@ -10,6 +11,8 @@ use Illuminate\Validation\ValidationException;
 
 class CreateApiKey extends CreateRecord
 {
+    use HasPhoneFormBar;
+
     protected static string $resource = ApiKeyResource::class;
 
     /**

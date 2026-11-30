@@ -4,9 +4,32 @@
     margin-bottom: .5rem;
 }
 
-.dark .fi-btn-color-primary .fi-btn-icon,
-.dark .fi-btn-color-primary {
+// Dark text on the light teal of primary buttons in dark mode. Toggle buttons
+// are <label> elements: only the selected one is teal, so only it gets dark text.
+.dark .fi-btn-color-primary:not(label) .fi-btn-icon,
+.dark .fi-btn-color-primary:not(label),
+.dark input:checked + label.fi-btn-color-primary,
+.dark input:checked + label.fi-btn-color-primary .fi-btn-icon {
     color: rgba(var(--gray-950), var(--tw-bg-opacity, 1)) !important;
+}
+
+// In light mode, white on teal-600 is 3.7:1, and teal-600 text on white is too.
+// Filament draws filled primary buttons, primary links and primary text with
+// --primary-600, so light mode points it at teal-700 (5.5:1). The hover state of
+// a filled button uses teal-800, so it does not become lighter than its text.
+html:not(.dark) {
+    --primary-600: var(--primary-700);
+}
+
+html:not(.dark) .fi-btn-color-primary:not(label):hover {
+    background-color: rgba(var(--primary-800), 1);
+}
+
+// The selected toggle uses the brand teal-700 instead, also on hover.
+html:not(.dark) input:checked + label.fi-btn-color-primary {
+    background-color: rgba(var(--primary-700), 1);
+
+    &:hover { background-color: rgba(var(--primary-700), 1); }
 }
 
 .product-view-image .fi-section-content {
@@ -27,51 +50,74 @@
     }
 }
 
-.fi-section-header-heading {
-    font-weight: 700 !important;
+// Headings use Inter at weight 800. The panel loads that weight.
+.fi-header-heading,
+.fi-section-header-heading,
+.fi-modal-heading {
+    font-weight: 800 !important;
 }
 
-@media screen and (max-width: 640px) {
+@media screen and (max-width: 639.98px) {
     .fi-header {
         gap: 0 !important;
         margin-bottom: -1rem;
         padding-top: .5rem;
 
+        // The phone action bar: equal columns in the thumb zone, clear of
+        // the home indicator.
         .fi-ac {
             position: fixed;
             z-index: 25;
             inset: 0;
             top: auto;
-            background: white;
             display: flex;
-            justify-items: stretch;
-            overflow-x: auto;
-            gap: 0;
-            box-shadow: -10px 0 5px 0 rgba(black, .15);
-
-            .dark & {
-                background-color: rgba(var(--gray-900), var(--tw-bg-opacity, 1));
-            }
+            gap: .5rem;
+            padding: .5rem .75rem calc(.5rem + env(safe-area-inset-bottom));
+            background: var(--pb-surface);
+            border-top: 1px solid var(--pb-border);
+            box-shadow: 0 -4px 12px rgba(black, .06);
 
             > * {
-                flex: 1;
-                box-shadow: none;
-                border-radius: 0;
+                flex: 1 1 0;
+                min-width: 0;
             }
 
-            .fi-btn {
-                padding: .75rem .5rem;
+            > * > .fi-dropdown-trigger,
+            > * > .fi-dropdown-trigger > .fi-btn,
+            > .fi-btn,
+            > * > .fi-btn {
+                width: 100%;
+            }
 
-                svg,
-                .fi-btn-label {
-                    opacity: .7;
-                }
+            // Each action is a direct child, or sits inside a wrapper element.
+            > .pb-desktop-only,
+            > :has(> .pb-desktop-only) {
+                display: none;
+            }
+
+            // Full-strength labels: at 70% opacity they fall below 4.5:1.
+            .fi-btn {
+                min-height: 44px;
+                padding: .625rem .75rem;
+            }
+
+            // A gray action uses the body ink, so it does not look disabled.
+            .fi-btn-color-gray,
+            .fi-btn-color-gray .fi-btn-label {
+                color: var(--pb-text);
             }
         }
     }
 }
 
 @media screen and (min-width: 640px) {
+    .fi-header .fi-ac {
+        > .pb-phone-only,
+        > :has(.pb-phone-only) {
+            display: none;
+        }
+    }
+
     .fi-header {
         .fi-ac {
             padding-left: 2rem;
@@ -80,12 +126,13 @@
 
     // Product titles wrap over several lines, so keep the actions level with the first line
     // instead of floating in the middle of the heading (Filament defaults to sm:items-center).
-    .product-view .fi-header {
+    .product-view .fi-header,
+    .fi-resource-edit-record-page .fi-header {
         align-items: flex-start;
     }
 }
 
-@media screen and (max-width: 640px) {
+@media screen and (max-width: 639.98px) {
     .fi-main {
         padding-bottom: 3rem;
     }
@@ -110,7 +157,9 @@
 // Less space between the sidebar and the content on large screens.
 @media screen and (min-width: 1024px) {
     // Filament's own CSS loads after this file, so these selectors are more specific.
-    .fi-main-ctn .fi-main {
+    // The topbar uses the same padding, so the search lines up with the content.
+    .fi-main-ctn .fi-main,
+    .fi-main-ctn .fi-topbar > nav {
         padding-left: 1.5rem;
         padding-right: 1.5rem;
     }

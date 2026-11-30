@@ -89,7 +89,7 @@ class StockAlertNotification extends Notification
             'storeName' => $this->url->store_name,
             'productUrl' => $this->getUrl(),
             'productName' => Str::limit(($this->product->title ?? 'Unknown product'), 100),
-            'imgUrl' => $this->product?->image,
+            'imgUrl' => $this->product?->absoluteImageUrl(),
         ];
     }
 
@@ -145,8 +145,11 @@ class StockAlertNotification extends Notification
         return $this->url->store_name.' has '.$this->url->product_name_short.' back in stock';
     }
 
+    /**
+     * The full URL of the product page. An email client cannot open a relative link.
+     */
     protected function getUrl(): string
     {
-        return $this->url->product_url;
+        return url($this->url->product_url);
     }
 }
