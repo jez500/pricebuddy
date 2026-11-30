@@ -71,4 +71,15 @@ class TargetTrackerCalculatorTest extends TestCase
         $this->assertSame(0, $result->hitCount);
         $this->assertNull($result->lastHitDate);
     }
+
+    public function test_no_current_price_gives_no_progress_but_keeps_the_hits(): void
+    {
+        $series = collect(['2026-01-01' => 80.0, '2026-01-02' => 60.0]);
+
+        $data = (new TargetTrackerCalculator)->calculate($series, 0.0, 70.0);
+
+        $this->assertSame(0, $data->progressPercent);
+        $this->assertSame(0.0, $data->gap);
+        $this->assertSame(1, $data->hitCount);
+    }
 }

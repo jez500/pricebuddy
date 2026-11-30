@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\View;
 
-use App\Dto\PriceCacheDto;
 use App\Dto\ProductPageDto;
 use App\Enums\StockStatus;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\Insights\ProductInsights;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -48,21 +48,20 @@ class ProductPageDtoTest extends TestCase
         ], $attributes));
     }
 
-    public function test_percent_of_days_above_today(): void
+    public function test_the_12_month_low_names_the_store_and_the_date(): void
     {
-        // 12, 14 and 16 are above 11: 3 of 5 days.
-        $this->assertSame(60, ProductPageDto::percentOfDaysAbove([10, 12, 14, 16, 8], 11));
-        $this->assertNull(ProductPageDto::percentOfDaysAbove([10], 11));
-    }
+        $this->actingAs(User::factory()->create());
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/a', [15, 12])
+            ->addUrlWithPrices('https://example.org/b', [9, 13])
+            ->create(['user_id' => auth()->id()])
+            ->fresh();
 
-    public function test_lowest_ever_names_the_store_and_the_date(): void
-    {
-        $prices = collect([
-            PriceCacheDto::fromArray($this->cacheRow('Alpha', 1, 12, ['2026-10-01' => 15, '2026-10-02' => 12])),
-            PriceCacheDto::fromArray($this->cacheRow('Beta', 2, 13, ['2026-09-10' => 9, '2026-10-02' => 13])),
-        ]);
+        $lowest = ProductPageDto::fromProduct($product)->lowestEver;
 
-        $this->assertSame(['price' => 9.0, 'store' => 'Beta', 'date' => '2026-09-10'], ProductPageDto::lowestEver($prices));
+        $this->assertSame(9.0, $lowest['price']);
+        $this->assertSame($product->urls[1]->store->name, $lowest['store']);
+        $this->assertSame(now()->subDays(2)->toDateString(), $lowest['date']);
     }
 
     public function test_listings_split_in_stock_and_out_of_stock(): void
@@ -95,10 +94,13 @@ class ProductPageDtoTest extends TestCase
     {
         $product = $this->product([$this->cacheRow('Alpha', 1, 12, [now()->toDateString() => 12])]);
 
-        $product->forceFill(['insights_cache' => ['dealScore' => ['verdictKey' => 'good', 'verdict' => 'Good price', 'lowConfidence' => false]]]);
+        $insights = ProductInsights::build($product)->toArray();
+        $dealScore = ['score' => 7.0, 'isAllTimeLow' => false, 'lowConfidence' => false];
+
+        $product->forceFill(['insights_cache' => array_merge($insights, ['dealScore' => $dealScore + ['verdictKey' => 'good', 'verdict' => 'Good price']])]);
         $this->assertSame('Buy now at Alpha', ProductPageDto::fromProduct($product)->headline);
 
-        $product->forceFill(['insights_cache' => ['dealScore' => ['verdictKey' => 'wait', 'verdict' => 'Wait', 'lowConfidence' => false]]]);
+        $product->forceFill(['insights_cache' => array_merge($insights, ['dealScore' => $dealScore + ['verdictKey' => 'wait', 'verdict' => 'Wait']])]);
         $this->assertSame('Consider waiting', ProductPageDto::fromProduct($product)->headline);
     }
 

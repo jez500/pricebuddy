@@ -50,6 +50,83 @@ class ProductCardDtoTest extends TestCase
         $this->assertSame($expected, ProductCardDto::verdictTone($verdictKey, $lowConfidence));
     }
 
+    public function test_verdict_colour_groups_the_verdicts_into_good_bad_and_flat(): void
+    {
+        $this->assertSame('good', ProductCardDto::verdictColour('great'));
+        $this->assertSame('good', ProductCardDto::verdictColour('good'));
+        $this->assertSame('flat', ProductCardDto::verdictColour('fair'));
+        $this->assertSame('bad', ProductCardDto::verdictColour('pricey'));
+        $this->assertSame('bad', ProductCardDto::verdictColour('wait'));
+        $this->assertSame('flat', ProductCardDto::verdictColour('unknown'));
+    }
+
+    public function test_meter_range_leaves_out_an_isolated_bad_reading(): void
+    {
+        $days = array_merge(array_fill(0, 30, 800.0), [169.0]);
+
+        $this->assertSame([800.0, 800.0, 1], ProductCardDto::meterRange($days, 169.0, 800.0, 800.0));
+    }
+
+    /**
+     * A sustained run of low days moves the 5th percentile, so it is real
+     * history and stays in the range.
+     */
+    public function test_meter_range_keeps_a_sustained_run_of_low_days(): void
+    {
+        $days = array_merge(array_fill(0, 10, 20.0), array_fill(0, 30, 95.0));
+
+        $this->assertSame([20.0, 95.0, 0], ProductCardDto::meterRange($days, 20.0, 95.0, 95.0));
+    }
+
+    public function test_meter_range_needs_enough_days_to_leave_anything_out(): void
+    {
+        $days = [100.0, 100.0, 100.0, 1.0];
+
+        $this->assertSame([1.0, 100.0, 0], ProductCardDto::meterRange($days, 1.0, 100.0, 100.0));
+    }
+
+    public function test_meter_range_always_contains_the_current_price(): void
+    {
+        $days = array_merge(array_fill(0, 30, 800.0), [169.0]);
+
+        $this->assertSame([169.0, 800.0, 0], ProductCardDto::meterRange($days, 169.0, 800.0, 169.0));
+    }
+
+    /**
+     * A sale that lasts several days is a real price, even when it is far
+     * below the rest of the year. Only short runs of extreme days are left out.
+     */
+    public function test_meter_range_keeps_a_sale_that_lasts_several_days(): void
+    {
+        $days = array_merge(array_fill(0, 70, 480.0), array_fill(0, 5, 303.0), array_fill(0, 65, 559.0));
+
+        $this->assertSame([303.0, 559.0, 0], ProductCardDto::meterRange($days, 303.0, 559.0, 559.0));
+    }
+
+    public function test_meter_range_leaves_out_a_two_day_spike(): void
+    {
+        $days = array_merge(array_fill(0, 30, 100.0), [10.0, 10.0], array_fill(0, 30, 100.0));
+
+        $this->assertSame([100.0, 100.0, 2], ProductCardDto::meterRange($days, 10.0, 100.0, 100.0));
+    }
+
+    public function test_unusual_today_flags_a_new_extreme_price(): void
+    {
+        $days = array_merge(array_fill(0, 30, 100.0), [20.0]);
+
+        $this->assertSame('low', ProductCardDto::unusualToday($days, 20.0));
+        $this->assertSame('high', ProductCardDto::unusualToday(array_merge(array_fill(0, 30, 100.0), [300.0]), 300.0));
+    }
+
+    public function test_unusual_today_accepts_a_price_that_has_held_for_days(): void
+    {
+        $days = array_merge(array_fill(0, 60, 100.0), array_fill(0, 5, 20.0));
+
+        $this->assertNull(ProductCardDto::unusualToday($days, 20.0));
+        $this->assertNull(ProductCardDto::unusualToday(array_fill(0, 30, 100.0), 98.0));
+        $this->assertNull(ProductCardDto::unusualToday([100.0, 100.0, 20.0], 20.0));
+    }
+
     public function test_price_tone_compares_the_price_with_the_average(): void
     {
         $this->assertSame('good', ProductCardDto::priceTone(90, 100));
@@ -66,21 +143,6 @@ class ProductCardDtoTest extends TestCase
         $this->assertSame('Pricey', ProductCardDto::verdictLabel('pricey'));
         $this->assertSame('Wait', ProductCardDto::verdictLabel('wait'));
         $this->assertSame('Too early', ProductCardDto::verdictLabel('unknown'));
-    }
-
-    public function test_meter_tone_follows_the_verdict(): void
-    {
-        $this->assertSame('good', ProductCardDto::meterTone('great', 'bad'));
-        $this->assertSame('good', ProductCardDto::meterTone('good', 'flat'));
-        $this->assertSame('flat', ProductCardDto::meterTone('fair', 'good'));
-        $this->assertSame('bad', ProductCardDto::meterTone('pricey', 'good'));
-        $this->assertSame('bad', ProductCardDto::meterTone('wait', 'flat'));
-    }
-
-    public function test_meter_tone_uses_the_price_tone_without_a_verdict(): void
-    {
-        $this->assertSame('good', ProductCardDto::meterTone('unknown', 'good'));
-        $this->assertSame('bad', ProductCardDto::meterTone('unknown', 'bad'));
     }
 
     public function test_sparkline_path_scales_values_into_the_box(): void

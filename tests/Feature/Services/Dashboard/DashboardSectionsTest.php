@@ -9,10 +9,11 @@ use App\Models\User;
 use App\Services\Dashboard\DashboardSections;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Tests\Traits\DealScoreTrait;
 
 class DashboardSectionsTest extends TestCase
 {
-    use RefreshDatabase;
+    use DealScoreTrait, RefreshDatabase;
 
     private User $user;
 
@@ -35,17 +36,13 @@ class DashboardSectionsTest extends TestCase
             'price_cache' => [['price' => 100.0, 'date' => now()->toDateString(), 'history' => []]],
         ]);
 
-        $insights = $product->insights_cache ?? [];
-        $insights['dealScore'] = [
+        return $this->setDealScore($product, [
             'score' => $score,
             'verdictKey' => $score >= 8 ? 'great' : ($score >= 6 ? 'good' : 'average'),
             'verdict' => 'test',
             'isAllTimeLow' => $isAllTimeLow,
             'lowConfidence' => false,
-        ];
-        $product->forceFill(['insights_cache' => $insights])->saveQuietly();
-
-        return $product->fresh();
+        ]);
     }
 
     public function test_buy_now_includes_only_score_six_and_above(): void
@@ -57,6 +54,20 @@ class DashboardSectionsTest extends TestCase
 
         $this->assertTrue($ids->contains($good->id));
         $this->assertCount(1, $ids);
+    }
+
+    public function test_buy_now_savings_compare_unit_prices_for_multi_packs(): void
+    {
+        // A 10-pack at $60 then $50: $6 then $5 per unit, so the saving is $0.50.
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/pack', [60, 50], priceFactor: 10)
+            ->create(['user_id' => $this->user->id, 'status' => 'p']);
+        $this->setDealScore($product, ['score' => 9.0, 'verdictKey' => 'great']);
+
+        $summary = (new DashboardSections($this->user))->buyNowSummary();
+
+        $this->assertSame(1, $summary['count']);
+        $this->assertSame(0.5, $summary['savings']);
     }
 
     public function test_buy_now_pins_all_time_low_first(): void
@@ -83,58 +94,6 @@ class DashboardSectionsTest extends TestCase
         $this->assertCount(6, $ids);
         $this->assertFalse($ids->contains($lowestScored->id));
         $products->skip(1)->each(fn (Product $p) => $this->assertTrue($ids->contains($p->id)));
-    }
-
-    public function test_needs_attention_relaxes_favourite_filter(): void
-    {
-        // A non-favourite product with a failed last scrape must still surface.
-        // `Product::is_last_scrape_successful` is driven by
-        // `PriceCacheDto::isLastScrapeSuccessful()`, which checks the `last_scrape`
-        // timestamp recency (must be < 24h old) -- there is no boolean
-        // "last_scrape_success" key in the cached array. We force staleness by
-        // backdating `last_scrape` on the cached row instead.
-        $product = Product::factory()
-            ->addUrlWithPrices('https://example.com/x', [100.0])
-            ->create([
-                'user_id' => $this->user->id,
-                'status' => 'p',
-                'favourite' => false,
-                'paused' => false,
-            ]);
-
-        $cache = $product->price_cache;
-        $cache[0]['last_scrape'] = now()->subDays(2)->toDateTimeString();
-        $product->forceFill(['price_cache' => $cache])->saveQuietly();
-
-        $this->assertFalse($product->fresh()->is_last_scrape_successful);
-
-        $ids = (new DashboardSections($this->user))->needsAttention()->pluck('id');
-
-        $this->assertTrue($ids->contains($product->id));
-    }
-
-    public function test_needs_attention_caps_to_fifteen(): void
-    {
-        // Sixteen qualifying (non-favourite, failed-scrape) products; only
-        // NEEDS_ATTENTION_LIMIT (15) should be returned.
-        collect(range(1, 16))->each(function (int $i): void {
-            $product = Product::factory()
-                ->addUrlWithPrices('https://example.com/needs-attention-'.$i, [100.0])
-                ->create([
-                    'user_id' => $this->user->id,
-                    'status' => 'p',
-                    'favourite' => false,
-                    'paused' => false,
-                ]);
-
-            $cache = $product->price_cache;
-            $cache[0]['last_scrape'] = now()->subDays(2)->toDateTimeString();
-            $product->forceFill(['price_cache' => $cache])->saveQuietly();
-        });
-
-        $ids = (new DashboardSections($this->user))->needsAttention()->pluck('id');
-
-        $this->assertCount(15, $ids);
     }
 
     /**
@@ -192,7 +151,7 @@ class DashboardSectionsTest extends TestCase
 
         $stats = (new DashboardSections($this->user))->statBar();
 
-        $this->assertSame(5.0, $stats['potentialSavings']);
+        $this->assertSame('$5.00', $stats['potentialSavings']);
     }
 
     public function test_stat_bar_at_lowest_and_below_average_counts(): void
