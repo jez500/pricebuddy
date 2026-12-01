@@ -136,6 +136,51 @@ class AiExtractionServiceTest extends TestCase
         $this->assertStringContainsString(HtmlSafety::UNTRUSTED_RULE, (string) $captured);
     }
 
+    /**
+     * Store hints tell the model about quirks of the store (issue #283).
+     */
+    public function test_extraction_instructions_include_the_store_hints(): void
+    {
+        $captured = null;
+
+        $this->mock(AiService::class, function ($mock) use (&$captured) {
+            $mock->shouldReceive('structured')
+                ->once()
+                ->andReturnUsing(function (string $instructions) use (&$captured) {
+                    $captured = $instructions;
+
+                    return null;
+                });
+        });
+
+        AiExtractionService::new()->extract(
+            '<html><body>Widget</body></html>',
+            provider: $this->provider(),
+            storeHints: 'The first price is the current price.',
+        );
+
+        $this->assertStringContainsString('The first price is the current price.', (string) $captured);
+    }
+
+    public function test_extraction_instructions_have_no_hints_section_without_hints(): void
+    {
+        $captured = null;
+
+        $this->mock(AiService::class, function ($mock) use (&$captured) {
+            $mock->shouldReceive('structured')
+                ->once()
+                ->andReturnUsing(function (string $instructions) use (&$captured) {
+                    $captured = $instructions;
+
+                    return null;
+                });
+        });
+
+        AiExtractionService::new()->extract('<html><body>Widget</body></html>', provider: $this->provider());
+
+        $this->assertStringNotContainsString('Store hints', (string) $captured);
+    }
+
     public function test_prepare_html_prepends_schema_org_json_within_25k_limit(): void
     {
         $service = AiExtractionService::new();

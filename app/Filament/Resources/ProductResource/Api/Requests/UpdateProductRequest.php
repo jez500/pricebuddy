@@ -31,6 +31,7 @@ class UpdateProductRequest extends FormRequest
         return [
             'title' => 'required|string',
             'image' => 'required|url',
+            'notes' => 'sometimes|nullable|string|max:20000',
             'status' => 'sometimes|in:'.implode(',', Statuses::values()),
             'weight' => 'sometimes|numeric',
             'notify_price' => 'sometimes|numeric',

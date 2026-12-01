@@ -65,7 +65,7 @@ class AiScrapeEnhancer
         }
 
         try {
-            $result = $this->extraction->extract($html, provider: $provider);
+            $result = $this->extraction->extract($html, provider: $provider, storeHints: $store->ai_hints);
         } catch (AiProviderException $e) {
             // @pun-ignore-next-line analyse/undefined/method -- withContext is valid.
             Log::channel('db')->withContext(['url' => $url->url])

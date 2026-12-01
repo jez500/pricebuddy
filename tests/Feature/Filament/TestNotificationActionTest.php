@@ -240,9 +240,25 @@ class TestNotificationActionTest extends TestCase
             'notify_in_stock' => false,
         ]);
 
+        $alertsUrl = e(ProductResource::getUrl('edit', ['record' => $this->product]).'?tab=-alerts-tab');
+
+        // No Edit link. A button opens the Alerts tab instead.
         Livewire::test(ProductNotifications::class, ['record' => $this->product->fresh()])
             ->assertSeeText('No alerts are set for this product.')
-            ->assertSeeText('Edit');
+            ->assertDontSeeText('Edit')
+            ->assertSeeText('Set up alerts')
+            ->assertSeeHtml('href="'.$alertsUrl.'"');
+    }
+
+    public function test_edit_opens_the_alerts_tab_when_alerts_are_set(): void
+    {
+        $this->product->update(['notify_price' => 50]);
+        $alertsUrl = e(ProductResource::getUrl('edit', ['record' => $this->product]).'?tab=-alerts-tab');
+
+        Livewire::test(ProductNotifications::class, ['record' => $this->product->fresh()])
+            ->assertSeeText('Edit')
+            ->assertDontSeeText('Set up alerts')
+            ->assertSeeHtml('href="'.$alertsUrl.'"');
     }
 
     public function test_the_product_page_shows_the_notifications_panel(): void

@@ -776,22 +776,21 @@ class AppSettingsPage extends SettingsPage
                             ->required()
                             ->placeholder(__('e.g. Local Ollama')),
                         Select::make('type')
-                            ->options([
-                                AiProvider::OpenAI->value => 'OpenAI',
-                                AiProvider::Anthropic->value => 'Anthropic',
-                                AiProvider::Ollama->value => 'Ollama',
-                                AiProvider::Gemini->value => 'Gemini',
-                            ])
+                            ->options(collect(AiProvider::cases())
+                                ->mapWithKeys(fn (AiProvider $provider): array => [$provider->value => $provider->label()])
+                                ->all())
                             ->required()
                             ->live(),
                         TextInput::make('base_url')
                             ->label(__('Base URL'))
                             ->url()
                             ->live(onBlur: true)
-                            ->helperText(fn (Get $get): string => $get('type') === AiProvider::Ollama->value
-                                ? __('e.g. :example', ['example' => 'http://localhost:11434'])
-                                : __('Leave empty to use default.'))
-                            ->required(fn (Get $get): bool => $get('type') === AiProvider::Ollama->value),
+                            ->helperText(fn (Get $get): string => match ($get('type')) {
+                                AiProvider::Ollama->value => __('e.g. :example', ['example' => 'http://localhost:11434']),
+                                AiProvider::OpenAICompatible->value => __('The address of the /v1 API, e.g. :example', ['example' => 'http://localhost:8080/v1']),
+                                default => __('Leave empty to use default.'),
+                            })
+                            ->required(fn (Get $get): bool => AiProvider::tryFrom((string) $get('type'))?->requiresBaseUrl() ?? false),
                         TextInput::make('api_key')
                             ->label(__('API key'))
                             ->password()
@@ -809,6 +808,8 @@ class AppSettingsPage extends SettingsPage
                             ->key(fn (TextInput $component): string => $component->getStatePath().'_text')
                             ->label(__('Model'))
                             ->placeholder('gpt-4.1-mini')
+                            // The OpenAI-compatible driver has no default model.
+                            ->required(fn (Get $get): bool => $get('type') === AiProvider::OpenAICompatible->value)
                             ->visible(fn (Get $get): bool => $get('type') !== AiProvider::Ollama->value),
                         Select::make('model')
                             ->key(fn (Select $component): string => $component->getStatePath().'_select')

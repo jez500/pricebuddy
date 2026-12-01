@@ -14,7 +14,6 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Contracts\Tool;
-use Laravel\Ai\Responses\StructuredAgentResponse;
 use Throwable;
 
 class AiService
@@ -88,7 +87,7 @@ class AiService
 
             $this->health->recordSuccess($provider);
 
-            return $response instanceof StructuredAgentResponse ? $response->toArray() : null;
+            return $response->toArray();
         } catch (Throwable $e) {
             $this->health->recordFailure($provider);
 
@@ -128,7 +127,7 @@ class AiService
 
             $this->health->recordSuccess($provider);
 
-            return $response instanceof StructuredAgentResponse ? $response->toArray() : null;
+            return $response->toArray();
         } catch (Throwable $e) {
             $this->health->recordFailure($provider);
 
@@ -181,7 +180,16 @@ class AiService
             return $e->getMessage();
         }
 
-        return $result === null ? 'The AI provider did not return a valid response.' : true;
+        if ($result === null) {
+            return __('The AI provider did not return a valid response.');
+        }
+
+        // The SDK turns an answer that is not JSON into an empty array.
+        if (! array_key_exists('ok', $result)) {
+            return __('The AI provider did not return the expected JSON. A self-hosted server (for example llama.cpp or vLLM) may ignore the structured output request. Use the ":type" provider type for it.', ['type' => AiProvider::OpenAICompatible->label()]);
+        }
+
+        return true;
     }
 
     /**

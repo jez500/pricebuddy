@@ -37,6 +37,7 @@ use Illuminate\Support\Str;
  * @property ?string $title_short
  * @property string $primary_image
  * @property ?string $image
+ * @property ?string $notes
  * @property array $action_urls
  * @property ?string $view_url
  * @property array $price_cache
@@ -131,9 +132,10 @@ class Product extends Model
         });
 
         static::updated(function (Product $product): void {
-            // A changed target price affects the insights target tracker; rebuild
-            // the cache out-of-band (queued) so it is correct without a new scrape.
-            if ($product->wasChanged('notify_price')) {
+            // A changed target price affects the insights target tracker, and a
+            // changed price range affects the 12-month stats. Rebuild the cache
+            // out-of-band (queued) so it is correct without a new scrape.
+            if ($product->wasChanged(['notify_price', 'ignore_price_below', 'ignore_price_above'])) {
                 NotifyPriceChangeEvent::dispatch($product);
             }
         });
@@ -223,6 +225,26 @@ class Product extends Model
         }
 
         return '<1h';
+    }
+
+    /**
+     * The low and high ends of the unusual-price check, from the price range.
+     * Null on a side without a limit, where the default check applies.
+     *
+     * The range compares the pack price. The meter compares unit prices, so
+     * the range applies only when every listing has a price factor of 1.
+     *
+     * @return array{0: ?float, 1: ?float}
+     */
+    public function unusualPriceLimits(): array
+    {
+        if ($this->ignore_price_below === null && $this->ignore_price_above === null) {
+            return [null, null];
+        }
+
+        $hasUnitPrices = $this->urls->contains(fn (Url $url): bool => (float) ($url->price_factor ?: 1) !== 1.0);
+
+        return $hasUnitPrices ? [null, null] : [$this->ignore_price_below, $this->ignore_price_above];
     }
 
     /**

@@ -19,11 +19,15 @@
     $historyCount = $canManageHistory ? $record->prices()->count() : 0;
     $nextCheck = $record->nextCheckShortLabel();
     $verdictPanelTone = $card->verdictColour;
+    // Only a user who can see the price history gets links to the unusual prices in it.
+    $unusualUrl = $canManageHistory ? $record->view_url.'?tab=history&unusual=1' : null;
+    $unusualCount = trans_choice(':count unusual price left out|:count unusual prices left out', $card->outlierCount, ['count' => $card->outlierCount]);
 @endphp
 <x-filament-panels::page class="fi-dashboard-page product-view" xmlns:x-filament="http://www.w3.org/1999/html">
 
     <div
         x-data="{ tab: '{{ $activeTab }}' }"
+        x-on:pb-open-tab.window="tab = $event.detail.tab; window.scrollTo({ top: 0, behavior: 'smooth' })"
         x-init="$watch('tab', (value) => { const url = new URL(window.location); url.searchParams.set('tab', value); if (value !== 'search') { url.searchParams.delete('searchQuery') } history.replaceState(history.state, '', url) })"
         class="pb-product"
     >
@@ -115,7 +119,16 @@
                     <div class="pb-verdict__side">
                         @if ($card->hasRange)
                             <div class="product-price-summary">
-                                <p class="pb-verdict__side-title">{{ __('Where today\'s price sits') }}</p>
+                                <div class="pb-verdict__side-head">
+                                    <p class="pb-verdict__side-title">{{ __('Where today\'s price sits') }}</p>
+                                    @if ($card->outlierCount > 0)
+                                        @if ($unusualUrl)
+                                            <a href="{{ $unusualUrl }}" class="pb-verdict__unusual"><x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ $unusualCount }}</a>
+                                        @else
+                                            <span class="pb-verdict__unusual"><x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ $unusualCount }}</span>
+                                        @endif
+                                    @endif
+                                </div>
                                 <div
                                     class="pb-meter pb-meter--lg"
                                     role="img"
@@ -132,11 +145,6 @@
                                     <span>{{ __('Avg') }} {{ $card->avg }}</span>
                                     <span>{{ __('High') }} {{ $card->high }}</span>
                                 </div>
-                                @if ($card->outlierCount > 0)
-                                    <p class="pb-meter__note">
-                                        <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ trans_choice(':count unusual price left out of the range|:count unusual prices left out of the range', $card->outlierCount, ['count' => $card->outlierCount]) }}
-                                    </p>
-                                @endif
                             </div>
                         @elseif ($card->low)
                             {{-- With one price, or the same price every day, a meter would show nothing. --}}
@@ -150,17 +158,18 @@
                             @if ($page->lowestEver)
                                 <div class="pb-tile">
                                     <div class="pb-tile__label">{{ __('12-month low') }}</div>
-                                    <div class="pb-tile__value">{{ $page->lowestEverPrice }}</div>
+                                    <div class="pb-tile__value">
+                                        {{ $page->lowestEverPrice }}
+                                        @if ($page->lowestIsUnusual)
+                                            <x-unusual-flag :url="$unusualUrl" />
+                                        @endif
+                                    </div>
                                     <div class="pb-tile__note">{{ $page->lowestEver['store'] }} · {{ \Illuminate\Support\Carbon::parse($page->lowestEver['date'])->isoFormat('D MMM YYYY') }}</div>
-                                    @if ($page->lowestIsUnusual)
-                                        <div class="pb-tile__note pb-tile__note--warn">
-                                            <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ __('Unusual reading, left out of the meter') }}
-                                        </div>
-                                    @endif
                                 </div>
                             @endif
                             @if ($page->target)
-                                <div class="pb-tile pb-tile--alert">
+                                {{-- Neutral until the target is reached, like the alert badge on the product card. --}}
+                                <div @class(['pb-tile', 'pb-tile--alert' => $page->target['reached']])>
                                     <div class="pb-tile__label">
                                         <x-filament::icon icon="heroicon-m-bell" class="h-3.5 w-3.5" />{{ __('Your target') }}
                                     </div>
@@ -180,8 +189,14 @@
                     <aside class="pb-product__aside">
                         @livewire(\App\Filament\Resources\ProductResource\Widgets\ProductNotifications::class, ['record' => $record])
 
-                        <section class="pb-panel pb-details" aria-labelledby="pb-details-heading">
-                            <h2 id="pb-details-heading" class="pb-panel__title">{{ __('Details') }}</h2>
+                        <x-filament::section compact class="pb-details">
+                            <x-slot name="heading">
+                                <div class="flex items-center gap-2">
+                                    <x-filament::icon icon="heroicon-m-information-circle" class="w-4 h-4 text-gray-400 dark:text-gray-500"/>
+                                    {{ __('Details') }}
+                                </div>
+                            </x-slot>
+
                             <dl class="pb-details__list">
                                 @if ($record->tags->isNotEmpty())
                                     <dt>{{ __('Tags') }}</dt>
@@ -189,6 +204,14 @@
                                         @foreach ($record->tags as $tag)
                                             <a href="/admin/products?tableFilters[tags][values][0]={{ $tag->id }}" class="pb-pill pb-pill--tag">{{ $tag->name }}</a>
                                         @endforeach
+                                    </dd>
+                                @endif
+                                @if (filled($record->notes))
+                                    <dt>{{ __('Notes') }}</dt>
+                                    <dd>
+                                        <x-filament::link tag="button" size="sm" x-on:click="$dispatch('open-modal', { id: 'pb-product-notes' })">
+                                            {{ __('View notes') }}
+                                        </x-filament::link>
                                     </dd>
                                 @endif
                                 @if ($latest?->hasPriceFactor())
@@ -200,12 +223,15 @@
                                 <dt>{{ __('Tracking since') }}</dt>
                                 <dd>{{ $record->created_at->isoFormat('D MMM YYYY') }}</dd>
                             </dl>
-                            @if ($searchEnabled)
-                                <button type="button" class="pb-btn-neutral pb-details__find" @click="tab = 'search'; window.scrollTo({ top: 0, behavior: 'smooth' })">
-                                    <x-filament::icon icon="heroicon-m-magnifying-glass" class="h-4 w-4" />{{ __('Find more stores') }}
-                                </button>
-                            @endif
-                        </section>
+                        </x-filament::section>
+
+                        @if (filled($record->notes))
+                            <x-filament::modal id="pb-product-notes" width="2xl" :heading="__('Notes')">
+                                <div class="prose prose-sm max-w-none dark:prose-invert">
+                                    {!! \Illuminate\Support\Str::sanitizeHtml($record->notes) !!}
+                                </div>
+                            </x-filament::modal>
+                        @endif
                     </aside>
                 </div>
             </div>
@@ -216,7 +242,7 @@
 
             @if ($canManageHistory)
                 <div x-show="tab === 'history'" @if ($activeTab !== 'history') x-cloak @endif id="pb-tab-history" role="tabpanel" aria-labelledby="pb-tab-history-button">
-                    @livewire(\App\Filament\Resources\ProductResource\Widgets\PriceHistoryTable::class, ['record' => $record, 'lazy' => true])
+                    @livewire(\App\Filament\Resources\ProductResource\Widgets\PriceHistoryTable::class, ['record' => $record, 'unusualOnly' => request()->boolean('unusual'), 'lazy' => true])
                 </div>
             @endif
 

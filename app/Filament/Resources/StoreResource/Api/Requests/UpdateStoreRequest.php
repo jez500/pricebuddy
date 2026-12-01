@@ -5,6 +5,7 @@ namespace App\Filament\Resources\StoreResource\Api\Requests;
 use App\Enums\ScraperService;
 use App\Enums\ScraperStrategyType;
 use App\Rules\ScrapeStrategyValue;
+use App\Services\Ai\StoreHints;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -35,6 +36,7 @@ class UpdateStoreRequest extends FormRequest
             'settings' => 'sometimes|array',
             'settings.scraper_service' => 'sometimes|in:'.implode(',', ScraperService::values()),
             'settings.scraper_service_settings' => 'nullable|string',
+            'settings.ai_hints' => 'nullable|string|max:'.StoreHints::MAX_LENGTH,
             'settings.locale_settings.locale' => 'sometimes|string',
             'settings.locale_settings.currency' => 'sometimes|string',
             'scrape_strategy' => 'sometimes|array',

@@ -20,7 +20,7 @@ class MetaExtractionService
     protected int $healFloorSeconds;
 
     public function __construct(
-        protected int $timeout = 10,
+        protected ?int $timeout = null,
         ?int $budgetSeconds = null,
         ?int $healFloorSeconds = null,
     ) {
@@ -28,7 +28,7 @@ class MetaExtractionService
         $this->healFloorSeconds = $healFloorSeconds ?? (int) config('price_buddy.meta_extraction.heal_floor_seconds', 5);
     }
 
-    public static function new(int $timeout = 10): self
+    public static function new(?int $timeout = null): self
     {
         return resolve(static::class, [
             'timeout' => $timeout,
@@ -67,8 +67,8 @@ class MetaExtractionService
     {
         $result = ScrapeUrl::new($url)
             ->setMaxAttempts(1)
-            ->setConnectTimeout($this->scrapeTimeout($budget))
-            ->setRequestTimeout($this->scrapeTimeout($budget))
+            ->setConnectTimeout($this->scrapeTimeout($budget, $this->canHeal($store, $heal)))
+            ->setRequestTimeout($this->scrapeTimeout($budget, $this->canHeal($store, $heal)))
             ->setLogErrors(false)
             ->setSendUiNotifications(false)
             ->scrape([
@@ -193,17 +193,39 @@ class MetaExtractionService
     }
 
     /**
-     * The scrape never gets more than the per-scrape timeout, and never more than the
-     * request has left.
-     *
-     * The scrape is the first thing a request does, so the budget is always full here;
-     * the one-second floor only bites on a misconfigured near-zero budget, where the
-     * scrape still has to be attempted with something other than Guzzle's "0 means no
-     * timeout".
+     * Whether healing can run: the caller asks for it, the store does not turn
+     * it off, and an AI provider handles healing. Only then does the scrape
+     * leave the heal floor for it.
      */
-    private function scrapeTimeout(ExtractionBudget $budget): int
+    protected function canHeal(?Store $store, bool $heal): bool
     {
-        return max(1, min($this->timeout, $budget->remainingSecondsForTimeout() ?? 0));
+        return $heal
+            && ! ($store->ai_self_healing_disabled ?? false)
+            && IntegrationHelper::resolveFeatureProvider(AiFeature::Healing, $store) !== null;
+    }
+
+    /**
+     * The scrape gets the budget that is left. When the caller asks for healing, the
+     * scrape leaves the heal floor for the AI agent. A timeout given to the constructor
+     * caps the scrape.
+     *
+     * The result is at least one second, because Guzzle reads 0 as "no timeout".
+     */
+    protected function scrapeTimeout(ExtractionBudget $budget, bool $heal): int
+    {
+        $available = $budget->remainingSecondsForTimeout() ?? 0;
+
+        // Keep the heal floor only when the budget also leaves time for the scrape.
+        // Otherwise healing cannot start, so the scrape gets the whole budget.
+        if ($heal && $available > $this->healFloorSeconds) {
+            $available -= $this->healFloorSeconds;
+        }
+
+        if ($this->timeout !== null) {
+            $available = min($this->timeout, $available);
+        }
+
+        return max(1, $available);
     }
 
     /**
@@ -211,7 +233,7 @@ class MetaExtractionService
      */
     protected function extractWithAutoCreate(string $url, bool $heal, ExtractionBudget $budget, HealingOutcomeDto $outcome): array
     {
-        $autoCreateStore = AutoCreateStore::new($url, timeout: $this->scrapeTimeout($budget))
+        $autoCreateStore = AutoCreateStore::new($url, timeout: $this->scrapeTimeout($budget, $this->canHeal(null, $heal)))
             ->setLogErrors(false);
 
         $detected = $autoCreateStore->detect();

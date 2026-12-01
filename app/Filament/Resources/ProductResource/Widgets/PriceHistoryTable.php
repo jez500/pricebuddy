@@ -7,6 +7,7 @@ use App\Models\Price;
 use App\Models\Product;
 use App\Models\Url;
 use App\Models\User;
+use App\Services\Insights\UnusualPrices;
 use App\Services\PriceHistoryCleanup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -81,6 +82,9 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
     public bool $onlyChanges = false;
 
     #[Locked]
+    public bool $onlyUnusual = false;
+
+    #[Locked]
     public ?string $pendingDeletion = null;
 
     #[Locked]
@@ -93,11 +97,21 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
      */
     protected ?array $priceChangeCache = null;
 
-    public function mount(Product|int|string $record): void
+    /**
+     * $unusualOnly comes from ?unusual=1 on the product page, so a link can open the
+     * history with only the unusual prices.
+     */
+    public function mount(Product|int|string $record, bool $unusualOnly = false): void
     {
         $this->product = $record instanceof Product ? $record : Product::query()->findOrFail($record);
         Gate::authorize('update', $this->product);
         $this->filtersForm->fill();
+
+        if ($unusualOnly && $this->hasUnusualPrices()) {
+            // The table does not exist yet, so set the flag without applyFilters().
+            $this->filtersForm->fill(['unusual_only' => true]);
+            $this->onlyUnusual = true;
+        }
     }
 
     public function getRecord(): Product
@@ -139,8 +153,11 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
                 ->suffix(fn (Get $get): string => $this->listingCurrency($get('listing_id'))),
             TextInput::make('max_price')->label(__('Maximum recorded price'))->numeric()->minValue(0)->live(debounce: 600)
                 ->suffix(fn (Get $get): string => $this->listingCurrency($get('listing_id'))),
-            Toggle::make('changes_only')->label(__('Only show changes'))->live()->columnSpanFull()
+            Toggle::make('changes_only')->label(__('Only show changes'))->live()
                 ->helperText(__('This is slow if you have a large price history.')),
+            Toggle::make('unusual_only')->label(__('Unusual prices only'))->live()
+                ->helperText(__('Prices far from the usual range for a day or two. The meter leaves them out. They are often scrape errors. To keep a real price, set the price range in the product settings.'))
+                ->visible(fn (): bool => $this->hasUnusualPrices()),
         ]);
     }
 
@@ -158,6 +175,7 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
         try {
             $state = $this->filtersForm->getState();
             $this->onlyChanges = (bool) ($state['changes_only'] ?? false);
+            $this->onlyUnusual = (bool) ($state['unusual_only'] ?? false);
             $this->appliedFilters = app(PriceHistoryCleanup::class)->validateFilters($this->withRange($state), $this->getRecord());
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(collect($exception->errors())->mapWithKeys(fn ($messages, $key): array => [str_starts_with($key, 'filters.') ? $key : 'filters.'.$key => $messages])->all());
@@ -172,6 +190,7 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
         $this->filtersForm->fill();
         $this->appliedFilters = [];
         $this->onlyChanges = false;
+        $this->onlyUnusual = false;
         $this->resetErrorBag();
         $this->deselectAllTableRecords();
         $this->resetPage();
@@ -183,6 +202,7 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
         return $table
             ->query(fn () => app(PriceHistoryCleanup::class)->query($this->actor(), $this->getRecord(), $this->appliedFilters)
                 ->when($this->onlyChanges, fn (Builder $query) => $query->whereKey($this->changedPriceIds()))
+                ->when($this->onlyUnusual, fn (Builder $query) => $query->whereKey(UnusualPrices::for($this->getRecord())->priceIds()))
                 ->with(['store', 'url']))
             ->defaultSort('id', 'desc')
             ->groups([
@@ -319,6 +339,14 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
     }
 
     /**
+     * Whether the meter leaves out unusual prices. The unusual toggle shows only then.
+     */
+    public function hasUnusualPrices(): bool
+    {
+        return UnusualPrices::for($this->getRecord())->exists();
+    }
+
+    /**
      * Prices of zero or less. A scrape error usually causes them.
      *
      * @return array<int, int>
@@ -444,6 +472,14 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
         $this->pendingDeletionCount = 0;
         $this->priceChangeCache = null;
         $this->product->refresh();
+        UnusualPrices::forget($this->product);
+
+        // Without unusual prices the toggle hides, so its filter turns off too.
+        if ($this->onlyUnusual && ! $this->hasUnusualPrices()) {
+            $this->filters['unusual_only'] = false;
+            $this->onlyUnusual = false;
+        }
+
         $this->resetPage();
         $this->flushCachedTableRecords();
         $this->dispatch(self::UPDATED_EVENT);

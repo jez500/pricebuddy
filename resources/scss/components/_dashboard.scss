@@ -244,18 +244,6 @@
         color: var(--pb-text);
     }
 
-    &__controls {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-    }
-
-    &__label {
-        font-size: 13px;
-        color: var(--pb-sub);
-    }
-
     &__empty {
         font-size: 14px;
         color: var(--pb-sub);
@@ -263,7 +251,7 @@
 }
 
 .pb-dash-select {
-    height: 36px;
+    height: 32px;
     padding: 0 32px 0 12px;
     border: 0;
     border-radius: var(--pb-radius-control);
@@ -278,59 +266,151 @@
     }
 }
 
-// Chips: the active chip is dark and neutral, not the brand colour.
-.pb-dash-chips {
+// The watchlist header buttons: the filter menu, then the "View" menu.
+.pb-dash-watch__actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
 }
 
-.pb-dash-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    height: 36px;
-    padding: 0 12px;
-    border-radius: 999px;
-    background: var(--pb-surface);
-    box-shadow: inset 0 0 0 1px var(--pb-border-strong);
-    color: var(--pb-text-2);
-    font-size: 14px;
-    font-weight: 500;
-    white-space: nowrap;
+// The filter menu: one row per filter, with a check on the active one and its
+// count at the end.
+.pb-dash-filter {
+    &__list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 6px;
+    }
 
-    b {
+    &__item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        height: 36px;
+        padding: 0 10px 0 8px;
+        border-radius: var(--pb-radius-control);
+        color: var(--pb-text-2);
+        font-size: 14px;
+        text-align: start;
+
+        b {
+            margin-left: auto;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--pb-muted);
+        }
+
+        &:hover,
+        &:focus-visible {
+            background: var(--pb-hover);
+            color: var(--pb-text);
+            outline: none;
+        }
+
+        &.is-active {
+            color: var(--pb-text);
+            font-weight: 600;
+        }
+    }
+
+    &__check {
+        display: inline-flex;
+        flex: none;
+        width: 16px;
+        color: var(--pb-brand);
+    }
+}
+
+// The "View" menu: group, sort, view mode and the expand and collapse buttons.
+// Both header menus use the app's surface for their panel.
+.fi-body .pb-dash-filter .fi-dropdown-panel,
+.fi-body .pb-dash-view .fi-dropdown-panel {
+    border-radius: 12px;
+    background: var(--pb-surface);
+    box-shadow: 0 0 0 1px var(--pb-border), 0 12px 32px rgb(16 24 40 / 16%);
+}
+
+.fi-body .pb-dash-view {
+    &__panel {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 14px;
+    }
+
+    &__row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+
+        .pb-dash-select { width: 100%; }
+    }
+
+    &__label {
+        padding: 0;
+        font-size: 12px;
         font-weight: 600;
         color: var(--pb-sub);
     }
 
-    &:hover { background: var(--pb-hover); }
-
-    &.is-active {
-        background: var(--pb-text);
-        box-shadow: none;
-        color: var(--pb-surface);
-
-        b { color: color-mix(in srgb, var(--pb-surface) 70%, transparent); }
+    // Radio buttons drawn as a segmented control.
+    &__options {
+        display: flex;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 10px;
+        background: var(--pb-hover);
     }
 
-    &--good,
-    &--bad,
-    &--alert,
-    &--warn {
-        &::before {
-            content: "";
-            flex: none;
-            width: 8px;
-            height: 8px;
-            border-radius: 999px;
+    &__option {
+        flex: 1;
+        min-width: 0;
+        cursor: pointer;
+
+        span {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            height: 28px;
+            padding: 0 8px;
+            border-radius: 7px;
+            color: var(--pb-sub);
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        &:hover span { color: var(--pb-text); }
+
+        input:checked + span {
+            background: var(--pb-surface);
+            box-shadow: 0 0 0 1px var(--pb-border), 0 1px 2px rgb(16 24 40 / 6%);
+            color: var(--pb-text);
+            font-weight: 600;
+        }
+
+        input:focus-visible + span {
+            outline: 2px solid var(--pb-brand);
+            outline-offset: -2px;
         }
     }
 
-    &--good::before { background: var(--pb-good); }
-    &--bad::before { background: var(--pb-bad); }
-    &--alert::before { background: var(--pb-alert); }
-    &--warn::before { background: var(--pb-warn); }
+    &__fold {
+        display: flex;
+        gap: 8px;
+        padding-top: 14px;
+        border-top: 1px solid var(--pb-border);
+
+        .pb-btn-neutral { flex: 1; }
+    }
 }
 
 .pb-dash-group {
@@ -341,7 +421,7 @@
         align-items: center;
         gap: 8px;
         margin: 0 0 12px;
-        font-size: 15px;
+        font-size: 17px;
         font-weight: 800;
         color: var(--pb-text);
     }
@@ -394,5 +474,172 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
+    // List view: rows, in two columns on a wide screen.
+    &--list {
+        gap: 8px;
+
+        @media (min-width: 768px) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        @media (min-width: 1024px) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    // Gallery view: as many small tiles as fit.
+    &--gallery {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+    }
+
     &.hidden { display: none; }
+}
+
+// The lowest price of the group, after the count.
+.pb-dash-group__from {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--pb-sub);
+}
+
+// The price in a list row or a gallery tile.
+.pb-dash-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 6px;
+    font-variant-numeric: tabular-nums;
+
+    &__amount {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--pb-text);
+    }
+
+    &__per {
+        font-size: 12px;
+        color: var(--pb-sub);
+    }
+
+    &--none {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--pb-sub);
+    }
+}
+
+// List view: one product in one row.
+.pb-dash-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    height: 100%;
+    padding: 10px 14px;
+    background: var(--pb-surface);
+    border-radius: var(--pb-radius-card);
+    box-shadow: 0 0 0 1px var(--pb-border);
+    color: var(--pb-text);
+
+    &__text {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__title {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.35;
+
+        &:hover { color: var(--pb-brand-text); }
+    }
+
+    &__meta {
+        margin-top: 2px;
+        overflow: hidden;
+        font-size: 12px;
+        color: var(--pb-muted);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__spark {
+        flex: none;
+    }
+
+    // Phones have no room for the price line. The selector is doubled to win
+    // over the display of .pb-spark.
+    @media (max-width: 639px) {
+        .pb-dash-item__spark.pb-spark { display: none; }
+    }
+
+    &__price {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+
+        .pb-dash-price { justify-content: flex-end; }
+    }
+}
+
+// Gallery view: the image, a short title and the price.
+.pb-dash-tile {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--pb-surface);
+    border-radius: var(--pb-radius-card);
+    box-shadow: 0 0 0 1px var(--pb-border);
+    color: var(--pb-text);
+
+    // The thumbnail fills the tile width and stays square.
+    &__thumb.pb-thumb {
+        width: auto;
+        height: auto;
+        aspect-ratio: 1;
+        margin: 10px 10px 0;
+    }
+
+    &__body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 10px 12px 12px;
+    }
+
+    &__title {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1.35;
+        color: var(--pb-text-2);
+
+        &:hover { color: var(--pb-brand-text); }
+    }
+
+    &__stock {
+        margin-top: 2px;
+        font-size: 12px;
+        color: var(--pb-muted);
+    }
+
+    &__spark {
+        width: 100%;
+        height: 22px;
+        background: var(--pb-surface-2);
+    }
 }

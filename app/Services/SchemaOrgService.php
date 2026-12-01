@@ -77,12 +77,21 @@ class SchemaOrgService
      * sits behind nested list layers; direct associative objects pass through
      * untouched so their fields are never flattened into separate candidates.
      *
+     * An object with an @graph array (e.g. Micro Center) is followed by the
+     * nodes of its graph, so a Product inside the graph is a candidate too.
+     *
      * @return array<int, mixed>
      */
     private static function unwrapListWrappers(mixed $item): array
     {
-        if (! is_array($item) || ! array_is_list($item)) {
+        if (! is_array($item)) {
             return [$item];
+        }
+
+        if (! array_is_list($item)) {
+            $graph = $item['@graph'] ?? null;
+
+            return is_array($graph) ? [$item, ...self::unwrapListWrappers(array_is_list($graph) ? $graph : [$graph])] : [$item];
         }
 
         $unwrapped = [];

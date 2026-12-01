@@ -7,6 +7,7 @@ use App\Dto\VariantFilterDto;
 use App\Filament\Concerns\HasIgnoreShippingFields;
 use App\Filament\Forms\UrlSettingsFields;
 use App\Filament\Forms\VariantFilterFields;
+use App\Filament\Resources\ProductResource\Actions\AddUrlAction;
 use App\Filament\Traits\HasLoadingMessage;
 use App\Models\Product;
 use App\Models\Url;
@@ -75,6 +76,16 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
             })->values();
 
         return $products->toArray();
+    }
+
+    /**
+     * Add URL in the "Where to buy" header. The page header has the same action.
+     */
+    public function addUrlAction(): Action
+    {
+        return AddUrlAction::make('addUrl')
+            ->record($this->record)
+            ->keyBindings(null);
     }
 
     public function deleteAction(): Action

@@ -98,13 +98,16 @@ class ProductNotifications extends Widget implements HasActions, HasForms
         return rtrim(rtrim(number_format($number, 6, '.', ''), '0'), '.');
     }
 
+    /**
+     * The Alerts tab of the edit form, or null when the user cannot edit the product.
+     */
     public function getEditUrl(): ?string
     {
         /** @var Product $product */
         $product = $this->record;
 
         return auth()->user()?->can('update', $product)
-            ? ProductResource::getUrl('edit', ['record' => $product])
+            ? ProductResource::getUrl('edit', ['record' => $product]).'?tab=-alerts-tab'
             : null;
     }
 

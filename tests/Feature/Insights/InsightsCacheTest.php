@@ -3,6 +3,7 @@
 namespace Tests\Feature\Insights;
 
 use App\Dto\Insights\ProductInsightsData;
+use App\Dto\ProductCardDto;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
@@ -91,5 +92,31 @@ class InsightsCacheTest extends TestCase
         $cached = ProductInsights::for($product)->toArray();
 
         $this->assertEquals($live, $cached);
+    }
+
+    /**
+     * The 12-month low, high and average leave out prices outside the product's price range.
+     */
+    public function test_the_stats_leave_out_prices_outside_the_price_range(): void
+    {
+        $prices = array_fill(0, 30, 100.0);
+        $prices[5] = 20.0;
+        $prices[15] = 500.0;
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/item', $prices)
+            ->create(['user_id' => User::factory()->create()->id]);
+
+        $stats = ProductInsights::build($product->fresh())->stats;
+        $this->assertSame(20.0, $stats->lowest);
+        $this->assertSame(500.0, $stats->highest);
+
+        $product->forceFill(['ignore_price_below' => 50, 'ignore_price_above' => 200])->saveQuietly();
+        $stats = ProductInsights::build($product->fresh())->stats;
+
+        $this->assertSame(100.0, $stats->lowest);
+        $this->assertSame(100.0, $stats->highest);
+        $this->assertSame(100.0, $stats->average);
+        // The meter still counts both days as unusual, so the history link finds them.
+        $this->assertSame(2, ProductCardDto::fromProduct($product->fresh())->outlierCount);
     }
 }

@@ -6,6 +6,7 @@ use App\Enums\ScraperService;
 use App\Enums\ScraperStrategyType;
 use App\Enums\VariantSourceType;
 use App\Rules\ScrapeStrategyValue;
+use App\Services\Ai\StoreHints;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -40,6 +41,7 @@ class CreateStoreRequest extends FormRequest
             'settings' => 'required|array',
             'settings.scraper_service' => 'required|in:'.implode(',', ScraperService::values()),
             'settings.scraper_service_settings' => 'nullable|string',
+            'settings.ai_hints' => 'nullable|string|max:'.StoreHints::MAX_LENGTH,
             'settings.locale_settings.locale' => 'nullable|string',
             'settings.locale_settings.currency' => 'nullable|string',
             'notes' => 'nullable|string',

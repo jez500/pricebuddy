@@ -13,6 +13,7 @@ use App\Models\Price;
 use App\Models\Store;
 use App\Models\Url;
 use App\Services\Ai\HealingContext;
+use App\Services\Ai\StoreHints;
 use App\Services\Ai\Tools\FetchPageHtmlTool;
 use App\Services\Ai\Tools\TestCssSelectorTool;
 use App\Services\Ai\Tools\TestRegexTool;
@@ -537,7 +538,7 @@ class AiConfigHealer
 
         try {
             $proposal = $this->ai->runAgent(
-                self::PROMPT,
+                self::PROMPT.StoreHints::forPrompt($context->store->ai_hints),
                 $this->schema(),
                 'Develop an extraction plan for this product page: '.$url,
                 $tools,

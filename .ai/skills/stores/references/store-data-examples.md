@@ -16,7 +16,7 @@ These examples are from `database/seeders/Stores/` and represent tested, working
     'scrape_strategy' => [
         'title' => ['type' => 'selector', 'value' => 'title'],
         'price' => ['type' => 'selector', 'value' => '.a-price > .a-offscreen'],
-        'image' => ['type' => 'regex', 'value' => '~"hiRes":"(.+?)"~'],
+        'image' => ['type' => 'regex', 'value' => '~"(?:large|hiRes)":"(https://[^"]+)"~'],
     ],
 ]
 ```
@@ -24,7 +24,7 @@ These examples are from `database/seeders/Stores/` and represent tested, working
 **Notes:**
 - Amazon title comes from the `<title>` tag
 - Price uses Amazon's specific `.a-price > .a-offscreen` hidden element
-- Image uses regex to extract high-res URL from embedded JSON (`"hiRes":"..."`)
+- Image uses regex to extract the `"large"` or `"hiRes"` URL from embedded JSON. `"hiRes"` is null on small images.
 
 ### eBay US (Open Graph Meta Tags)
 
@@ -80,7 +80,7 @@ The share/import format includes only portable fields:
     "scrape_strategy": {
         "title": {"type": "selector", "value": "title"},
         "price": {"type": "selector", "value": ".a-price > .a-offscreen"},
-        "image": {"type": "regex", "value": "~\"hiRes\":\"(.+?)\"~"}
+        "image": {"type": "regex", "value": "~\"(?:large|hiRes)\":\"(https://[^\"]+)\"~"}
     },
     "settings": {
         "scraper_service": "http",

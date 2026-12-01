@@ -11,6 +11,7 @@ use App\Enums\ScraperService;
 use App\Exceptions\PriceRecalculationRunningException;
 use App\Jobs\RecalculateStorePrices;
 use App\Jobs\RefreshStoreProductCaches;
+use App\Services\Ai\StoreHints;
 use App\Services\Helpers\CurrencyHelper;
 use Carbon\CarbonInterface;
 use Closure;
@@ -44,6 +45,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property bool $ai_extraction_enabled
  * @property string|null $ai_provider_id
  * @property bool $ai_self_healing_disabled
+ * @property ?string $ai_hints
  * @property bool $missing_price_out_of_stock
  * @property PriceAdjustmentsDto $price_adjustments
  * @property ?string $price_recalculation_run
@@ -286,6 +288,16 @@ class Store extends Model
     {
         return Attribute::make(
             get: fn (): ?string => data_get($this->settings, 'ai_provider_id'),
+        );
+    }
+
+    /**
+     * Plain-text hints about this store for the AI prompts, or null.
+     */
+    public function aiHints(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => StoreHints::clean(data_get($this->settings, 'ai_hints')),
         );
     }
 

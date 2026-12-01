@@ -78,7 +78,7 @@ class PriceAlertNotification extends Notification
             ->status('success')
             ->actions([
                 Action::make('view')
-                    ->url(parse_url($this->getUrl(), PHP_URL_PATH), false)
+                    ->url(parse_url($this->url->product_url, PHP_URL_PATH), false)
                     ->label('View product'),
                 Action::make('buy')
                     ->url($this->url->buy_url, true)

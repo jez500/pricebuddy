@@ -60,15 +60,15 @@ class ProductCardDto
     public const ABOUT_AVERAGE_PERCENT = 3;
 
     /**
-     * A daily price more than 25% below the 5th percentile, or more than 33%
+     * A daily price more than 40% below the 5th percentile, or more than 50%
      * above the 95th, is extreme. An extreme price is unusual only when it lasts
      * OUTLIER_MAX_RUN_DAYS days or fewer in a row: a bad reading is a blip, and
      * a real sale lasts. Unusual readings would otherwise stretch the meter
      * until every other price sits in one corner.
      */
-    private const OUTLIER_LOW_FACTOR = 0.75;
+    private const OUTLIER_LOW_FACTOR = 0.6;
 
-    private const OUTLIER_HIGH_FACTOR = 1.33;
+    private const OUTLIER_HIGH_FACTOR = 1.5;
 
     /**
      * Fewer daily prices than this give no reliable percentiles, so the meter
@@ -114,7 +114,8 @@ class ProductCardDto
         $max = $comparable ? $insights->stats->highest : 0.0;
         $current = $latestPrice?->getUnitPrice() ?? 0.0;
         $days = $insights->dailyBest->map(fn ($value): float => (float) $value)->values()->all();
-        [$meterMin, $meterMax, $outlierCount] = $comparable ? self::meterRange($days, $min, $max, $current) : [0.0, 0.0, 0];
+        [$floor, $ceiling] = $product->unusualPriceLimits();
+        [$meterMin, $meterMax, $outlierCount] = $comparable ? self::meterRange($days, $min, $max, $current, $floor, $ceiling) : [0.0, 0.0, 0];
 
         $locale = $latestPrice?->getLocale();
         $currency = $latestPrice?->getCurrency();
@@ -164,7 +165,7 @@ class ProductCardDto
             outlierCount: $outlierCount,
             rangeLow: $meterMin,
             rangeHigh: $meterMax,
-            unusualToday: $comparable ? self::unusualToday($days, $current) : null,
+            unusualToday: $comparable ? self::unusualToday($days, $current, $floor, $ceiling) : null,
         );
     }
 
@@ -172,12 +173,15 @@ class ProductCardDto
      * The low and high ends of the meter, and the number of unusual daily prices
      * left out of them. The current price is always inside the range.
      *
+     * A floor or a ceiling (the product's price range) replaces the default
+     * fence on its side: every day outside it is unusual, and no day inside it is.
+     *
      * @param  list<float>  $days
      * @return array{0: float, 1: float, 2: int}
      */
-    public static function meterRange(array $days, float $min, float $max, float $current): array
+    public static function meterRange(array $days, float $min, float $max, float $current, ?float $floor = null, ?float $ceiling = null): array
     {
-        $unusual = self::unusualDays($days);
+        $unusual = self::unusualDays($days, $floor, $ceiling);
 
         if (! in_array(true, $unusual, true)) {
             return $current > 0 ? [min($min, $current), max($max, $current), 0] : [$min, $max, 0];
@@ -202,11 +206,22 @@ class ProductCardDto
      * extreme, and the run of extreme days that ends today is short. A price
      * that has held for several days is real, even when it is a new low.
      *
+     * Under the floor or over the ceiling, today's price is unusual however
+     * long it has held. Inside them, that side is never unusual.
+     *
      * @param  list<float>  $days  daily prices, oldest first
      */
-    public static function unusualToday(array $days, float $current): ?string
+    public static function unusualToday(array $days, float $current, ?float $floor = null, ?float $ceiling = null): ?string
     {
-        $fences = self::outlierFences($days);
+        if ($current > 0 && $floor !== null && $current < $floor) {
+            return 'low';
+        }
+
+        if ($current > 0 && $ceiling !== null && $current > $ceiling) {
+            return 'high';
+        }
+
+        $fences = self::outlierFences($days, $floor, $ceiling);
         $side = $fences === null || $current <= 0 ? 0 : self::extremeSide($current, $fences);
 
         if ($side === 0) {
@@ -228,15 +243,33 @@ class ProductCardDto
     /**
      * For each day, whether its price is unusual: extreme, in a run of
      * extreme days on the same side that is OUTLIER_MAX_RUN_DAYS long or shorter.
+     * Every day under the floor or over the ceiling is unusual.
+     *
+     * When every day would be unusual, no day is: the range is wrong for this
+     * history, and the meter needs days to show.
      *
      * @param  list<float>  $days  daily prices, oldest first
      * @return list<bool>
      */
-    private static function unusualDays(array $days): array
+    public static function unusualDays(array $days, ?float $floor = null, ?float $ceiling = null): array
+    {
+        $unusual = self::markUnusualDays($days, $floor, $ceiling);
+
+        return $unusual !== [] && ! in_array(false, $unusual, true) ? array_fill(0, count($days), false) : $unusual;
+    }
+
+    /**
+     * @param  list<float>  $days  daily prices, oldest first
+     * @return list<bool>
+     */
+    private static function markUnusualDays(array $days, ?float $floor, ?float $ceiling): array
     {
         $count = count($days);
-        $unusual = array_fill(0, $count, false);
-        $fences = self::outlierFences($days);
+        $unusual = array_map(
+            fn (float $value): bool => ($floor !== null && $value < $floor) || ($ceiling !== null && $value > $ceiling),
+            $days,
+        );
+        $fences = self::outlierFences($days, $floor, $ceiling);
 
         if ($fences === null) {
             return $unusual;
@@ -266,17 +299,18 @@ class ProductCardDto
     }
 
     /**
-     * The prices below and above which a day is extreme, or null without
-     * enough days for reliable percentiles.
+     * The default prices below and above which a day is extreme, or null
+     * without enough days for reliable percentiles. A side with a floor or a
+     * ceiling has no default fence, so no day is extreme on that side.
      *
      * @param  list<float>  $days
      * @return ?array{0: float, 1: float}
      */
-    private static function outlierFences(array $days): ?array
+    private static function outlierFences(array $days, ?float $floor = null, ?float $ceiling = null): ?array
     {
         $count = count($days);
 
-        if ($count < self::OUTLIER_MIN_DAYS) {
+        if ($count < self::OUTLIER_MIN_DAYS || ($floor !== null && $ceiling !== null)) {
             return null;
         }
 
@@ -284,8 +318,8 @@ class ProductCardDto
         sort($sorted);
 
         return [
-            $sorted[(int) floor(($count - 1) * 0.05)] * self::OUTLIER_LOW_FACTOR,
-            $sorted[(int) floor(($count - 1) * 0.95)] * self::OUTLIER_HIGH_FACTOR,
+            $floor === null ? $sorted[(int) floor(($count - 1) * 0.05)] * self::OUTLIER_LOW_FACTOR : -INF,
+            $ceiling === null ? $sorted[(int) floor(($count - 1) * 0.95)] * self::OUTLIER_HIGH_FACTOR : INF,
         ];
     }
 

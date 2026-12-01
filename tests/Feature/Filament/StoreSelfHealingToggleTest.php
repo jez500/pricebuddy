@@ -62,4 +62,29 @@ class StoreSelfHealingToggleTest extends TestCase
 
         $this->assertTrue($store->fresh()->ai_self_healing_disabled);
     }
+
+    /**
+     * With AI off, the hints field is hidden. A save keeps the saved hints.
+     */
+    public function test_a_save_with_ai_off_keeps_the_ai_hints(): void
+    {
+        SettingsHelper::setSetting('integrated_services', ['ai' => ['enabled' => false]]);
+        SettingsHelper::$settings = null;
+        Cache::flush();
+        Once::flush();
+        $store = Store::factory()->create(['settings' => ['scraper_service' => 'http', 'ai_hints' => 'The second price is the old price.']]);
+
+        Livewire::test(EditStore::class, ['record' => $store->getKey()])
+            ->assertDontSee('AI hints')
+            ->set('data.domains', null)
+            ->fillForm([
+                'domains' => [['domain' => 'example.com']],
+                'settings.locale_settings.locale' => 'en_US',
+                'settings.locale_settings.currency' => 'USD',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('The second price is the old price.', $store->fresh()->settings['ai_hints'] ?? null);
+    }
 }

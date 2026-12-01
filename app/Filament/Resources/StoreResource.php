@@ -22,6 +22,7 @@ use App\Models\Store;
 use App\Models\Url;
 use App\Providers\Filament\AdminPanelProvider;
 use App\Rules\StoreUrl;
+use App\Services\Ai\StoreHints;
 use App\Services\Helpers\IntegrationHelper;
 use Carbon\CarbonInterface;
 use Filament\Forms;
@@ -245,7 +246,20 @@ class StoreResource extends Resource
     protected static function getAdvancedTab(): array
     {
         return [
-            self::makeSection('Scraper', __('How pages from this store are downloaded.'), self::getScraperSettingsFields(), columns: 1),
+            self::makeSection('Scraper', __('How pages from this store are downloaded.'), [
+                ...self::getScraperSettingsFields(),
+
+                Forms\Components\Textarea::make('settings.ai_hints')
+                    ->label(__('AI hints'))
+                    ->helperText(__('Short plain-text hints that AI gets with the page when it finds a price or repairs these settings. Your Notes stay private.'))
+                    ->placeholder(__('The first price is the current price. The second price is the old price.'))
+                    ->rows(3)
+                    ->maxLength(StoreHints::MAX_LENGTH)
+                    ->hidden(fn (): bool => ! IntegrationHelper::isFeatureEnabled(AiFeature::Extraction) && ! IntegrationHelper::isFeatureEnabled(AiFeature::Healing))
+                    // A save with AI turned off keeps the hints.
+                    ->dehydratedWhenHidden()
+                    ->columnSpanFull(),
+            ], columns: 1),
 
             self::makeSection('Cookies', __('Optional. Cookies to send with each request, for example to select a region or accept a consent banner.'), [
                 TextInput::make('cookies')

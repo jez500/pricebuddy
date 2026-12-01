@@ -149,7 +149,8 @@ class EditStore extends EditRecord
             return;
         }
 
-        $provider = IntegrationHelper::getAiProvider($this->buildUnsavedStore()->ai_provider_id);
+        $unsavedStore = $this->buildUnsavedStore();
+        $provider = IntegrationHelper::getAiProvider($unsavedStore->ai_provider_id);
 
         if ($provider === null) {
             Notification::make()->title(__('No AI provider configured'))->warning()->send();
@@ -158,7 +159,7 @@ class EditStore extends EditRecord
         }
 
         try {
-            $result = AiExtractionService::new()->extract((string) $body, provider: $provider);
+            $result = AiExtractionService::new()->extract((string) $body, provider: $provider, storeHints: $unsavedStore->ai_hints);
         } catch (AiProviderException) {
             Notification::make()
                 ->title(__('AI provider error'))

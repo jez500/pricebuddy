@@ -122,8 +122,9 @@ enough. It's disabled by default — connect a provider under
 - **AI self-healing** - When a store's scraping rules stop working, AI proposes
   fresh selectors to repair them, and can even bootstrap a brand new store from
   just a product URL. Can be disabled per store.
-- **Bring your own provider** - Works with OpenAI, Anthropic, Gemini or a local
-  [Ollama](https://ollama.com) model, so your data and costs stay under your
+- **Bring your own provider** - Works with OpenAI, Anthropic, Gemini, a local
+  [Ollama](https://ollama.com) model or an OpenAI-compatible server (llama.cpp,
+  vLLM, LiteLLM), so your data and costs stay under your
   control.
 
 See [stores](/stores.html#ai-price-extraction) for how to enable it per store.
@@ -184,11 +185,16 @@ The price meter needs a range:
 - When a product has had only one price, the card shows "Always $X so far" in
   place of the meter.
 - With 20 or more days of history, the meter leaves out isolated unusual prices.
-  An extreme price is more than 25% below the 5th percentile, or more than 33%
+  An extreme price is more than 40% below the 5th percentile, or more than 50%
   above the 95th percentile. An extreme price is unusual only when it lasts two
   days or fewer in a row. A sale that lasts longer is a real price and stays in
   the range. The card says how many prices it left out. The price history and the
   insights still include them.
+- The product's price range (**Ignore if under** and **Ignore if over**)
+  replaces this check on its side. Every price under "Ignore if under" is
+  unusual, and every price at or above it is real. Use it to keep a real sale
+  that the check marks as unusual. The range applies only when every listing
+  has a price factor of 1, because the meter compares unit prices.
 
 The **Has alert** filter shows the products that have an alert set up: a target
 price, a price-drop percentage, a back-in-stock alert or an alert for any price

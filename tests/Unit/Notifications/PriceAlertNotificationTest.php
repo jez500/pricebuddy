@@ -57,6 +57,28 @@ class PriceAlertNotificationTest extends TestCase
         $this->assertEquals('https://example.com/product', $gotifyMessage->url);
     }
 
+    /**
+     * The in-app "View product" link must open the PriceBuddy product page.
+     * It must not take the path of the store URL (issue #292).
+     */
+    public function test_database_notification_view_link_is_the_product_page()
+    {
+        $user = User::factory()->create();
+
+        [$store, $product, $url] = $this->createStoreProductAndPrice(
+            'Test Store',
+            'Test Product',
+            $user->getKey(),
+            99.99
+        );
+        $url->update(['url' => 'https://example.com/product/pretty-name-of-the-product-1']);
+
+        $data = (new PriceAlertNotification($url->fresh()))->toDatabase($user);
+
+        $this->assertSame($product->view_url, data_get($data, 'actions.0.url'));
+        $this->assertSame('https://example.com/product/pretty-name-of-the-product-1', data_get($data, 'actions.1.url'));
+    }
+
     protected function createStoreProductAndPrice(string $storeName, string $productTitle, int $userId, float $price): array
     {
         $store = Store::factory()->create([

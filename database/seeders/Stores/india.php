@@ -52,7 +52,7 @@ return [
                 'type' => 'selector',
             ],
             'image' => [
-                'value' => '~"hiRes":"(.+?)"~',
+                'value' => '~"(?:large|hiRes)":"(https://[^"]+)"~',
                 'type' => 'regex',
             ],
         ],

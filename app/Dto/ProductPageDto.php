@@ -130,7 +130,7 @@ class ProductPageDto
 
         // Without one currency, the daily lows mix amounts in different currencies.
         if ($days !== [] && PriceCacheDto::verdictCurrency($prices) !== null) {
-            [$low] = ProductCardDto::meterRange($days, min($days), max($days), $cheapest?->getPrice() ?? 0.0);
+            [$low] = ProductCardDto::meterRange($days, min($days), max($days), $cheapest?->getPrice() ?? 0.0, $product->ignore_price_below, $product->ignore_price_above);
             $parts[] = __('12-month low: :price', ['price' => $money($low)]);
         }
 
