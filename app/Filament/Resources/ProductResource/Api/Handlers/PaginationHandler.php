@@ -107,7 +107,10 @@ class PaginationHandler extends Handlers
                 if ($segment !== 'all') {
                     $query->whereKey((new ProductListSegments($user))->ids($segment));
                 }
-            }),
+            })
+                // An empty filter[segment]= arrives as null. Nullable, so it reaches the
+                // check above and returns 422, as the docs say.
+                ->nullable(),
             // Not nullable: an empty filter[search]= arrives as null and is skipped,
             // so it returns every product (unlike filter[url]).
             AllowedFilter::callback('search', function (Builder $query, $value): void {

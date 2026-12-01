@@ -217,7 +217,8 @@ Content-Type: application/json
 ```
 
 An update merges `extraction_strategy` into the stored strategy. Send only the slots and
-keys you change. The other slots and keys keep their values. Send `null` to clear a key.
+keys you change. The other slots and keys keep their values. To clear `prepend`, `append` or
+`url_decode`, send `null`. The other keys, such as `type` and `value`, do not accept `null`.
 For example, this adds a prefix to the product URLs and keeps every selector:
 
 ```http

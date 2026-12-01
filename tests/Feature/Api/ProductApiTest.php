@@ -649,6 +649,8 @@ class ProductApiTest extends TestCase
 
         $this->getJson('/api/products?filter[segment]=unknown')
             ->assertJsonValidationErrors(['filter.segment']);
+        $this->getJson('/api/products?filter[segment]=')
+            ->assertJsonValidationErrors(['filter.segment']);
 
     }
 

@@ -14,9 +14,10 @@ use Illuminate\Support\Facades\Cache;
  *
  * Trend, verdict and scrape health come from cached JSON and accessors, not
  * from columns. So this class loads the user's products, filters them in PHP
- * and caches the IDs of every segment. A change to one of the user's products
- * clears the cache (forget()). The cache also expires after CACHE_SECONDS,
- * because some rules depend on the time, for example the age of a price.
+ * and caches the IDs of every segment, in one cache entry for each user. A
+ * change to one of the user's products clears the cache (forget()). The cache
+ * also expires after CACHE_SECONDS, because some rules depend on the time, for
+ * example the age of a price.
  */
 class ProductListSegments
 {
@@ -61,22 +62,38 @@ class ProductListSegments
      */
     private function segmentIds(): array
     {
-        return $this->ids ??= Cache::remember($this->cacheKey(), self::CACHE_SECONDS, fn (): array => $this->buildIds());
+        if ($this->ids !== null) {
+            return $this->ids;
+        }
+
+        // One cache entry for each user, so a new build replaces the old one and
+        // old builds do not stay in the cache store.
+        $key = 'product-list-segments:'.$this->user->getKey();
+        $state = $this->state();
+        $cached = Cache::get($key);
+
+        if (is_array($cached) && ($cached['state'] ?? null) === $state && is_array($cached['ids'] ?? null)) {
+            return $this->ids = $cached['ids'];
+        }
+
+        $this->ids = $this->buildIds();
+        Cache::put($key, ['state' => $state, 'ids' => $this->ids], self::CACHE_SECONDS);
+
+        return $this->ids;
     }
 
     /**
-     * The key holds the version from forget() and the number and newest change of
-     * the user's products, so a change that skips forget() also makes a new key.
+     * The state the segments were built from: the version from forget(), and the
+     * number and newest change of the user's products. A change that skips
+     * forget() also changes the state.
      */
-    private function cacheKey(): string
+    private function state(): string
     {
         $userId = (int) $this->user->getKey();
         $latest = Product::query()->where('user_id', $userId)->toBase()
             ->selectRaw('count(*) as total, max(updated_at) as changed')->first();
 
         return implode(':', [
-            'product-list-segments',
-            $userId,
             (string) Cache::get(self::versionKey($userId), '0'),
             (string) ($latest->total ?? 0),
             (string) ($latest->changed ?? ''),

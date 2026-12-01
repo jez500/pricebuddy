@@ -8,6 +8,7 @@ use App\Models\Url;
 use App\Models\User;
 use App\Services\ProductListSegments;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 use Tests\Traits\DealScoreTrait;
@@ -131,6 +132,9 @@ class ProductListSegmentsTest extends TestCase
         // A model save clears it.
         $product->update(['paused' => false]);
         $this->assertSame(0, (new ProductListSegments($this->user))->count('paused'));
+
+        // Each user has one cache entry, so a rebuild replaces the old entry.
+        $this->assertSame([], Cache::get('product-list-segments:'.$this->user->id)['ids']['paused']);
 
         // A quiet price cache rebuild clears it too.
         DB::table('products')->where('id', $product->id)->update(['paused' => true, 'updated_at' => $product->fresh()->updated_at]);
