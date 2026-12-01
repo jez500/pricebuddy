@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Dto\PriceCacheDto;
 use App\Dto\ProductCardDto;
 use App\Filament\Traits\HasLoadingMessage;
 use App\Models\Product;
@@ -56,6 +57,18 @@ class ProductStats extends Widget
     public const array SORT_OPTIONS = ['deal' => 'Best deal first', 'drop' => 'Biggest drop', 'name' => 'Name', 'mine' => 'My order'];
 
     /**
+     * The ways to show the products of a group. The keys are the view modes
+     * of the DashboardLayoutService.
+     *
+     * @var array<string, string>
+     */
+    public const array VIEW_OPTIONS = [
+        DashboardLayoutService::VIEW_CARDS => 'Cards',
+        DashboardLayoutService::VIEW_LIST => 'List',
+        DashboardLayoutService::VIEW_GALLERY => 'Gallery',
+    ];
+
+    /**
      * The verdict groups, in display order. "Good to buy" uses the same rule
      * as the "Good to buy" tab, so a good price that is out of stock has its
      * own group. A low-confidence verdict goes in "No verdict yet".
@@ -75,6 +88,26 @@ class ProductStats extends Widget
     public string $sortBy = 'mine';
 
     public string $segment = 'all';
+
+    /**
+     * The view is a stored preference, like the collapsed groups. Group, sort
+     * and filter start from their defaults on each visit.
+     */
+    public string $viewMode = DashboardLayoutService::VIEW_CARDS;
+
+    public function mount(): void
+    {
+        $this->viewMode = (new DashboardLayoutService(auth()->user()))->viewMode();
+    }
+
+    public function updatedViewMode(): void
+    {
+        if (! array_key_exists($this->viewMode, self::VIEW_OPTIONS)) {
+            $this->viewMode = DashboardLayoutService::VIEW_CARDS;
+        }
+
+        (new DashboardLayoutService(auth()->user()))->setViewMode($this->viewMode);
+    }
 
     public function updatedGroupBy(): void
     {
@@ -195,12 +228,34 @@ class ProductStats extends Widget
                 $group['products'] = $this->sortProducts(collect($group['products'])
                     ->filter(fn (Product $p): bool => ProductListSegments::productMatches($this->segment, $p)))
                     ->values()->all();
+                $group['lowestPrice'] = self::lowestPriceFormatted(collect($group['products']));
 
                 return $group;
             })
             ->filter(fn (array $group): bool => $group['products'] !== [])
             ->values()
             ->all();
+    }
+
+    /**
+     * The lowest current unit price of the given products, for the "from"
+     * price in a group heading. A listing that is unavailable or has no price
+     * does not count. Null when no listing counts, or when the listings use
+     * more than one currency, because those amounts do not compare.
+     *
+     * @param  \Illuminate\Support\Collection<int, Product>  $products
+     */
+    public static function lowestPriceFormatted(\Illuminate\Support\Collection $products): ?string
+    {
+        $prices = $products
+            ->flatMap(fn (Product $product): \Illuminate\Support\Collection => $product->getPriceCache())
+            ->filter(fn (PriceCacheDto $price): bool => ! $price->isUnavailable() && $price->getUnitPrice() > 0);
+
+        if ($prices->map(fn (PriceCacheDto $price): string => $price->getCurrency())->unique()->count() !== 1) {
+            return null;
+        }
+
+        return $prices->sortBy(fn (PriceCacheDto $price): float => $price->getUnitPrice())->first()->getUnitPriceFormatted();
     }
 
     /**
@@ -440,5 +495,29 @@ class ProductStats extends Widget
     public function toggleCategoryCollapse(string $signature): void
     {
         (new DashboardLayoutService(auth()->user()))->toggleCategoryCollapse($signature);
+    }
+
+    /**
+     * Collapse every group that the watchlist shows now, with the current
+     * grouping and filter.
+     */
+    public function collapseAllCategories(): void
+    {
+        $this->setShownCategoriesCollapsed(true);
+    }
+
+    public function expandAllCategories(): void
+    {
+        $this->setShownCategoriesCollapsed(false);
+    }
+
+    private function setShownCategoriesCollapsed(bool $collapsed): void
+    {
+        $layout = new DashboardLayoutService(auth()->user());
+
+        $layout->setCategoriesCollapsed(
+            array_map('strval', array_column($this->watchlistGroups(self::getProductsGrouped(), $layout), 'signature')),
+            $collapsed,
+        );
     }
 }

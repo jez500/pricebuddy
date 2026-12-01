@@ -13,6 +13,17 @@ class DashboardLayoutService
      */
     public const PANEL_KEYS = ['needs_attention', 'alerts'];
 
+    public const VIEW_CARDS = 'cards';
+
+    public const VIEW_LIST = 'list';
+
+    public const VIEW_GALLERY = 'gallery';
+
+    /**
+     * The ways to show the watchlist products. Cards is the default.
+     */
+    public const VIEW_MODES = [self::VIEW_CARDS, self::VIEW_LIST, self::VIEW_GALLERY];
+
     /**
      * Default visibility per section for users with no stored preference.
      *
@@ -108,6 +119,37 @@ class DashboardLayoutService
             : [...$collapsed, $signature];
 
         $this->write('dashboard.categories.collapsed', $collapsed);
+    }
+
+    /**
+     * Collapse or expand several groups in one write. The state of every
+     * other group stays as it is.
+     *
+     * @param  array<int, string>  $signatures
+     */
+    public function setCategoriesCollapsed(array $signatures, bool $collapsed): void
+    {
+        $current = (array) data_get($this->user->settings, 'dashboard.categories.collapsed', []);
+
+        $this->write('dashboard.categories.collapsed', $collapsed
+            ? array_values(array_unique([...$current, ...$signatures]))
+            : array_values(array_diff($current, $signatures)));
+    }
+
+    public function viewMode(): string
+    {
+        $mode = data_get($this->user->settings, 'dashboard.view', self::VIEW_CARDS);
+
+        return in_array($mode, self::VIEW_MODES, true) ? $mode : self::VIEW_CARDS;
+    }
+
+    public function setViewMode(string $mode): void
+    {
+        if (! in_array($mode, self::VIEW_MODES, true)) {
+            return;
+        }
+
+        $this->write('dashboard.view', $mode);
     }
 
     /**

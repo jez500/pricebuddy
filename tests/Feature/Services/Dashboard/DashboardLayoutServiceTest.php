@@ -140,4 +140,42 @@ class DashboardLayoutServiceTest extends TestCase
 
         $this->assertNull(data_get($user->fresh()->settings, 'dashboard.panels'));
     }
+
+    public function test_several_categories_collapse_and_expand_in_one_write(): void
+    {
+        $user = User::factory()->create(['settings' => []]);
+        $service = new DashboardLayoutService($user);
+
+        $service->toggleCategoryCollapse('3-7');
+        $service->setCategoriesCollapsed(['12', '12', 'uncategorized'], true);
+
+        $this->assertSame(['3-7', '12', 'uncategorized'], $user->fresh()->settings['dashboard']['categories']['collapsed']);
+
+        $service->setCategoriesCollapsed(['12', 'uncategorized'], false);
+
+        $this->assertSame(['3-7'], $user->fresh()->settings['dashboard']['categories']['collapsed']);
+    }
+
+    public function test_view_mode_defaults_to_cards_and_persists(): void
+    {
+        $user = User::factory()->create(['settings' => []]);
+        $service = new DashboardLayoutService($user);
+
+        $this->assertSame(DashboardLayoutService::VIEW_CARDS, $service->viewMode());
+
+        $service->setViewMode(DashboardLayoutService::VIEW_LIST);
+
+        $this->assertSame(DashboardLayoutService::VIEW_LIST, (new DashboardLayoutService($user->fresh()))->viewMode());
+    }
+
+    public function test_set_view_mode_ignores_unknown_mode(): void
+    {
+        $user = User::factory()->create(['settings' => []]);
+        $service = new DashboardLayoutService($user);
+
+        $service->setViewMode('grid');
+
+        $this->assertSame(DashboardLayoutService::VIEW_CARDS, $service->viewMode());
+        $this->assertNull(data_get($user->fresh()->settings, 'dashboard.view'));
+    }
 }
