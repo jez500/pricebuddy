@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "df8050d28ce835a533951c52e577c4fc",
+    "content-hash": "2f52aaa7305afce04e9b8e21472b188b",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -2891,16 +2891,16 @@
         },
         {
             "name": "laravel/ai",
-            "version": "v0.7.2",
+            "version": "v0.9.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/ai.git",
-                "reference": "9154118af9328132f5a17e41c70fdcd0a4f21eec"
+                "reference": "2760a62bff6ab515cdf10222f61b7973356450e1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/ai/zipball/9154118af9328132f5a17e41c70fdcd0a4f21eec",
-                "reference": "9154118af9328132f5a17e41c70fdcd0a4f21eec",
+                "url": "https://api.github.com/repos/laravel/ai/zipball/2760a62bff6ab515cdf10222f61b7973356450e1",
+                "reference": "2760a62bff6ab515cdf10222f61b7973356450e1",
                 "shasum": ""
             },
             "require": {
@@ -2910,19 +2910,23 @@
                 "illuminate/contracts": "^12.0|^13.0",
                 "illuminate/database": "^12.0|^13.0",
                 "illuminate/filesystem": "^12.0|^13.0",
-                "illuminate/json-schema": "^12.0|^13.0",
+                "illuminate/json-schema": "^12.62|^13.15",
                 "illuminate/support": "^12.0|^13.0",
                 "laravel/prompts": "^0.3.6",
                 "laravel/serializable-closure": "^2.0",
                 "php": "^8.3"
             },
             "require-dev": {
+                "laravel/mcp": "^0.8",
                 "laravel/pint": "^1.26",
                 "mockery/mockery": "^1.6.12",
                 "orchestra/testbench": "^10.6|^11.0",
                 "pestphp/pest": "^3.0|^4.0",
                 "pestphp/pest-plugin-laravel": "^3.0|^4.0",
                 "phpstan/phpstan": "^2.1"
+            },
+            "suggest": {
+                "laravel/mcp": "Required to use MCP client tools or MCP server tools with Laravel AI agents."
             },
             "type": "library",
             "extra": {
@@ -2957,8 +2961,8 @@
                 "issues": "https://github.com/laravel/ai/issues",
                 "source": "https://github.com/laravel/ai"
             },
-            "time": "2026-05-28T19:11:59+00:00",
-            "published-time": "2026-05-28T19:13:06+00:00"
+            "time": "2026-07-14T18:41:31+00:00",
+            "published-time": "2026-07-15T07:39:21+00:00"
         },
         {
             "name": "laravel/framework",

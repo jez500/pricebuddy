@@ -122,8 +122,9 @@ enough. It's disabled by default — connect a provider under
 - **AI self-healing** - When a store's scraping rules stop working, AI proposes
   fresh selectors to repair them, and can even bootstrap a brand new store from
   just a product URL. Can be disabled per store.
-- **Bring your own provider** - Works with OpenAI, Anthropic, Gemini or a local
-  [Ollama](https://ollama.com) model, so your data and costs stay under your
+- **Bring your own provider** - Works with OpenAI, Anthropic, Gemini, a local
+  [Ollama](https://ollama.com) model or an OpenAI-compatible server (llama.cpp,
+  vLLM, LiteLLM), so your data and costs stay under your
   control.
 
 See [stores](/stores.html#ai-price-extraction) for how to enable it per store.

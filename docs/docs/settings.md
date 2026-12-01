@@ -151,7 +151,7 @@ scraping rules. This is disabled by default and only runs once you configure at
 least one provider here.
 
 * **Add one or more providers** - Each provider has a type
-  (OpenAI, Anthropic, Gemini or [Ollama](https://ollama.com)), a model, and —
+  (OpenAI, Anthropic, Gemini, [Ollama](https://ollama.com) or OpenAI-compatible), a model, and —
   for cloud providers — an API key. API keys are encrypted at rest. Use the
   per-row **Test** button to check a provider is reachable before saving.
 * **Default provider** - Choose which provider is used by default.
@@ -162,6 +162,13 @@ least one provider here.
 [Ollama](https://ollama.com) lets you run a model locally with no per-request
 cost — set the base URL (e.g. `http://localhost:11434`) and pick a model from the
 dropdown. Local models can be slower to respond, so allow a generous timeout.
+
+Use the **OpenAI-compatible** type for a self-hosted server with an OpenAI-style
+API, such as llama.cpp, vLLM or LiteLLM. Set the base URL to the server's `/v1`
+address (e.g. `http://localhost:8080/v1`) and type the model name. The API key is
+optional. This type uses `/v1/chat/completions` and asks for a JSON schema. Do not
+use the **OpenAI** type for these servers: it uses `/v1/responses`, and many servers
+ignore its JSON format request.
 
 Once a provider is configured, enable the features per store on the
 [store](/stores.html#ai-price-extraction) edit page.

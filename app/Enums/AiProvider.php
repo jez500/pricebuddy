@@ -10,6 +10,7 @@ enum AiProvider: string
     case Anthropic = 'anthropic';
     case Ollama = 'ollama';
     case Gemini = 'gemini';
+    case OpenAICompatible = 'openai-compatible';
 
     /**
      * Map this provider to the Laravel AI SDK provider enum.
@@ -21,6 +22,7 @@ enum AiProvider: string
             self::Anthropic => Lab::Anthropic,
             self::Ollama => Lab::Ollama,
             self::Gemini => Lab::Gemini,
+            self::OpenAICompatible => Lab::OpenAICompatible,
         };
     }
 
@@ -30,5 +32,27 @@ enum AiProvider: string
     public function driver(): string
     {
         return $this->value;
+    }
+
+    /**
+     * The name shown in the provider settings.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::OpenAI => 'OpenAI',
+            self::Anthropic => 'Anthropic',
+            self::Ollama => 'Ollama',
+            self::Gemini => 'Gemini',
+            self::OpenAICompatible => 'OpenAI-compatible (llama.cpp, vLLM, LiteLLM)',
+        };
+    }
+
+    /**
+     * A local server has no default address, so it needs a base URL.
+     */
+    public function requiresBaseUrl(): bool
+    {
+        return in_array($this, [self::Ollama, self::OpenAICompatible], true);
     }
 }

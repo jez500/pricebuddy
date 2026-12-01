@@ -760,22 +760,21 @@ class AppSettingsPage extends SettingsPage
                             ->required()
                             ->placeholder('e.g. Local Ollama'),
                         Select::make('type')
-                            ->options([
-                                AiProvider::OpenAI->value => 'OpenAI',
-                                AiProvider::Anthropic->value => 'Anthropic',
-                                AiProvider::Ollama->value => 'Ollama',
-                                AiProvider::Gemini->value => 'Gemini',
-                            ])
+                            ->options(collect(AiProvider::cases())
+                                ->mapWithKeys(fn (AiProvider $provider): array => [$provider->value => $provider->label()])
+                                ->all())
                             ->required()
                             ->live(),
                         TextInput::make('base_url')
                             ->label('Base URL')
                             ->url()
                             ->live(onBlur: true)
-                            ->helperText(fn (Get $get): string => $get('type') === AiProvider::Ollama->value
-                                ? 'e.g. http://localhost:11434'
-                                : 'Leave empty to use default.')
-                            ->required(fn (Get $get): bool => $get('type') === AiProvider::Ollama->value),
+                            ->helperText(fn (Get $get): string => match ($get('type')) {
+                                AiProvider::Ollama->value => 'e.g. http://localhost:11434',
+                                AiProvider::OpenAICompatible->value => 'The address of the /v1 API, e.g. http://localhost:8080/v1',
+                                default => 'Leave empty to use default.',
+                            })
+                            ->required(fn (Get $get): bool => AiProvider::tryFrom((string) $get('type'))?->requiresBaseUrl() ?? false),
                         TextInput::make('api_key')
                             ->label('API key')
                             ->password()

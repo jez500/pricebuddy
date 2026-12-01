@@ -73,9 +73,8 @@ class AiServiceHealthTest extends TestCase
     }
 
     /**
-     * A self-hosted server, such as llama.cpp, can ignore the JSON format request and
-     * answer in plain text. The SDK then throws a TypeError. The test must explain this
-     * in words (issue #240).
+     * A self-hosted server, such as llama.cpp, can ignore the JSON format request of the
+     * OpenAI driver and answer in plain text. The test must fail and say why (issue #240).
      */
     public function test_a_plain_text_answer_gives_a_readable_test_result(): void
     {
@@ -106,6 +105,38 @@ class AiServiceHealthTest extends TestCase
         $this->assertIsString($result);
         $this->assertStringContainsString('did not return JSON', $result);
         $this->assertStringNotContainsString('TypeError', $result);
+    }
+
+    /**
+     * The OpenAI-compatible type uses /chat/completions with a JSON schema (issue #240).
+     */
+    public function test_an_openai_compatible_server_passes_the_test(): void
+    {
+        Http::fake(['llama.example/v1/chat/completions' => Http::response([
+            'id' => 'chatcmpl-1',
+            'model' => 'qwen',
+            'choices' => [[
+                'index' => 0,
+                'message' => ['role' => 'assistant', 'content' => '{"ok": 1}'],
+                'finish_reason' => 'stop',
+            ]],
+            'usage' => ['prompt_tokens' => 1, 'completion_tokens' => 1],
+        ])]);
+
+        $provider = new AiProviderConfigDto(
+            id: 'p3',
+            name: 'llama.cpp',
+            type: AiProvider::OpenAICompatible,
+            model: 'qwen',
+            baseUrl: 'http://llama.example/v1',
+            timeoutSeconds: 5,
+        );
+
+        $this->assertTrue(AiService::new()->testProviderConfig($provider));
+
+        Http::assertSent(fn ($request): bool => $request->url() === 'http://llama.example/v1/chat/completions'
+            && data_get($request->data(), 'response_format.type') === 'json_schema'
+            && ! $request->hasHeader('Authorization'));
     }
 
     private function provider(): AiProviderConfigDto
