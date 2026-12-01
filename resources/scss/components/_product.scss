@@ -194,6 +194,7 @@
 .pb-verdict {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
 
     &__main {
         flex: 1 1 420px;
@@ -310,8 +311,17 @@
         flex: 1 1 360px;
         display: flex;
         flex-direction: column;
-        gap: 20px;
+        gap: 30px;
         padding: 24px;
+    }
+
+    // Low, average and high under the meter, as pills.
+    .pb-meter__labels span {
+        display: inline-block;
+        background: var(--pb-surface-2);
+        padding: 2px 7px;
+        border-radius: 10px;
+        box-shadow: 0 0 0 1px var(--pb-border);
     }
 
     &__side-title {
@@ -412,6 +422,17 @@
 
 // "Where to buy" table.
 .pb-where {
+    // On the right of the header. On a phone, under the title.
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+
+        @media screen and (max-width: 639.98px) {
+            width: 100%;
+        }
+    }
+
     &__scroll {
         overflow-x: auto;
     }
@@ -623,12 +644,6 @@
 
 // Details card.
 .pb-details {
-    padding: 18px 20px;
-
-    .pb-panel__title {
-        margin-bottom: 14px;
-    }
-
     &__list {
         display: grid;
         grid-template-columns: auto 1fr;
@@ -643,10 +658,5 @@
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
-    }
-
-    &__find {
-        width: 100%;
-        margin-top: 16px;
     }
 }

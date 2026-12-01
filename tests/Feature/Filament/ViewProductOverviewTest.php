@@ -3,6 +3,7 @@
 namespace Tests\Feature\Filament;
 
 use App\Dto\ProductCardDto;
+use App\Enums\IntegratedServices;
 use App\Enums\StockStatus;
 use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProductResource\Widgets\ProductUrlStats;
@@ -10,6 +11,7 @@ use App\Models\Product;
 use App\Models\Store;
 use App\Models\Url;
 use App\Models\User;
+use App\Services\Helpers\SettingsHelper;
 use App\Services\Insights\ProductInsights;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -459,5 +461,40 @@ class ViewProductOverviewTest extends TestCase
         $this->get(ProductResource::getUrl('view', ['record' => $product]))
             ->assertOk()
             ->assertSee("url.searchParams.delete('searchQuery')", false);
+    }
+
+    /**
+     * "Where to buy" has its own Add URL and Find more actions.
+     */
+    public function test_where_to_buy_has_add_and_find_more_actions(): void
+    {
+        SettingsHelper::setSetting('integrated_services', [IntegratedServices::SearXng->value => ['enabled' => true, 'url' => 'http://search.test']]);
+        SettingsHelper::$settings = null;
+        $product = $this->product();
+
+        Livewire::test(ProductUrlStats::class, ['record' => $product])
+            ->assertActionVisible('addUrl')
+            ->assertSeeHtml('wire:click="mountAction(\'addUrl\')"')
+            ->assertSee('Find more');
+    }
+
+    public function test_where_to_buy_hides_find_more_without_search(): void
+    {
+        $product = $this->product();
+
+        Livewire::test(ProductUrlStats::class, ['record' => $product])
+            ->assertActionVisible('addUrl')
+            ->assertDontSee('Find more');
+    }
+
+    public function test_the_details_card_has_no_find_more_button(): void
+    {
+        SettingsHelper::setSetting('integrated_services', [IntegratedServices::SearXng->value => ['enabled' => true, 'url' => 'http://search.test']]);
+        SettingsHelper::$settings = null;
+        $product = $this->product();
+
+        $html = (string) $this->get(ProductResource::getUrl('view', ['record' => $product]))->getContent();
+
+        $this->assertStringNotContainsString('pb-details__find', $html);
     }
 }

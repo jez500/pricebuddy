@@ -12,7 +12,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * A product keeps free-text notes, for example compatibility details (issue #233).
+ * A product keeps rich-text notes, for example compatibility details (issue #233).
  */
 class ProductNotesTest extends TestCase
 {
@@ -28,16 +28,16 @@ class ProductNotesTest extends TestCase
         $this->actingAs($this->user);
     }
 
-    public function test_the_edit_form_saves_notes(): void
+    public function test_the_edit_form_saves_rich_text_notes(): void
     {
         $product = Product::factory()->create(['user_id' => $this->user->id]);
 
         Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])
-            ->fillForm(['notes' => "Fits the 2024 model.\nBuy the twin pack."])
+            ->fillForm(['notes' => '<p>Fits the <strong>2024</strong> model.</p>'])
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $this->assertSame("Fits the 2024 model.\nBuy the twin pack.", $product->fresh()->notes);
+        $this->assertSame('<p>Fits the <strong>2024</strong> model.</p>', $product->fresh()->notes);
     }
 
     public function test_notes_stay_when_the_product_is_archived(): void
@@ -49,19 +49,26 @@ class ProductNotesTest extends TestCase
         $this->assertSame('Keep me', $product->fresh()->notes);
     }
 
-    public function test_the_product_page_shows_the_notes_as_text(): void
+    /**
+     * The details card links to the notes. The modal shows them as sanitised HTML.
+     */
+    public function test_the_details_card_opens_the_notes_in_a_modal(): void
     {
         $product = Product::factory()
             ->addUrlWithPrices('https://example.com/item', [100, 90])
-            ->create(['user_id' => $this->user->id, 'notes' => 'Fits <b>2024</b> model']);
+            ->create([
+                'user_id' => $this->user->id,
+                'notes' => '<p>Fits <strong>2024</strong> model</p><script>alert("x")</script>',
+            ]);
 
         $this->get(ProductResource::getUrl('view', ['record' => $product]))
             ->assertOk()
-            ->assertSee('pb-notes-heading', false)
-            ->assertSee('Fits &lt;b&gt;2024&lt;/b&gt; model', false);
+            ->assertSee('View notes')
+            ->assertSee('<strong>2024</strong>', false)
+            ->assertDontSee('<script>alert("x")</script>', false);
     }
 
-    public function test_the_product_page_has_no_notes_panel_without_notes(): void
+    public function test_the_details_card_has_no_notes_link_without_notes(): void
     {
         $product = Product::factory()
             ->addUrlWithPrices('https://example.com/item', [100, 90])
@@ -69,6 +76,6 @@ class ProductNotesTest extends TestCase
 
         $this->get(ProductResource::getUrl('view', ['record' => $product]))
             ->assertOk()
-            ->assertDontSee('pb-notes-heading', false);
+            ->assertDontSee('View notes');
     }
 }

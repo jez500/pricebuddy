@@ -1,5 +1,6 @@
 @php
     use App\Dto\ProductPageDto;
+    use App\Services\SearchService;
 
     /** @var \App\Models\Product $record */
     $record = $this->record;
@@ -11,6 +12,7 @@
     // when the product is good to buy. Listings in different currencies are not ranked.
     $isGoodToBuy = $page->card->isGoodToBuy && ! $page->mixedCurrencies;
     $ranked = count($page->inStock) > 1 && ! $page->mixedCurrencies;
+    $searchEnabled = SearchService::canSearch();
 @endphp
 <x-filament-widgets::widget>
     <section class="pb-panel pb-where" aria-labelledby="pb-where-heading">
@@ -24,6 +26,17 @@
                         {{ $unit ? __('Sorted by price per :unit. Pack price is what you pay.', ['unit' => $unit]) : __('Sorted by price, in-stock listings first.') }}
                     @endif
                 </p>
+            </div>
+            <div class="pb-where__actions">
+                <button type="button" class="pb-btn-neutral" wire:click="mountAction('addUrl')">
+                    <x-filament::icon icon="heroicon-m-plus" class="h-4 w-4" />{{ __('Add URL') }}
+                </button>
+                @if ($searchEnabled)
+                    {{-- The search panel is a tab of the page, outside this widget. --}}
+                    <button type="button" class="pb-btn-neutral" x-on:click="$dispatch('pb-open-tab', { tab: 'search' })">
+                        <x-filament::icon icon="heroicon-m-magnifying-glass" class="h-4 w-4" />{{ __('Find more') }}
+                    </button>
+                @endif
             </div>
         </header>
 

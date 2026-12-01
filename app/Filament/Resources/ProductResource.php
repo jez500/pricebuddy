@@ -239,11 +239,9 @@ class ProductResource extends Resource
                             ]),
 
                             self::makeSection('Notes', __('Optional notes about this product, for example compatibility details or buying decisions.'), [
-                                Forms\Components\Textarea::make('notes')
+                                Forms\Components\RichEditor::make('notes')
                                     ->hiddenLabel()
-                                    ->rows(4)
-                                    ->autosize()
-                                    ->maxLength(10000)
+                                    ->maxLength(20000)
                                     ->columnSpanFull(),
                             ]),
 

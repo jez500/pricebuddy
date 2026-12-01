@@ -24,6 +24,7 @@
 
     <div
         x-data="{ tab: '{{ $activeTab }}' }"
+        x-on:pb-open-tab.window="tab = $event.detail.tab; window.scrollTo({ top: 0, behavior: 'smooth' })"
         x-init="$watch('tab', (value) => { const url = new URL(window.location); url.searchParams.set('tab', value); if (value !== 'search') { url.searchParams.delete('searchQuery') } history.replaceState(history.state, '', url) })"
         class="pb-product"
     >
@@ -180,8 +181,14 @@
                     <aside class="pb-product__aside">
                         @livewire(\App\Filament\Resources\ProductResource\Widgets\ProductNotifications::class, ['record' => $record])
 
-                        <section class="pb-panel pb-details" aria-labelledby="pb-details-heading">
-                            <h2 id="pb-details-heading" class="pb-panel__title">{{ __('Details') }}</h2>
+                        <x-filament::section compact class="pb-details">
+                            <x-slot name="heading">
+                                <div class="flex items-center gap-2">
+                                    <x-filament::icon icon="heroicon-m-information-circle" class="w-4 h-4 text-gray-400 dark:text-gray-500"/>
+                                    {{ __('Details') }}
+                                </div>
+                            </x-slot>
+
                             <dl class="pb-details__list">
                                 @if ($record->tags->isNotEmpty())
                                     <dt>{{ __('Tags') }}</dt>
@@ -189,6 +196,14 @@
                                         @foreach ($record->tags as $tag)
                                             <a href="/admin/products?tableFilters[tags][values][0]={{ $tag->id }}" class="pb-pill pb-pill--tag">{{ $tag->name }}</a>
                                         @endforeach
+                                    </dd>
+                                @endif
+                                @if (filled($record->notes))
+                                    <dt>{{ __('Notes') }}</dt>
+                                    <dd>
+                                        <x-filament::link tag="button" size="sm" x-on:click="$dispatch('open-modal', { id: 'pb-product-notes' })">
+                                            {{ __('View notes') }}
+                                        </x-filament::link>
                                     </dd>
                                 @endif
                                 @if ($latest?->hasPriceFactor())
@@ -200,18 +215,14 @@
                                 <dt>{{ __('Tracking since') }}</dt>
                                 <dd>{{ $record->created_at->isoFormat('D MMM YYYY') }}</dd>
                             </dl>
-                            @if ($searchEnabled)
-                                <button type="button" class="pb-btn-neutral pb-details__find" @click="tab = 'search'; window.scrollTo({ top: 0, behavior: 'smooth' })">
-                                    <x-filament::icon icon="heroicon-m-magnifying-glass" class="h-4 w-4" />{{ __('Find more stores') }}
-                                </button>
-                            @endif
-                        </section>
+                        </x-filament::section>
 
                         @if (filled($record->notes))
-                            <section class="pb-panel" aria-labelledby="pb-notes-heading">
-                                <h2 id="pb-notes-heading" class="pb-panel__title">{{ __('Notes') }}</h2>
-                                <p class="whitespace-pre-line break-words text-sm">{{ $record->notes }}</p>
-                            </section>
+                            <x-filament::modal id="pb-product-notes" width="2xl" :heading="__('Notes')">
+                                <div class="prose prose-sm max-w-none dark:prose-invert">
+                                    {!! \Illuminate\Support\Str::sanitizeHtml($record->notes) !!}
+                                </div>
+                            </x-filament::modal>
                         @endif
                     </aside>
                 </div>

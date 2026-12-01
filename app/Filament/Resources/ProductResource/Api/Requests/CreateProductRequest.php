@@ -32,7 +32,7 @@ class CreateProductRequest extends FormRequest
             // Only the caller's own products. Another user's product fails like a missing one.
             'product_id' => ['nullable', 'integer', Rule::exists('products', 'id')->where('user_id', $this->user()?->getKey())],
             'image' => 'nullable|url',
-            'notes' => 'sometimes|nullable|string|max:10000',
+            'notes' => 'sometimes|nullable|string|max:20000',
             'status' => 'sometimes|in:'.implode(',', Statuses::values()),
             'weight' => 'sometimes|numeric',
             'notify_price' => 'sometimes|numeric',
