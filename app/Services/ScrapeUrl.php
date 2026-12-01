@@ -142,11 +142,6 @@ class ScrapeUrl
     protected const string NOT_FOUND_TITLE_PATTERN = '/\bnot\s+found\b|\bdoes\s+not\s+exist\b|\b(?:error|page)\s*[-–—:|]?\s*404\b|\b404\s*[-–—:|]?\s*(?:error|page|not)\b|^\s*404\s*$/i';
 
     /**
-     * Body markers for a soft 404. Each is anchored to the attribute or key it belongs
-     * to so a stray "template-404" in bundled CSS or JSON cannot condemn a real product
-     * page.
-     */
-    /**
      * Whole-title matches for block and captcha pages. The match is anchored, so a
      * product such as "Access Denied (Blu-ray)" does not match.
      */
@@ -159,6 +154,11 @@ class ScrapeUrl
      */
     protected const string BLOCKED_BODY_PATTERN = '/id=["\']cf-error-details["\']|action=["\'][^"\']*\/errors\/validateCaptcha|captcha-delivery\.com|id=["\']px-captcha["\']/i';
 
+    /**
+     * Body markers for a soft 404. Each is anchored to the attribute or key it belongs
+     * to so a stray "template-404" in bundled CSS or JSON cannot condemn a real product
+     * page.
+     */
     protected const string NOT_FOUND_BODY_PATTERN = '/class=["\'][^"\']*\btemplate-404\b|data-page-type=["\']404["\']|"pageType"\s*:\s*"404"|rel=["\']canonical["\'][^>]*href=["\'][^"\']*\/404\/?["\']|href=["\'][^"\']*\/404\/?["\'][^>]*rel=["\']canonical["\']/i';
 
     protected WebScraperInterface $webScraper;

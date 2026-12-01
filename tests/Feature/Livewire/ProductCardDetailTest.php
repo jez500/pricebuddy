@@ -8,9 +8,11 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Traits\CurrencyConversionTrait;
 
 class ProductCardDetailTest extends TestCase
 {
+    use CurrencyConversionTrait;
     use RefreshDatabase;
 
     private function scheduledProduct(): Product
@@ -83,5 +85,29 @@ class ProductCardDetailTest extends TestCase
 
         Livewire::test(ProductCardDetail::class, ['product' => $product, 'compare' => true])
             ->assertDontSeeHtml('x-show="expanded"');
+    }
+
+    /**
+     * Without currency conversion, listings in two currencies are not ranked, so
+     * none of them is marked the cheapest.
+     */
+    public function test_compare_mode_marks_no_cheapest_listing_when_the_currencies_differ(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $this->enableCurrencyConversion(enabled: false, currency: 'AUD');
+
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/dear', [120.0])
+            ->addUrlWithPrices('https://example.org/cheap', [80.0])
+            ->create(['user_id' => $user->id]);
+        $product->urls()->where('url', 'https://example.org/cheap')->firstOrFail()->store
+            ->update(['settings' => ['locale_settings' => ['locale' => 'en_US', 'currency' => 'USD']]]);
+        $product->updatePriceCache();
+
+        Livewire::test(ProductCardDetail::class, ['product' => $product->fresh(), 'compare' => true, 'showNextCheck' => false])
+            ->assertSeeHtml('pb-compare')
+            ->assertDontSee('Cheapest')
+            ->assertDontSeeHtml('is-cheapest');
     }
 }

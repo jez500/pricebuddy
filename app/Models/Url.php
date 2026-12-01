@@ -749,7 +749,7 @@ class Url extends Model
 
             // A price outside the product's price range is treated as a bad scrape.
             // No price is saved, so averages, alerts and the tracker never see it.
-            $outsideRange = $product->priceOutsideRange($finalPrice);
+            $outsideRange = $product->priceOutsideRange($finalPrice, $url->store?->currency);
             if ($outsideRange) {
                 $checkChanged = $url->recordCheck(failed: true, reason: $outsideRange);
                 $this->syncCheckFrom($url);
@@ -757,7 +757,7 @@ class Url extends Model
                 // @phpstan-ignore-next-line - withContext is valid.
                 Log::channel('db')->withContext(['url' => $url->url])->warning(
                     'Price outside the product\'s price range, the price was not saved',
-                    ['price' => $finalPrice, 'below' => $product->ignore_price_below, 'above' => $product->ignore_price_above],
+                    ['price' => $finalPrice, 'currency' => $url->store?->currency, 'below' => $product->ignore_price_below, 'above' => $product->ignore_price_above],
                 );
 
                 if ($availabilityChanged || $checkChanged || $rebuildInsights) {

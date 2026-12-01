@@ -29,16 +29,16 @@
     >
         {{-- Tabs --}}
         <x-filament::tabs label="Product sections" class="pb-product-tabs">
-            <x-filament::tabs.item @click="tab = 'overview'" :alpine-active="'tab === \'overview\''" id="pb-tab-overview-button" aria-controls="pb-tab-overview" x-bind:aria-selected="tab === 'overview' ? 'true' : 'false'">
+            <x-filament::tabs.item icon="heroicon-o-squares-2x2" @click="tab = 'overview'" :alpine-active="'tab === \'overview\''" id="pb-tab-overview-button" aria-controls="pb-tab-overview" x-bind:aria-selected="tab === 'overview' ? 'true' : 'false'">
                 {{ __('Overview') }}
             </x-filament::tabs.item>
 
-            <x-filament::tabs.item @click="tab = 'insights'" :alpine-active="'tab === \'insights\''" id="pb-tab-insights-button" aria-controls="pb-tab-insights" x-bind:aria-selected="tab === 'insights' ? 'true' : 'false'">
+            <x-filament::tabs.item icon="heroicon-o-light-bulb" @click="tab = 'insights'" :alpine-active="'tab === \'insights\''" id="pb-tab-insights-button" aria-controls="pb-tab-insights" x-bind:aria-selected="tab === 'insights' ? 'true' : 'false'">
                 {{ __('Insights') }}
             </x-filament::tabs.item>
 
             @if ($canManageHistory)
-                <x-filament::tabs.item @click="tab = 'history'" :alpine-active="'tab === \'history\''" :badge="$historyCount ?: null" id="pb-tab-history-button" aria-controls="pb-tab-history" x-bind:aria-selected="tab === 'history' ? 'true' : 'false'">
+                <x-filament::tabs.item icon="heroicon-o-table-cells" @click="tab = 'history'" :alpine-active="'tab === \'history\''" :badge="$historyCount ?: null" id="pb-tab-history-button" aria-controls="pb-tab-history" x-bind:aria-selected="tab === 'history' ? 'true' : 'false'">
                     {{ __('Price history') }}
                 </x-filament::tabs.item>
             @endif
@@ -46,7 +46,7 @@
             @if ($searchEnabled)
                 {{-- No visible tab: the "Find more stores" button opens this panel. --}}
                 <span x-show="tab === 'search'" x-cloak>
-                    <x-filament::tabs.item @click="tab = 'search'" :alpine-active="'tab === \'search\''" id="pb-tab-search-button" aria-controls="pb-tab-search" x-bind:aria-selected="tab === 'search' ? 'true' : 'false'">
+                    <x-filament::tabs.item icon="heroicon-o-magnifying-glass" @click="tab = 'search'" :alpine-active="'tab === \'search\''" id="pb-tab-search-button" aria-controls="pb-tab-search" x-bind:aria-selected="tab === 'search' ? 'true' : 'false'">
                         {{ __('Find more stores') }}
                     </x-filament::tabs.item>
                 </span>

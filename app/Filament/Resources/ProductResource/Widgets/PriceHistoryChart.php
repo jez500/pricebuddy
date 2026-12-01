@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ProductResource\Widgets;
 
+use App\Filament\Traits\HasLoadingMessage;
 use App\Models\Product;
 use App\Models\Url;
 use App\Providers\Filament\AdminPanelProvider;
@@ -15,6 +16,13 @@ use Illuminate\Support\Collection;
  */
 class PriceHistoryChart extends ChartWidget
 {
+    use HasLoadingMessage;
+
+    public function getLoadingMessage(): string
+    {
+        return __('Loading the price chart…');
+    }
+
     /**
      * Store line colours. They avoid teal (brand and good price), green, rose (bad price),
      * violet (alerts) and amber (system health), so each colour keeps one meaning.

@@ -86,11 +86,46 @@ class PriceHistoryTableTest extends TestCase
     public function test_invalid_filters_have_inline_errors_and_keep_the_previous_query(): void
     {
         Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->set('filters.range', 'custom')
             ->set('filters.from', '2026-10-03')
             ->set('filters.until', '2026-10-01')
             ->call('applyFilters')
             ->assertHasErrors(['filters.until']);
         $this->assertSame(3, $this->product->prices()->count());
+    }
+
+    public function test_the_dates_show_only_for_a_custom_range(): void
+    {
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->assertDontSee('From date')
+            ->assertDontSee('Through date')
+            ->assertSee('This is slow if you have a large price history.')
+            ->set('filters.range', 'custom')
+            ->assertSee('From date')
+            ->assertSee('Through date');
+    }
+
+    /**
+     * Without "Only show changes", the change column reads only the prices on the
+     * current page, and still compares each one with the price before it.
+     */
+    public function test_the_change_column_reads_only_the_current_page(): void
+    {
+        $url = $this->product->urls()->firstOrFail();
+        foreach (range(1, 30) as $minutes) {
+            $url->prices()->create(['price' => 100 + $minutes, 'unit_price' => 100 + $minutes, 'store_id' => $url->store_id, 'created_at' => now()->addMinutes($minutes)]);
+        }
+
+        $component = Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id]);
+        $changes = $component->instance()->priceChanges();
+        $pageIds = collect($component->instance()->getTableRecords()->items())->map(fn (Price $price): int => $price->id)->all();
+
+        // 33 prices, 25 rows per page.
+        $this->assertSame(33, $this->product->prices()->count());
+        $this->assertEqualsCanonicalizing($pageIds, array_keys($changes));
+        $this->assertCount(25, $changes);
+        $newest = $url->prices()->orderByDesc('created_at')->orderByDesc('id')->firstOrFail();
+        $this->assertEqualsWithDelta(1.0, $changes[$newest->id], 0.001);
     }
 
     public function test_a_deleted_applied_listing_filter_can_be_cleared(): void
@@ -281,6 +316,23 @@ class PriceHistoryTableTest extends TestCase
         $this->assertEqualsWithDelta(10.0, $changes[$rows[1]->id], 0.001);
         $this->assertEqualsWithDelta(10.0, $changes[$rows[2]->id], 0.001);
         $component->assertSee('pb-change--up', false);
+    }
+
+    /**
+     * A listing that moved to another store can change currency, so its first
+     * price at the new store has no change.
+     */
+    public function test_the_change_column_starts_again_when_a_listing_moves_store(): void
+    {
+        $url = $this->product->urls()->firstOrFail();
+        $newStore = Store::factory()->create();
+        $moved = $url->prices()->create(['price' => 5, 'unit_price' => 5, 'store_id' => $newStore->id, 'created_at' => now()]);
+        $next = $url->prices()->create(['price' => 7, 'unit_price' => 7, 'store_id' => $newStore->id, 'created_at' => now()->addMinute()]);
+
+        $changes = Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])->instance()->priceChanges();
+
+        $this->assertNull($changes[$moved->id]);
+        $this->assertEqualsWithDelta(2.0, $changes[$next->id], 0.001);
     }
 
     /**

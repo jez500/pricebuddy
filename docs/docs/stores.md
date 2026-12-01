@@ -370,6 +370,10 @@ currency. If you change the currency, saved prices keep their numbers and are no
 converted. Use this to correct a store that has the wrong currency. Do not use it
 when a store changes the currency it sells in, because old and new prices then mix.
 
+After you change the locale or currency, a queued job updates the products that use the
+store, in batches of 50. Until the queue worker runs it, a product page can still show
+the old currency.
+
 ## Price adjustments
 
 The price on a store's page is not always the price you pay. A store in another

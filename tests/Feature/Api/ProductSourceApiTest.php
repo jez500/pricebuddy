@@ -188,6 +188,36 @@ class ProductSourceApiTest extends TestCase
         $this->assertSame('https://example.com', data_get($source->fresh()->extraction_strategy, 'product_url.prepend'));
     }
 
+    /**
+     * An update merges the sent slots and keys into the stored strategy, so a
+     * partial update keeps the slots it does not send. A null value clears a key.
+     */
+    public function test_update_merges_a_partial_extraction_strategy(): void
+    {
+        $source = ProductSource::factory()->create([
+            'user_id' => $this->user->id,
+            'extraction_strategy' => [
+                'list_container' => ['type' => 'selector', 'value' => '!.item'],
+                'product_title' => ['type' => 'selector', 'value' => 'h2', 'append' => '(old)'],
+                'product_url' => ['type' => 'selector', 'value' => 'a|href'],
+            ],
+        ]);
+
+        $this->putJson("/api/product-sources/{$source->id}", [
+            'extraction_strategy' => [
+                'product_title' => ['append' => null],
+                'product_url' => ['prepend' => 'https://example.com'],
+            ],
+        ])->assertSuccessful();
+
+        $strategy = $source->fresh()->extraction_strategy;
+        $this->assertSame(['type' => 'selector', 'value' => '!.item'], $strategy['list_container']);
+        $this->assertSame('h2', data_get($strategy, 'product_title.value'));
+        $this->assertNull(data_get($strategy, 'product_title.append'));
+        $this->assertSame('a|href', data_get($strategy, 'product_url.value'));
+        $this->assertSame('https://example.com', data_get($strategy, 'product_url.prepend'));
+    }
+
     public function test_create_product_source_validation_fails_with_invalid_data(): void
     {
         $invalidData = [

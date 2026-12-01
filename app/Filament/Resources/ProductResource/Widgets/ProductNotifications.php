@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ProductResource\Widgets;
 
 use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProductResource\Actions\TestNotificationAction;
+use App\Filament\Traits\HasLoadingMessage;
 use App\Models\Product;
 use App\Services\Helpers\CurrencyHelper;
 use Filament\Actions\Action;
@@ -22,6 +23,13 @@ use Illuminate\Support\Str;
  */
 class ProductNotifications extends Widget implements HasActions, HasForms
 {
+    use HasLoadingMessage;
+
+    public function getLoadingMessage(): string
+    {
+        return __('Loading alerts…');
+    }
+
     use InteractsWithActions;
     use InteractsWithForms;
 

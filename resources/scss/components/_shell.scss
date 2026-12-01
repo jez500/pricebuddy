@@ -220,65 +220,49 @@
     }
 }
 
-// Health card in the sidebar footer.
-.pb-health-wrap {
-    padding: .5rem 1rem 1.5rem;
+// The placeholder of a lazy widget: a spinner above a message (HasLoadingMessage).
+.pb-widget-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .75rem;
+    min-height: 4rem;
+    font-size: 1.125rem; // Tailwind text-lg.
+    line-height: 1.75rem;
+    color: var(--pb-muted);
 
-    @media (min-width: 1024px) {
-        padding-inline: 1rem;
+    .pb-loader {
+        margin-top: 1rem;
+    }
+
+    &__text {
+        margin-bottom: .5rem;
     }
 }
 
-.pb-health {
-    display: flex;
-    flex-direction: column;
-    gap: .5rem;
-    padding: .875rem;
-    border-radius: 12px;
-    background-color: var(--pb-surface);
-    box-shadow: 0 0 0 1px var(--pb-border);
+// A spinning ring. Set --size to scale it: 0.7px gives a 33.6px ring.
+.pb-loader {
+    --color-1: var(--pb-sub);
+    --color-2: var(--pb-brand-text);
+    --size: 0.7px;
 
-    .pb-btn-neutral {
-        align-self: flex-start;
+    width: calc(48 * var(--size));
+    height: calc(48 * var(--size));
+    border: calc(5 * var(--size)) solid var(--color-1);
+    border-bottom-color: var(--color-2);
+    border-radius: 50%;
+    display: inline-block;
+    box-sizing: border-box;
+    animation: pb-loader-rotation 1s linear infinite;
+}
+
+@keyframes pb-loader-rotation {
+    0% {
+        transform: rotate(0deg);
     }
 
-    &__title {
-        display: flex;
-        align-items: center;
-        gap: .5rem;
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--pb-text-2);
-    }
-
-    &__dot {
-        flex: none;
-        width: 8px;
-        height: 8px;
-        border-radius: 999px;
-        background-color: var(--pb-good);
-    }
-
-    &--warn &__title {
-        color: var(--pb-warn-text);
-    }
-
-    &--warn &__dot {
-        background-color: var(--pb-warn);
-    }
-
-    &__divider {
-        height: 1px;
-        background-color: var(--pb-border);
-    }
-
-    &__meta {
-        font-size: 12px;
-        color: var(--pb-muted);
-        text-decoration: none;
-
-        &:hover {
-            color: var(--pb-text-2);
-        }
+    100% {
+        transform: rotate(360deg);
     }
 }

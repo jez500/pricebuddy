@@ -7,7 +7,6 @@ use App\Enums\Statuses;
 use App\Models\Product;
 use App\Models\Url;
 use App\Models\User;
-use App\Services\Dashboard\DashboardSections;
 use App\Services\Helpers\SettingsHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -66,7 +65,6 @@ class CheckOverdueTest extends TestCase
         $product = $this->checkedAt(now()->subDays(3)->setTime(6, 30));
 
         $this->assertTrue($product->getPriceCache()->first()->isOverdue());
-        $this->assertSame(1, (new DashboardSections($this->user))->overdueListingCount());
         $this->assertTrue(ProductPageDto::fromProduct($product)->inStock[0]['stale']);
     }
 
@@ -96,19 +94,5 @@ class CheckOverdueTest extends TestCase
         $this->travelTo(now()->addDays(10));
 
         $this->assertFalse($product->fresh()->getPriceCache()->first()->isOverdue());
-    }
-
-    public function test_the_sidebar_warns_about_missed_checks(): void
-    {
-        $html = (string) $this->view('components.sidebar-footer', [
-            'content' => 'test',
-            'failedListingCount' => 0,
-            'overdueListingCount' => 3,
-            'reviewUrl' => '/review',
-            'statusUrl' => '/status',
-        ]);
-
-        $this->assertStringContainsString('3 listings missed their scheduled check', $html);
-        $this->assertStringContainsString('href="/status"', $html);
     }
 }

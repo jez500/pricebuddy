@@ -8,6 +8,8 @@ use App\Models\Url;
 use App\Models\User;
 use App\Services\ProductListSegments;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 use Tests\Traits\DealScoreTrait;
 
@@ -112,6 +114,49 @@ class ProductListSegmentsTest extends TestCase
         $this->assertSame(2, $segments->count('all'));
         $this->assertSame(1, $segments->count('good'));
         $this->assertSame(1, $segments->count('paused'));
+    }
+
+    /**
+     * The tabs read the segments on every request, so the IDs are cached until
+     * one of the user's products changes.
+     */
+    public function test_the_segments_are_cached_until_a_product_changes(): void
+    {
+        $product = $this->productWithVerdict('great', ['paused' => true]);
+        $this->assertSame(1, (new ProductListSegments($this->user))->count('paused'));
+
+        // A write that skips the model and keeps updated_at does not clear the cache.
+        DB::table('products')->where('id', $product->id)->update(['paused' => false, 'updated_at' => $product->updated_at]);
+        $this->assertSame(1, (new ProductListSegments($this->user))->count('paused'));
+
+        // A model save clears it.
+        $product->update(['paused' => false]);
+        $this->assertSame(0, (new ProductListSegments($this->user))->count('paused'));
+
+        // Each user has one cache entry, so a rebuild replaces the old entry.
+        $this->assertSame([], Cache::get('product-list-segments:'.$this->user->id)['ids']['paused']);
+
+        // A quiet price cache rebuild clears it too.
+        DB::table('products')->where('id', $product->id)->update(['paused' => true, 'updated_at' => $product->fresh()->updated_at]);
+        $product->fresh()->updatePriceCache();
+        $this->assertSame(1, (new ProductListSegments($this->user))->count('paused'));
+    }
+
+    /**
+     * Another request could rebuild the segments from rows that are not committed
+     * yet. So forget() takes effect only after the outermost transaction commits.
+     */
+    public function test_forget_waits_for_the_transaction_to_commit(): void
+    {
+        $key = 'product-list-segments-version:'.$this->user->id;
+        $before = Cache::get($key);
+
+        DB::transaction(function () use ($key, $before): void {
+            DB::transaction(fn () => ProductListSegments::forget($this->user->id));
+            $this->assertSame($before, Cache::get($key));
+        });
+
+        $this->assertNotSame($before, Cache::get($key));
     }
 
     public function test_segments_ignore_other_users_products(): void

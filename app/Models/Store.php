@@ -10,6 +10,7 @@ use App\Enums\Role;
 use App\Enums\ScraperService;
 use App\Exceptions\PriceRecalculationRunningException;
 use App\Jobs\RecalculateStorePrices;
+use App\Jobs\RefreshStoreProductCaches;
 use App\Services\Helpers\CurrencyHelper;
 use Carbon\CarbonInterface;
 use Closure;
@@ -134,6 +135,13 @@ class Store extends Model
 
             self::endPriceRecalculation($saved->getKey(), $saved->price_recalculation_run);
             $store->forceFill(self::NO_RECALCULATION)->syncOriginalAttributes(array_keys(self::NO_RECALCULATION));
+        });
+
+        // Each product's price cache holds the currency and locale of each listing.
+        static::updated(function (Store $store): void {
+            if (data_get($store->getOriginal('settings'), 'locale_settings') !== data_get($store->settings, 'locale_settings')) {
+                RefreshStoreProductCaches::dispatch((int) $store->getKey())->afterCommit();
+            }
         });
 
         static::deleted(function (Store $store) {
