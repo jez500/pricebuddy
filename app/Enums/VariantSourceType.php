@@ -31,22 +31,22 @@ enum VariantSourceType: string implements HasDescription, HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::SchemaOrg => 'Schema.org metadata',
-            self::Selector => 'JSON in the page (CSS selector)',
-            self::Regex => 'JSON in the page (Regex)',
-            self::Json => 'JSON response',
-            self::Dom => 'Page elements',
+            self::SchemaOrg => __('Schema.org metadata'),
+            self::Selector => __('JSON in the page (CSS selector)'),
+            self::Regex => __('JSON in the page (Regex)'),
+            self::Json => __('JSON response'),
+            self::Dom => __('Page elements'),
         };
     }
 
     public function getDescription(): string
     {
         return match ($this) {
-            self::SchemaOrg => 'Read variants from Schema.org ProductGroup/hasVariant or a list of offers. No extra configuration needed.',
-            self::Selector => 'Find a JSON blob in the page with a CSS selector, eg script#__NEXT_DATA__ or form.variations_form|data-product_variations.',
-            self::Regex => 'Find a JSON blob in the page with a regex. Enclose the JSON in () to capture it.',
-            self::Json => 'The whole response is JSON, eg a store API.',
-            self::Dom => 'Each variant is an element on the page, eg a size button that is disabled when sold out.',
+            self::SchemaOrg => __('Read variants from Schema.org ProductGroup/hasVariant or a list of offers. No extra configuration needed.'),
+            self::Selector => __('Find a JSON blob in the page with a CSS selector, eg script#__NEXT_DATA__ or form.variations_form|data-product_variations.'),
+            self::Regex => __('Find a JSON blob in the page with a regex. Enclose the JSON in () to capture it.'),
+            self::Json => __('The whole response is JSON, eg a store API.'),
+            self::Dom => __('Each variant is an element on the page, eg a size button that is disabled when sold out.'),
         };
     }
 

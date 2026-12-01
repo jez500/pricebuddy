@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Filament\Resources\LogMessageResource;
 use App\Models\Product;
+use App\Models\User;
 use Filament\Notifications\Actions\Action;
 use Filament\Notifications\Notification as DatabaseNotification;
 use Illuminate\Bus\Queueable;
@@ -34,18 +35,24 @@ class ScrapeFailNotification extends Notification
 
     public function toDatabase($notifiable): array
     {
+        $actions = [
+            Action::make('view')
+                ->url(parse_url($this->product->view_url, PHP_URL_PATH))
+                ->label('View product'),
+        ];
+
+        // Only admins can open the log messages page.
+        if ($notifiable instanceof User && $notifiable->isAdmin()) {
+            $actions[] = Action::make('logs')
+                ->url(parse_url(LogMessageResource::getUrl('index'), PHP_URL_PATH))
+                ->label('View logs');
+        }
+
         return DatabaseNotification::make()
             ->title('Error scraping product urls')
             ->body(Str::limit($this->product->title, 100))
             ->status('warning')
-            ->actions([
-                Action::make('view')
-                    ->url(parse_url($this->product->view_url, PHP_URL_PATH))
-                    ->label('View product'),
-                Action::make('logs')
-                    ->url(parse_url(LogMessageResource::getUrl('index'), PHP_URL_PATH))
-                    ->label('View logs'),
-            ])
+            ->actions($actions)
             ->getDatabaseMessage();
     }
 }

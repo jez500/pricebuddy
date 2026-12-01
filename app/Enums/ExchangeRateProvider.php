@@ -19,18 +19,18 @@ enum ExchangeRateProvider: string implements HasDescription, HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::Frankfurter => 'Frankfurter (European Central Bank)',
-            self::Yahoo => 'Yahoo Finance',
-            self::Manual => 'Manual rates',
+            self::Frankfurter => __('Frankfurter (European Central Bank)'),
+            self::Yahoo => __('Yahoo Finance'),
+            self::Manual => __('Manual rates'),
         };
     }
 
     public function getDescription(): string
     {
         return match ($this) {
-            self::Frankfurter => 'Free daily reference rates published by the European Central Bank, about 30 major currencies. No API key needed.',
-            self::Yahoo => 'Free daily rates for most currencies from Yahoo Finance. No API key needed, but it is an unofficial API and can rate limit.',
-            self::Manual => 'Fixed rates you enter yourself. The same rate is used for every date.',
+            self::Frankfurter => __('Free daily reference rates published by the European Central Bank, about 30 major currencies. No API key needed.'),
+            self::Yahoo => __('Free daily rates for most currencies from Yahoo Finance. No API key needed, but it is an unofficial API and can rate limit.'),
+            self::Manual => __('Fixed rates you enter yourself. The same rate is used for every date.'),
         };
     }
 

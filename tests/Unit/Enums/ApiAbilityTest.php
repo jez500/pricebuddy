@@ -3,7 +3,7 @@
 namespace Tests\Unit\Enums;
 
 use App\Enums\ApiAbility;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class ApiAbilityTest extends TestCase
 {

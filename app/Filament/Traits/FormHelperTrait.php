@@ -17,7 +17,7 @@ trait FormHelperTrait
     {
         return ViewField::make(Str::slug($heading))
             ->view('components.form_heading')
-            ->viewData(['heading' => $heading]);
+            ->viewData(['heading' => __($heading)]);
     }
 
     /**

@@ -21,12 +21,12 @@ class ProductController extends Controller
             $product->updatePrices();
 
             Notification::make()
-                ->title('Fetched latest prices')
+                ->title(__('Fetched latest prices'))
                 ->success()
                 ->send();
         } catch (Exception $e) {
             Notification::make()
-                ->title("Couldn't fetch the product, refer to logs")
+                ->title(__("Couldn't fetch the product, refer to logs"))
                 ->danger()
                 ->send();
         }

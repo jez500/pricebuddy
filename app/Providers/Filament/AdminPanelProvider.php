@@ -64,8 +64,8 @@ class AdminPanelProvider extends PanelProvider
                 'info' => Color::Violet,
             ])
             ->navigationItems([
-                NavigationItem::make('Help')
-                    ->group('System')
+                NavigationItem::make(__('Help'))
+                    ->group(__('System'))
                     ->sort(1000)
                     ->url(config('price_buddy.help_url'), shouldOpenInNewTab: true)
                     ->icon('heroicon-o-question-mark-circle'),

@@ -7,11 +7,11 @@
         </div>
 
         <x-filament::button wire:loading.attr="disabled" type="submit" wire:loading.class="hidden">
-            Add URL
+            {{ __('Add URL') }}
         </x-filament::button>
 
         <div wire:loading>
-            Looking for prices...
+            {{ __('Looking for prices...') }}
         </div>
     </form>
 </x-filament-widgets::widget>

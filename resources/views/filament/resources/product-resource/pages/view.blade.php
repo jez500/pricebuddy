@@ -32,7 +32,7 @@
         class="pb-product"
     >
         {{-- Tabs --}}
-        <x-filament::tabs label="Product sections" class="pb-product-tabs">
+        <x-filament::tabs :label="__('Product sections')" class="pb-product-tabs">
             <x-filament::tabs.item icon="heroicon-o-squares-2x2" @click="tab = 'overview'" :alpine-active="'tab === \'overview\''" id="pb-tab-overview-button" aria-controls="pb-tab-overview" x-bind:aria-selected="tab === 'overview' ? 'true' : 'false'">
                 {{ __('Overview') }}
             </x-filament::tabs.item>

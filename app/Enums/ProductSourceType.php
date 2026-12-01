@@ -13,16 +13,16 @@ enum ProductSourceType: string implements HasDescription, HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::DealsSite => 'Deals Site (Aggregator)',
-            self::OnlineStore => 'Online Store',
+            self::DealsSite => __('Deals Site (Aggregator)'),
+            self::OnlineStore => __('Online Store'),
         };
     }
 
     public function getDescription(): string
     {
         return match ($this) {
-            self::DealsSite => 'Site that aggregates deals/links (e.g. OzBargain)',
-            self::OnlineStore => 'Site that sells products directly (e.g. Amazon)',
+            self::DealsSite => __('Site that aggregates deals/links (e.g. OzBargain)'),
+            self::OnlineStore => __('Site that sells products directly (e.g. Amazon)'),
         };
     }
 }

@@ -8,6 +8,7 @@ use App\Models\Url;
 use App\Providers\Filament\AdminPanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Widgets\ChartWidget;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -44,6 +45,11 @@ class PriceHistoryChart extends ChartWidget
 
     protected static ?string $heading = 'Price by store';
 
+    public function getHeading(): string|Htmlable|null
+    {
+        return __(static::$heading);
+    }
+
     protected static ?string $pollingInterval = null;
 
     /**
@@ -60,8 +66,8 @@ class PriceHistoryChart extends ChartWidget
     protected function getFilters(): ?array
     {
         return [
-            'unit_price' => 'Unit Price',
-            'retail_price' => 'Retail Price',
+            'unit_price' => __('Unit Price'),
+            'retail_price' => __('Retail Price'),
         ];
     }
 
@@ -107,7 +113,7 @@ class PriceHistoryChart extends ChartWidget
         }
 
         $datasets[] = [
-            'label' => 'Best price',
+            'label' => __('Best price'),
             'data' => collect($labels)->map(fn (string $date) => $bestByDate[$date] ?? null)->all(),
             'borderColor' => 'rgba('.AdminPanelProvider::PRIMARY_COLOR[600].', 1)',
             'backgroundColor' => 'rgba('.AdminPanelProvider::PRIMARY_COLOR[600].', 0)',
@@ -121,7 +127,7 @@ class PriceHistoryChart extends ChartWidget
         $bestPrices = array_filter($bestByDate, fn ($price): bool => $price !== null && $price > 0);
         if ($bestPrices !== []) {
             $datasets[] = [
-                'label' => 'Average',
+                'label' => __('Average'),
                 'data' => array_fill(0, count($labels), round(array_sum($bestPrices) / count($bestPrices), 2)),
                 'borderColor' => 'rgba('.Color::Zinc[400].', 0.9)',
                 'backgroundColor' => 'rgba(0, 0, 0, 0)',
@@ -136,7 +142,7 @@ class PriceHistoryChart extends ChartWidget
         if ($this->record->notify_price !== null) {
             $target = (float) $this->record->notify_price;
             $datasets[] = [
-                'label' => 'Your target',
+                'label' => __('Your target'),
                 'data' => array_fill(0, count($labels), $target),
                 'borderColor' => 'rgba('.Color::Violet[600].', 0.9)',
                 'backgroundColor' => 'rgba(0, 0, 0, 0)',

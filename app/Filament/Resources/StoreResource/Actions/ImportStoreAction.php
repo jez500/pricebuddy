@@ -34,12 +34,12 @@ class ImportStoreAction extends Action
 
         $this->form([
             Textarea::make('json')
-                ->label('JSON to import')
+                ->label(__('JSON to import'))
                 ->rows(15)
                 ->extraInputAttributes(['class' => 'font-mono text-sm'])
                 ->rules([new ImportStore]),
             Toggle::make('edit_after_save')
-                ->label('Edit store after saving')
+                ->label(__('Edit store after saving'))
                 ->default(false),
         ]);
 

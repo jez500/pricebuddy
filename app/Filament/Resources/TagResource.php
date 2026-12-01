@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Actions\RowActionMenu;
 use App\Filament\Resources\TagResource\Pages;
+use App\Filament\Traits\HasTranslatedLabels;
 use App\Models\Tag;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class TagResource extends Resource
 {
+    use HasTranslatedLabels;
+
     public const string API_GROUP = 'Tag';
 
     protected static ?string $model = Tag::class;
@@ -32,14 +35,14 @@ class TagResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Section::make('Tag')
+                Forms\Components\Section::make(__('Tag'))
                     ->description(__('Used for grouping products'))
                     ->schema([
                         Forms\Components\TextInput::make('name')
-                            ->label('Name')
+                            ->label(__('Name'))
                             ->required(),
                         Forms\Components\TextInput::make('weight')
-                            ->label('Sort order')
+                            ->label(__('Sort order'))
                             ->numeric()
                             ->default(0)
                             ->helperText(self::getWeightHelperText()),

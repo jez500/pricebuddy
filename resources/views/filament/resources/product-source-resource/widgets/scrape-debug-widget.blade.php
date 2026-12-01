@@ -6,7 +6,7 @@
     <div x-data="{ showDebug: false }" id="source-debug">
         <div :class="{'hidden': showDebug}" class="my-4">
             <x-filament::button color="gray" class="py-2" @click="showDebug = true; setTimeout(() => document.getElementById('source-debug').scrollIntoView(), 250)">
-                Debugging information
+                {{ __('Debugging information') }}
             </x-filament::button>
         </div>
         <div :class="{'hidden': !showDebug}">
@@ -15,22 +15,22 @@
             @else
                 <x-filament::section icon="heroicon-o-document-magnifying-glass">
                     <x-slot name="heading">
-                        Debugging data
+                        {{ __('Debugging data') }}
                     </x-slot>
 
                     <div>
                         @foreach($scrape as $key => $val)
                             <div class="mb-4" x-data="{ expanded: false }">
                                 @if ($key === 'html')
-                                    <h3 class="font-bold mb-2">Result page HTML response</h3>
+                                    <h3 class="font-bold mb-2">{{ __('Result page HTML response') }}</h3>
                                     <div :class="expanded ? 'max-h-none overflow-y-visible' : 'max-h-[300px] overflow-y-hidden'">
                                         {!! CodeHelper::formatHtml($val) !!}
                                     </div>
                                 <x-filament::button @click="expanded = !expanded" color="gray" class="w-full py-2">
-                                    Show entire response
+                                    {{ __('Show entire response') }}
                                 </x-filament::button>
                                 @elseif (is_array($val))
-                                    <h3 class="font-bold mb-2">First few results</h3>
+                                    <h3 class="font-bold mb-2">{{ __('First few results') }}</h3>
                                     @foreach($val as $result)
                                         <div class="flex flex-col mb-6 gap-4 md:flex-row bg-gray-50 dark:bg-gray-800/80 rounded-md p-4">
                                             <div class="md:w-1/3">
