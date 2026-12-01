@@ -80,7 +80,7 @@ Each field (title, price, image, availability) has a strategy entry. See the `ur
 {
     "title":  {"type": "selector", "value": "meta[property=og:title]|content"},
     "price":  {"type": "selector", "value": ".a-price > .a-offscreen"},
-    "image":  {"type": "regex", "value": "~\"hiRes\":\"(.+?)\"~"},
+    "image":  {"type": "regex", "value": "~\"(?:large|hiRes)\":\"(https://[^\"]+)\"~"},
     "availability": {
         "type": "selector",
         "value": ".stock-label",

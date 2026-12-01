@@ -109,7 +109,7 @@ class AutoCreateStoreTest extends TestCase
             ],
             'image' => [
                 'type' => 'regex',
-                'value' => '~\"hiRes\":\"(.+?)\"~',
+                'value' => '~\"(?:large|hiRes)\":\"(https?://[^\"]+)\"~',
                 'data' => 'http://localhost/my-image.jpg',
             ],
         ], $autoCreateStore->strategyParse());
@@ -229,7 +229,7 @@ class AutoCreateStoreTest extends TestCase
             ],
             'image' => [
                 'type' => 'regex',
-                'value' => '~\"hiRes\":\"(.+?)\"~',
+                'value' => '~\"(?:large|hiRes)\":\"(https?://[^\"]+)\"~',
                 'data' => 'http://localhost/my-image.jpg',
             ],
         ], $autoCreateStore->strategyParse());

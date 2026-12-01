@@ -68,7 +68,7 @@ Schema.org parsing (`SchemaOrgService`) looks for `@type: Product` in JSON-LD an
 'price' => ['type' => 'regex', 'value' => '~>\$(\d+(\.\d{2})?)<~']
 
 // Amazon high-res image
-'image' => ['type' => 'regex', 'value' => '~"hiRes":"(.+?)"~']
+'image' => ['type' => 'regex', 'value' => '~"(?:large|hiRes)":"(https://[^"]+)"~']
 ```
 
 ## Availability Match Configs

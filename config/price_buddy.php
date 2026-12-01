@@ -111,7 +111,7 @@ return [
             ],
             ScraperStrategyType::xPath->value => [],
             ScraperStrategyType::Regex->value => [
-                '~\"hiRes\":\"(.+?)\"~',            // Amazon
+                '~\"(?:large|hiRes)\":\"(https?://[^\"]+)\"~', // Amazon, "hiRes" is null on small images
                 '~\"image\"\:\s?\"(.*?\.jpg)\"~',   // Something that looks like an image, in a json object, eg "price": "99.99"
                 '~\"image\"\:\s?\"(.*?\.png)\"~',   // Something that looks like an image, in a json object, eg "price": "99.99"
             ],
