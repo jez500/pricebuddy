@@ -7,6 +7,7 @@ use App\Dto\ProductCardDto;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The filter chips on the products list, and the API segment filter. Each
@@ -46,10 +47,13 @@ class ProductListSegments
     /**
      * Clear the cached segments of a user. Call it after a change to one of
      * the user's products, also a quiet save that fires no model events.
+     *
+     * Inside a transaction, the cache clears after the outermost commit. Before
+     * the commit, another request reads the old rows and could cache them as new.
      */
     public static function forget(int $userId): void
     {
-        Cache::forever(self::versionKey($userId), uniqid('', true));
+        DB::afterCommit(fn () => Cache::forever(self::versionKey($userId), uniqid('', true)));
     }
 
     private static function versionKey(int $userId): string
