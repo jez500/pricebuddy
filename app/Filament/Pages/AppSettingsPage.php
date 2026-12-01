@@ -13,6 +13,7 @@ use App\Filament\Actions\Notifications\TestDiscordAction;
 use App\Filament\Actions\Notifications\TestGotifyAction;
 use App\Filament\Actions\Notifications\TestTelegramAction;
 use App\Filament\Traits\FormHelperTrait;
+use App\Filament\Traits\HasPhoneFormBar;
 use App\Jobs\RegeneratePriceCache;
 use App\Jobs\UpdateCurrencyConversionJob;
 use App\Models\UrlResearch;
@@ -29,12 +30,12 @@ use App\Services\SearchService;
 use App\Settings\AppSettings;
 use Filament\Forms\Components\Actions;
 use Filament\Forms\Components\Actions\Action;
-use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Group;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Tabs;
 use Filament\Forms\Components\TextInput;
@@ -53,6 +54,7 @@ use Illuminate\Support\Str;
 class AppSettingsPage extends SettingsPage
 {
     use FormHelperTrait;
+    use HasPhoneFormBar;
 
     const NOTIFICATION_SERVICES_KEY = 'notification_services';
 
@@ -311,6 +313,7 @@ class AppSettingsPage extends SettingsPage
         return $form->schema([
             Tabs::make('Settings')
                 ->persistTabInQueryString()
+                ->contained(false)
                 ->columnSpanFull()
                 ->tabs([
                     Tabs\Tab::make('General')
@@ -354,9 +357,9 @@ class AppSettingsPage extends SettingsPage
         ]);
     }
 
-    protected function getScrapeSection(): Fieldset
+    protected function getScrapeSection(): Section
     {
-        return self::makeFieldset('Scrape Settings', __('When product pages are fetched, and how failed fetches are retried.'), [
+        return self::makeSection('Scrape Settings', __('When product pages are fetched, and how failed fetches are retried.'), [
             TextInput::make('scrape_schedule')
                 ->label('Fetch schedule')
                 ->hintIcon(Icons::Help->value, 'Cron expression to control scraping. Use https://crontab.guru to build an expression.')
@@ -397,16 +400,16 @@ class AppSettingsPage extends SettingsPage
         ]);
     }
 
-    protected function getLocaleSection(): Fieldset
+    protected function getLocaleSection(): Section
     {
-        return self::makeFieldset('Locale', __('The default locale and currency for reading and showing prices.'), self::getLocaleFormFields('default_locale_settings'));
+        return self::makeSection('Locale', __('The default locale and currency for reading and showing prices.'), self::getLocaleFormFields('default_locale_settings'));
     }
 
-    protected function getCurrencyConversionSection(): Fieldset
+    protected function getCurrencyConversionSection(): Section
     {
         $target = CurrencyHelper::getCurrency();
 
-        return self::makeFieldset('Currency conversion', __(
+        return self::makeSection('Currency conversion', __(
             'Show prices from stores in other currencies in :currency, so you can compare stores and alerts work across currencies. Each price uses the exchange rate from the day it was found. Stored prices do not change, so turning this off shows the original prices again.',
             ['currency' => $target]
         ), [
@@ -450,7 +453,8 @@ class AppSettingsPage extends SettingsPage
                         ])
                         ->columns(2),
 
-                    Fieldset::make(__('Rates in use'))
+                    Section::make(__('Rates in use'))
+                        ->compact()
                         ->schema([
                             Placeholder::make('rates_status')
                                 ->hiddenLabel()
@@ -472,9 +476,9 @@ class AppSettingsPage extends SettingsPage
         ], columns: 1);
     }
 
-    protected function getLoggingSection(): Fieldset
+    protected function getLoggingSection(): Section
     {
-        return self::makeFieldset('Logging', __('How long log messages are kept.'), [
+        return self::makeSection('Logging', __('How long log messages are kept.'), [
             Select::make('log_retention_days')
                 ->label('Log retention days')
                 ->options([
@@ -490,7 +494,7 @@ class AppSettingsPage extends SettingsPage
         ]);
     }
 
-    protected function getEmailSettings(): Fieldset
+    protected function getEmailSettings(): Section
     {
         return self::makeSettingsSection(
             'Email',
@@ -527,11 +531,10 @@ class AppSettingsPage extends SettingsPage
                     ->hintIcon(Icons::Help->value, 'The encryption method to use when sending emails'),
             ],
             __('SMTP settings for sending emails'),
-            flat: true
         );
     }
 
-    protected function getPushoverSettings(): Fieldset
+    protected function getPushoverSettings(): Section
     {
         return self::makeSettingsSection(
             'Pushover',
@@ -544,11 +547,10 @@ class AppSettingsPage extends SettingsPage
                     ->required(),
             ],
             __('Push notifications via Pushover'),
-            flat: true
         );
     }
 
-    protected function getGotifySettings(): Fieldset
+    protected function getGotifySettings(): Section
     {
         return self::makeSettingsSection(
             'Gotify',
@@ -569,11 +571,10 @@ class AppSettingsPage extends SettingsPage
                     ),
             ],
             __('Push notifications via Gotify'),
-            flat: true
         );
     }
 
-    protected function getAppriseSettings(): Fieldset
+    protected function getAppriseSettings(): Section
     {
         return self::makeSettingsSection(
             'Apprise',
@@ -593,11 +594,10 @@ class AppSettingsPage extends SettingsPage
                     ),
             ],
             __('Push notifications via Apprise'),
-            flat: true
         );
     }
 
-    protected function getTelegramSettings(): Fieldset
+    protected function getTelegramSettings(): Section
     {
         return self::makeSettingsSection(
             'Telegram',
@@ -616,11 +616,10 @@ class AppSettingsPage extends SettingsPage
                     ),
             ],
             __('Push notifications via a Telegram bot'),
-            flat: true
         );
     }
 
-    protected function getDiscordSettings(): Fieldset
+    protected function getDiscordSettings(): Section
     {
         return self::makeSettingsSection(
             'Discord',
@@ -640,11 +639,10 @@ class AppSettingsPage extends SettingsPage
                     ),
             ],
             __('Push notifications to a Discord channel via webhooks'),
-            flat: true
         );
     }
 
-    protected function getNtfySettings(): Fieldset
+    protected function getNtfySettings(): Section
     {
         return self::makeSettingsSection(
             'ntfy',
@@ -665,11 +663,10 @@ class AppSettingsPage extends SettingsPage
                     ->hintIcon(Icons::Help->value, __('Optional. Only needed for protected self-hosted servers.')),
             ],
             __('Push notifications via ntfy. Each user subscribes to their own topic in their profile.'),
-            flat: true
         );
     }
 
-    protected function getSearXngSettings(): Fieldset
+    protected function getSearXngSettings(): Section
     {
         return self::makeSettingsSection(
             'SearXng',
@@ -725,11 +722,10 @@ class AppSettingsPage extends SettingsPage
                     ->default(SearchService::DEFAULT_MAX_PAGES),
             ],
             new HtmlString('Automatically search for additional products urls via <a href="https://searxng.org/" target="_blank">SearXng</a>'),
-            flat: true
         );
     }
 
-    protected function getAiSettings(): Fieldset
+    protected function getAiSettings(): Section
     {
         return self::makeSettingsSection(
             'AI',
@@ -838,7 +834,6 @@ class AppSettingsPage extends SettingsPage
 
             ],
             __('Configure one or more AI providers and choose which is used by default.'),
-            flat: true,
             cols: 1,
         );
     }

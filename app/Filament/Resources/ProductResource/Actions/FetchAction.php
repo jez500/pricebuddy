@@ -19,7 +19,7 @@ class FetchAction extends Action
     {
         parent::setUp();
 
-        $this->label(__('Fetch'));
+        $this->label(__('Check now'));
 
         $this->successNotificationTitle(__('Prices updating in the background'));
 
@@ -29,7 +29,7 @@ class FetchAction extends Action
 
         $this->keyBindings(['mod+f']);
 
-        $this->icon('heroicon-o-rocket-launch');
+        $this->icon('heroicon-o-arrow-path');
 
         $this->action(function (): void {
             try {

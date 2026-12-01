@@ -102,6 +102,14 @@ edit `config/url_matching.php` directly.
 > **Important:** the normalised key is stored on each URL when it is saved. After
 > changing either variable, run `php artisan urls:renormalize` to rebuild the stored
 > keys. Without it, existing URLs keep the old key and matching will silently miss.
+> `urls:renormalize` reads the cached config, so it uses the old values until the
+> cache is rebuilt. Do one of these first:
+>
+> - Docker, variable in `.env`: restart the app container.
+> - Docker, variable in the `environment` section of `docker-compose.yml`: run
+>   `docker compose up -d`. A restart keeps the old environment, but `up -d`
+>   recreates the container with the new one.
+> - Without Docker: run `php artisan optimize`.
 
 ## Reverse proxy configuration
 
@@ -120,6 +128,24 @@ HTTPS-only setups, set `SESSION_SECURE_COOKIE=true`.
 
 To restrict which proxies are trusted, set `TRUSTED_PROXIES` to a comma-separated list
 of proxy IPs instead of `*`.
+
+### Compression
+
+Turn on gzip or Brotli compression in your proxy. A dashboard or products list can
+send several megabytes of HTML. HTML compresses well, so pages load much faster over
+a slow connection, such as a VPN from a phone. In nginx, add `gzip on;` and
+`gzip_types text/html text/css application/javascript application/json;`.
+
+### Installs without Docker
+
+The Docker image builds the Laravel caches when it starts. If you install PriceBuddy
+another way, run `php artisan optimize` after each install or update. Also run it after
+you change `.env`, because the config cache keeps the old values.
+
+The Docker image also rebuilds the price and insights caches of every product when it
+starts. Without Docker, run `php artisan buddy:regenerate-price-cache` after each update.
+An update can change how these caches are calculated, and a paused product keeps its old
+cache until the next rebuild.
 
 ## Debugging install
 

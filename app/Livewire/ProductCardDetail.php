@@ -12,6 +12,7 @@ use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 class ProductCardDetail extends Component implements HasActions, HasForms
@@ -27,17 +28,23 @@ class ProductCardDetail extends Component implements HasActions, HasForms
 
     public bool $showNextCheck = true;
 
+    /**
+     * Render the always-open store comparison used in the dashboard card modal.
+     */
+    public bool $compare = false;
+
     public function getRecord(): Product
     {
         return $this->product;
     }
 
-    public function mount(Product $product, bool $standalone = false, bool $showChart = false, bool $showNextCheck = true): void
+    public function mount(Product $product, bool $standalone = false, bool $showChart = false, bool $showNextCheck = true, bool $compare = false): void
     {
         $this->product = $product;
         $this->standalone = $standalone;
         $this->showChart = $showChart;
         $this->showNextCheck = $showNextCheck;
+        $this->compare = $compare;
     }
 
     public function addUrlAction(): Action
@@ -50,6 +57,7 @@ class ProductCardDetail extends Component implements HasActions, HasForms
     public function fetchAction(): Action
     {
         return Action::make('fetch')
+            ->label(__('Check now'))
             ->size('sm')
             ->color('gray')
             ->icon('heroicon-o-rocket-launch')
@@ -105,8 +113,19 @@ class ProductCardDetail extends Component implements HasActions, HasForms
             });
     }
 
-    public function render()
+    /**
+     * The dashboard compare modal loads this component lazily, when the modal
+     * opens. This shows until it loads.
+     */
+    public function placeholder(): string
     {
-        return view('components.livewire.product-card-detail');
+        return '<div class="pb-compare-loading" role="status">'.e(__('Loading listings…')).'</div>';
+    }
+
+    public function render(): View
+    {
+        return $this->compare
+            ? view('components.livewire.product-compare')
+            : view('components.livewire.product-card-detail');
     }
 }

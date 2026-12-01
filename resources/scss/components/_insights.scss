@@ -1,0 +1,305 @@
+// Insights tab on the product page.
+
+.pb-ins {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+
+    &__empty {
+        padding: 40px 20px;
+        text-align: center;
+    }
+
+    &__empty-title {
+        font-size: 17px;
+        font-weight: 600;
+    }
+
+    &__stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+
+        @media (min-width: 1024px) {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+
+        @media (min-width: 768px) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        @media (min-width: 1280px) {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+}
+
+// On a phone, the chart scrolls sideways.
+@media (max-width: 767px) {
+    .pb-chart-scroll .fi-section-content { overflow-x: auto; }
+    .pb-chart-scroll [wire\:ignore] { min-width: 700px; }
+}
+
+.pb-tile--panel {
+    padding: 16px;
+    background: var(--pb-surface);
+    border-radius: var(--pb-radius-card);
+    box-shadow: 0 0 0 1px var(--pb-border), 0 1px 2px rgba(16, 24, 40, .04);
+
+    .pb-tile__value {
+        font-size: 22px;
+    }
+}
+
+.pb-ins-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 24px;
+    padding: 24px;
+
+    &--good { background: color-mix(in srgb, var(--pb-good-bg) 45%, var(--pb-surface)); }
+    &--bad { background: color-mix(in srgb, var(--pb-bad-bg) 45%, var(--pb-surface)); }
+    &--flat { background: var(--pb-surface-2); }
+
+    &__text {
+        flex: 1 1 420px;
+        min-width: 0;
+    }
+
+    &__eyebrow {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--pb-sub);
+    }
+
+    &__headline {
+        margin: 10px 0 0;
+        font-size: 22px;
+        font-weight: 800;
+        line-height: 1.3;
+        letter-spacing: -.01em;
+    }
+
+    &__price {
+        text-align: right;
+    }
+
+    &__amount {
+        font-size: 32px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -.02em;
+    }
+}
+
+.pb-ins-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px 20px;
+
+    &__title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        font-size: 15px;
+        font-weight: 800;
+
+        &--alert { color: var(--pb-alert-text); }
+    }
+
+    &__note {
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--pb-sub);
+        text-wrap: pretty;
+    }
+
+    &__key {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 6px;
+        border-radius: 2px;
+        background: var(--pb-good);
+
+        &--bad { background: var(--pb-bad); }
+        &--flat { background: var(--pb-sub); }
+    }
+
+    &__waiting {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 20px 8px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--pb-muted);
+    }
+}
+
+// Bars for the distribution and the months. The highlighted bar is the good one.
+.pb-ins-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 96px;
+    margin-top: 10px;
+
+    &__bar {
+        flex: 1;
+        border-radius: 3px 3px 0 0;
+        background: var(--pb-border-strong);
+
+        // Today's band takes the verdict colour.
+        &.is-current { background: var(--pb-good); }
+        &.is-current.is-bad { background: var(--pb-bad); }
+        &.is-current.is-flat { background: var(--pb-sub); }
+    }
+}
+
+.pb-ins-months {
+    display: flex;
+    gap: 4px;
+    font-size: 10px;
+    color: var(--pb-muted);
+
+    span {
+        flex: 1;
+        text-align: center;
+    }
+}
+
+.pb-ins-share {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 8px;
+
+    &__row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+    }
+
+    &__name {
+        width: 6.5rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--pb-text-2);
+
+        &.is-best { font-weight: 600; color: var(--pb-text); }
+    }
+
+    &__track {
+        flex: 1;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--pb-hover);
+        overflow: hidden;
+    }
+
+    &__fill {
+        display: block;
+        height: 100%;
+        border-radius: 999px;
+
+    }
+
+    &__pct {
+        width: 2.5rem;
+        text-align: right;
+        font-weight: 600;
+    }
+
+    &__price {
+        width: 4.5rem;
+        text-align: right;
+        color: var(--pb-sub);
+    }
+}
+
+.pb-ins-alert-text { color: var(--pb-alert-text); }
+
+.pb-ins-progress {
+    height: 8px;
+    margin-top: 10px;
+    border-radius: 999px;
+    background: var(--pb-hover);
+    overflow: hidden;
+
+    > div {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--pb-alert);
+    }
+}
+
+.pb-ins-changes {
+    margin-top: 6px;
+
+    &__row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--pb-border);
+        font-size: 13px;
+
+        &:last-child { border-bottom: 0; }
+    }
+
+    &__store {
+        flex: 1;
+        min-width: 0;
+        color: var(--pb-text-2);
+    }
+
+    &__amount { font-weight: 600; }
+
+    &__when {
+        width: 3.5rem;
+        text-align: right;
+        color: var(--pb-muted);
+    }
+}
+
+// Stock uses gray only. It never uses the price colours.
+.pb-ins-stock {
+    margin-top: 10px;
+
+    &__head {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 4px;
+        font-size: 12px;
+        color: var(--pb-sub);
+    }
+
+    &__bar {
+        display: flex;
+        height: 10px;
+        border-radius: 4px;
+        overflow: hidden;
+        background: var(--pb-hover);
+
+        span { background: transparent; }
+        span.is-in { background: var(--pb-sub); }
+    }
+}

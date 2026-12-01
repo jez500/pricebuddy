@@ -6,6 +6,7 @@ use App\Enums\ScraperService;
 use App\Exceptions\AiProviderException;
 use App\Exceptions\PriceRecalculationRunningException;
 use App\Filament\Resources\StoreResource;
+use App\Filament\Traits\HasPhoneFormBar;
 use App\Models\Store;
 use App\Services\AiConfigHealer;
 use App\Services\AiExtractionService;
@@ -23,6 +24,8 @@ use Throwable;
 
 class EditStore extends EditRecord
 {
+    use HasPhoneFormBar;
+
     protected static string $resource = StoreResource::class;
 
     /** @var array<string, mixed>|null */
@@ -255,7 +258,7 @@ class EditStore extends EditRecord
         return $store;
     }
 
-    protected function getHeaderActions(): array
+    protected function formHeaderActions(): array
     {
         return [
             StoreResource\Actions\ShareStoreAction::make(),

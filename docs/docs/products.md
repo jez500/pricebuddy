@@ -20,6 +20,13 @@ You can also add a URL to an existing product.
 
 The product's edit page groups its settings in tabs: **Product**, **URLs** (the
 product's URLs, where you can edit or remove them), **Alerts** and **Tracking**.
+The **URLs** tab shows each listing's pack size, last price and the result of its
+last check, for example "Checked 2h ago" or "Check failed". Changes to listings
+save straight away. **Save changes** saves the other tabs.
+
+On a phone, the bar at the bottom of every create, edit and settings form holds
+the form's **Save changes** or **Create** button and a **More** menu with the other
+actions. When you leave a form with unsaved changes, PriceBuddy asks you to confirm.
 
 To add many URLs at once, paste up to 50 URLs into **Add URL** on the product page,
 one URL per line. A single URL is added straight away. When you add more than one URL,
@@ -93,11 +100,11 @@ that is actually available to buy.
 
 Possible availability states include:
 
-* In Stock
-* Pre-Order
-* Back Order
-* Special Order
-* Out of Stock
+* In stock
+* Pre-order
+* Back order
+* Special order
+* Out of stock
 * Discontinued
 
 Availability only changes when PriceBuddy can read the product page. If a check
@@ -201,10 +208,11 @@ Notifications require the following settings:
 
 #### Product settings
 
-Set these on the **Alerts** tab of the product's edit page.
+Set these on the **Alerts** tab of the product's edit page. The tab shows the
+cheapest in-stock price today and the 12-month low, so you can choose a target.
 
 * **Target price** - The price must be equal or less than this value for the
-  notification to be sent.
+  notification to be sent. It compares the price you pay, not the unit price.
 * OR **Price drop** - The price must be this percentage less than the initial
   price for the notification to be sent.
 * **Back in stock** - Get notified when a tracked URL for this product

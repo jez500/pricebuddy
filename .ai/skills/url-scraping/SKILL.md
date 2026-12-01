@@ -166,6 +166,10 @@ The config file at `config/price_buddy.php` contains the default selectors and r
 
 **Price extraction returns null** - The selector matches but `CurrencyHelper::toFloat()` can't parse the value. Check for currency symbols, thousands separators, or non-numeric text in the matched content.
 
+**Check failed with a price on the page** - Two rules reject a scrape on purpose:
+- A block or captcha page (Cloudflare, Amazon, DataDome, PerimeterX) sent with a success status sets `ScrapeUrl::BLOCKED_PAGE_KEY` and fails the scrape. AI healing then retries through the browser and does not heal from the block page.
+- A price outside the product's price range (`ignore_price_below`, `ignore_price_above`, in the default currency, and a price in another currency is converted first only when currency conversion is on) saves no price. The URL's `last_check_reason` is `price_below_range` or `price_above_range`.
+
 **Availability incorrectly showing out of stock** - Check the `match` config in the store's scrape strategy. Without a match config, any non-empty availability value maps to `OutOfStock`.
 
 ### Debugging Techniques

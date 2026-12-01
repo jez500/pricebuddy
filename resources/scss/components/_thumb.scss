@@ -1,0 +1,51 @@
+// Product thumbnail: the <x-product-thumb> component.
+//
+// A white, rounded well with a ring. The image sits inside with padding and
+// `object-fit: contain`, so product photos never crop. The well is white in
+// both themes, so transparent product images show white through them.
+
+.pb-thumb {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 4px;
+    overflow: hidden;
+    border-radius: var(--pb-radius-tile);
+    background: #FFFFFF;
+    box-shadow: 0 0 0 1px var(--pb-border);
+
+    img {
+        display: block;
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+
+    &--sm {
+        width: 44px;
+        height: 44px;
+    }
+
+    &--lg {
+        width: 64px;
+        height: 64px;
+        padding: 6px;
+        border-radius: var(--pb-radius-card);
+    }
+}
+
+// The thumbnail is the drag handle of a watchlist card. A touch device starts
+// the drag after a long press. Stop the browser from opening its own
+// long-press menu for the link or the image during that press.
+.pb-card__drag {
+    cursor: grab;
+    -webkit-touch-callout: none;
+    user-select: none;
+
+    img {
+        -webkit-user-drag: none;
+    }
+}

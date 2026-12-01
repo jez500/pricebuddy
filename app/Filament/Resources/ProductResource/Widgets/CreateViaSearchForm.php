@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ProductResource\Widgets;
 
 use App\Enums\Icons;
 use App\Filament\Concerns\InteractsWithSearchProgress;
+use App\Filament\Traits\HasLoadingMessage;
 use App\Jobs\CacheSearchResults;
 use App\Models\Product;
 use App\Services\Helpers\IntegrationHelper;
@@ -24,6 +25,7 @@ use Livewire\Attributes\Url;
  */
 class CreateViaSearchForm extends Widget implements HasForms
 {
+    use HasLoadingMessage;
     use InteractsWithForms;
     use InteractsWithSearchProgress;
 

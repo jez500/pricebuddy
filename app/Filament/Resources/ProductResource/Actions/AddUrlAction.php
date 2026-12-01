@@ -33,11 +33,11 @@ class AddUrlAction extends Action
 
         $this->label(__('Add URL'));
 
-        $this->successNotificationTitle(__('URL Added'));
+        $this->successNotificationTitle(__('URL added'));
 
         $this->failureNotificationTitle(__('Unable to add URL'));
 
-        $this->modalHeading(__('Add one or many URL\'s to this product'));
+        $this->modalHeading(__('Add one or more URLs to this product'));
 
         $this->icon(Icons::Add->value);
 

@@ -1,0 +1,398 @@
+// Dashboard: deals, attention and alerts panels, and the watchlist.
+
+.pb-dash {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+// Top row: deals on the left, attention and alerts on the right.
+.pb-dash-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+
+    @media (min-width: 1280px) {
+        grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    }
+
+    &--single {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    &__side {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        min-width: 0;
+    }
+}
+
+.pb-dash-panel {
+    &__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 18px 20px 14px;
+    }
+
+    &__eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+
+        &--good { color: var(--pb-good-text); }
+        &--health { color: var(--pb-warn-text); }
+        &--alert { color: var(--pb-alert-text); }
+    }
+
+    // The heading of a panel that opens and closes. It is a full-width button.
+    &__toggle {
+        width: 100%;
+        align-items: center;
+        flex-wrap: nowrap;
+        text-align: left;
+        cursor: pointer;
+
+        &:hover { background: var(--pb-surface-2); }
+
+        &:focus-visible {
+            outline: 2px solid var(--pb-brand);
+            outline-offset: -2px;
+        }
+    }
+
+    &__chevron {
+        flex: none;
+        color: var(--pb-sub);
+        transition: transform .15s ease;
+
+        &.is-open { transform: rotate(180deg); }
+    }
+
+    &__title {
+        display: block;
+        margin: 6px 0 0;
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: -.01em;
+        color: var(--pb-text);
+
+        &--sm { font-size: 16px; }
+    }
+}
+
+.pb-dash-deals__saving {
+    color: var(--pb-good-text);
+    font-weight: 600;
+}
+
+.pb-dash-deal {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--pb-border);
+
+    &__text {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__title {
+        display: -webkit-box;
+        -webkit-line-clamp: 1;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--pb-text);
+
+        &:hover { color: var(--pb-brand-text); }
+    }
+
+    &__store {
+        margin-top: 2px;
+        overflow: hidden;
+        font-size: 13px;
+        color: var(--pb-sub);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    // The delta, such as "$262.08 below average", stays on one line.
+    &__price {
+        flex: none;
+        min-width: 7.5rem;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    &__amount {
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    // The colour comes from the pb-tone-* class, as on the cards.
+    &__delta {
+        font-size: 12px;
+    }
+
+    // Phones: the title gets the full width and two lines. The price and the
+    // saving go under the title, and the Buy button stays on the right.
+    @media (max-width: 639px) {
+        display: grid;
+        grid-template-columns: 48px minmax(0, 1fr) auto;
+        grid-template-areas:
+            "thumb text buy"
+            "thumb price buy";
+        column-gap: 12px;
+        row-gap: 4px;
+        padding: 12px 16px;
+
+        > .pb-thumb { grid-area: thumb; align-self: start; }
+        > .pb-dash-deal__text { grid-area: text; }
+        > .pb-btn-buy { grid-area: buy; }
+
+        &__title { -webkit-line-clamp: 2; }
+
+        &__price {
+            grid-area: price;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            column-gap: 8px;
+            width: auto;
+            text-align: left;
+        }
+    }
+}
+
+// Rows in the attention and alerts panels.
+.pb-dash-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 20px;
+    border-top: 1px solid var(--pb-border);
+    color: var(--pb-text);
+
+    &[href]:hover { background: var(--pb-surface-2); }
+
+    &__dot {
+        flex: none;
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--pb-warn);
+    }
+
+    &__text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    &__detail {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13px;
+        color: var(--pb-sub);
+    }
+
+    &__when {
+        flex: none;
+        font-size: 12px;
+        color: var(--pb-muted);
+    }
+}
+
+// Watchlist.
+.pb-dash-watch {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    &__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    &__title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--pb-text);
+    }
+
+    &__controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__label {
+        font-size: 13px;
+        color: var(--pb-sub);
+    }
+
+    &__empty {
+        font-size: 14px;
+        color: var(--pb-sub);
+    }
+}
+
+.pb-dash-select {
+    height: 36px;
+    padding: 0 32px 0 12px;
+    border: 0;
+    border-radius: var(--pb-radius-control);
+    background-color: var(--pb-surface);
+    box-shadow: inset 0 0 0 1px var(--pb-border-strong);
+    color: var(--pb-text);
+    font-size: 14px;
+
+    &:focus {
+        outline: 2px solid var(--pb-brand);
+        outline-offset: 1px;
+    }
+}
+
+// Chips: the active chip is dark and neutral, not the brand colour.
+.pb-dash-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pb-dash-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--pb-surface);
+    box-shadow: inset 0 0 0 1px var(--pb-border-strong);
+    color: var(--pb-text-2);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+
+    b {
+        font-weight: 600;
+        color: var(--pb-sub);
+    }
+
+    &:hover { background: var(--pb-hover); }
+
+    &.is-active {
+        background: var(--pb-text);
+        box-shadow: none;
+        color: var(--pb-surface);
+
+        b { color: color-mix(in srgb, var(--pb-surface) 70%, transparent); }
+    }
+
+    &--good,
+    &--bad,
+    &--alert,
+    &--warn {
+        &::before {
+            content: "";
+            flex: none;
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+        }
+    }
+
+    &--good::before { background: var(--pb-good); }
+    &--bad::before { background: var(--pb-bad); }
+    &--alert::before { background: var(--pb-alert); }
+    &--warn::before { background: var(--pb-warn); }
+}
+
+.pb-dash-group {
+    margin-bottom: 24px;
+
+    &__head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 12px;
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--pb-text);
+    }
+
+    // A 32px target around the 16px chevron (WCAG 2.2 asks for at least 24px).
+    // The negative margin keeps the chevron in line with the cards below.
+    &__toggle {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        margin-inline-start: -8px;
+        border-radius: var(--pb-radius-control);
+        color: var(--pb-sub);
+
+        &:hover {
+            background: var(--pb-hover);
+            color: var(--pb-text);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--pb-brand);
+            outline-offset: 0;
+        }
+    }
+
+    &__count {
+        padding: 0 8px;
+        border-radius: 999px;
+        background: var(--pb-hover);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 20px;
+        color: var(--pb-text-2);
+    }
+}
+
+.pb-dash-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+
+    @media (min-width: 768px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media (min-width: 1536px) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    &.hidden { display: none; }
+}

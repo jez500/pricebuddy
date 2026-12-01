@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\ProductResource\Widgets;
 
 use App\Filament\Resources\ProductResource\Actions\AddSearchResultUrlBulkAction;
+use App\Filament\Traits\HasLoadingMessage;
 use App\Models\Product;
 use App\Models\ProductSource;
 use App\Models\UrlResearch;
@@ -22,6 +23,13 @@ use Illuminate\Support\Str;
 
 class CreateViaSearchTable extends BaseWidget
 {
+    use HasLoadingMessage;
+
+    public function getLoadingMessage(): string
+    {
+        return __('Loading search results…');
+    }
+
     public const int DEFAULT_PAGINATION = 100;
 
     protected $listeners = [

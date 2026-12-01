@@ -1,0 +1,454 @@
+// Dashboard product card, verdict pills, price meter and compare modal.
+
+.pb-tone-good { color: var(--pb-good); }
+.pb-tone-bad { color: var(--pb-bad); }
+.pb-tone-flat { color: var(--pb-sub); }
+.pb-tone-muted { color: var(--pb-muted); }
+
+// Pills: one tone per meaning. Stock never uses the price colours.
+.pb-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+
+    &--great { background: var(--pb-good-solid); color: #FFFFFF; }
+    &--good { background: var(--pb-good-bg); color: var(--pb-good-text); }
+    &--fair,
+    &--unknown { background: var(--pb-hover); color: var(--pb-text-2); }
+    &--pricey { background: var(--pb-bad-bg); color: var(--pb-bad-text); }
+    &--wait { background: var(--pb-bad); color: #FFFFFF; }
+    &--alert { background: var(--pb-alert-bg); color: var(--pb-alert-text); }
+    &--health { background: var(--pb-warn-bg); color: var(--pb-warn-text); }
+}
+
+.dark .pb-pill--great { color: #042F2E; }
+.dark .pb-pill--wait { color: #4C0519; }
+
+.pb-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    height: 100%;
+    background: var(--pb-surface);
+    border-radius: var(--pb-radius-card);
+    box-shadow: 0 0 0 1px var(--pb-border), 0 1px 2px rgba(16, 24, 40, .04);
+    color: var(--pb-text);
+
+    &__head {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 16px 16px 0;
+    }
+
+    &__heading {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__title {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1.35;
+        color: var(--pb-text);
+
+        &:hover { color: var(--pb-brand-text); }
+    }
+
+    &__meta {
+        margin-top: 3px;
+        font-size: 12px;
+        color: var(--pb-muted);
+    }
+
+    &__price-row {
+        padding: 14px 16px 0;
+    }
+
+    &__price-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 6px;
+    }
+
+    &__price {
+        font-size: 26px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -.02em;
+    }
+
+    &__per {
+        font-size: 13px;
+        color: var(--pb-sub);
+    }
+
+    &__pack {
+        margin-top: 4px;
+        font-size: 12px;
+        color: var(--pb-muted);
+    }
+
+    &__unavailable {
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--pb-sub);
+    }
+
+    &__meter-wrap {
+        padding: 16px 16px 0;
+    }
+
+    &__pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 12px 16px 0;
+    }
+
+    // The distance from the average in money, under the price. It uses the pack
+    // line's size and gap, so it takes that place when a product has no pack price.
+    &__delta-line {
+        font-weight: 600;
+
+        &.pb-tone-muted { font-weight: 400; }
+    }
+
+    &__foot {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: auto;
+        padding: 12px 16px;
+        border-top: 1px solid var(--pb-border);
+        border-radius: 0 0 var(--pb-radius-card) var(--pb-radius-card);
+        background: var(--pb-card-foot);
+        font-size: 13px;
+    }
+
+    // The reason for the verdict, such as "Cheaper than 82% of recorded days".
+    // It may wrap to two lines next to the buttons.
+    &__summary {
+        flex: 1;
+        min-width: 0;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-weight: 600;
+        line-height: 1.35;
+        text-wrap: pretty;
+    }
+}
+
+// The footer sits at the bottom of the card. Keep a gap above it.
+.pb-card > :nth-last-child(2) {
+    margin-bottom: 14px;
+}
+
+// Price range meter: a gray track with a gray average tick. Only the dot has a
+// colour, and it matches the verdict pill: teal to buy, gray for fair, rose to avoid.
+.pb-meter {
+    position: relative;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--pb-hover);
+    box-shadow: inset 0 0 0 1px var(--pb-border);
+
+    &__avg {
+        position: absolute;
+        top: -4px;
+        width: 2px;
+        height: 14px;
+        margin-left: -1px;
+        border-radius: 2px;
+        background: var(--pb-sub);
+    }
+
+    &__dot {
+        position: absolute;
+        top: -5px;
+        width: 16px;
+        height: 16px;
+        margin-left: -8px;
+        border-radius: 999px;
+        border: 3px solid var(--pb-surface);
+        box-shadow: 0 0 0 1px var(--pb-border-strong);
+        background: var(--pb-muted);
+
+        &--good { background: var(--pb-good); }
+        &--bad { background: var(--pb-bad); }
+    }
+
+    // Unusual prices left out of the range. Amber, because a bad reading is a
+    // system-health problem, not a price verdict.
+    &__note {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin: 8px 0 0;
+        font-size: 12px;
+        color: var(--pb-warn-text);
+    }
+
+    // Shown in place of the meter when there is no range.
+    &__flat {
+        margin: 0;
+        font-size: 13px;
+        color: var(--pb-sub);
+    }
+
+    // The verdict in words, above the track.
+    &__summary {
+        margin: 0 0 10px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--pb-text-2);
+    }
+
+    &__labels {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 8px;
+        font-size: 11px;
+        color: var(--pb-muted);
+    }
+}
+
+// Buy is the only filled brand-colour button. The hover state sets its own
+// colours, because the neutral button's hover loads later and would replace them.
+.pb-btn-neutral.pb-btn-buy {
+    background: var(--pb-good-solid);
+    box-shadow: none;
+    color: var(--pb-on-brand);
+
+    &:hover,
+    &:focus-visible {
+        background: var(--pb-good-solid);
+        color: var(--pb-on-brand);
+        filter: brightness(.92);
+    }
+}
+
+// Compare stores modal, from the "Dashboard · compare stores" board: a 600px
+// card. The header, the listing rows, the stats band and the actions run edge
+// to edge, with a 20px gutter and a line between each part.
+.fi-body .pb-compare-modal {
+    .fi-modal-window {
+        max-width: 600px;
+        overflow: hidden;
+        border-radius: var(--pb-radius-card);
+        background: var(--pb-surface);
+        box-shadow: 0 0 0 1px var(--pb-border), 0 24px 48px rgb(16 24 40 / 24%);
+    }
+
+    .fi-modal-header {
+        padding: 20px 56px 16px 20px;
+    }
+
+    .fi-modal-close-btn {
+        color: var(--pb-muted);
+    }
+
+    .fi-modal-content {
+        gap: 0;
+        padding: 0;
+    }
+
+    &__head {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    &__heading {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__title {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 800;
+        line-height: 1.3;
+        color: var(--pb-text);
+    }
+
+    &__meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 6px;
+
+        &:empty { display: none; }
+    }
+
+    &__delta {
+        font-size: 13px;
+        font-weight: 600;
+    }
+}
+
+.fi-body .pb-compare {
+    display: flex;
+    flex-direction: column;
+
+    &__list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border-top: 1px solid var(--pb-border);
+    }
+
+    &__row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 56px;
+        padding: 8px 20px;
+        border-bottom: 1px solid var(--pb-border);
+
+        &.is-cheapest { background: color-mix(in srgb, var(--pb-good-bg) 40%, transparent); }
+
+        &.is-unavailable { opacity: .7; }
+    }
+
+    &__trend { flex: none; }
+
+    &__store {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__store-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--pb-text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 2px;
+
+        .pb-pill {
+            height: 20px;
+            font-size: 11px;
+        }
+
+        &:empty { display: none; }
+    }
+
+    &__price {
+        min-width: 88px;
+        text-align: right;
+    }
+
+    &__amount {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--pb-text);
+    }
+
+    &__unit {
+        font-size: 12px;
+        color: var(--pb-muted);
+    }
+
+    &__stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin: 0;
+        padding: 14px 20px;
+        background: var(--pb-surface-2);
+        border-bottom: 1px solid var(--pb-border);
+
+        dt {
+            font-size: 11px;
+            color: var(--pb-muted);
+        }
+
+        dd {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--pb-text);
+        }
+
+        @media (max-width: 480px) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 14px 20px;
+
+        // Filament action buttons look like the neutral outline button.
+        .fi-btn {
+            height: 2rem;
+            padding: 0 10px;
+            gap: 6px;
+            border-radius: var(--pb-radius-control);
+            background: var(--pb-surface);
+            box-shadow: inset 0 0 0 1px var(--pb-border-strong);
+            color: var(--pb-text-2);
+            font-size: 13px;
+            font-weight: 600;
+
+            .fi-btn-label,
+            .fi-btn-icon { color: inherit; }
+
+            &:hover,
+            &:focus-visible {
+                background: var(--pb-hover);
+                color: var(--pb-text);
+            }
+        }
+
+        // Delete is a text button in the bad-price colour.
+        .fi-btn.fi-color-danger {
+            background: transparent;
+            box-shadow: none;
+            color: var(--pb-bad);
+
+            &:hover,
+            &:focus-visible {
+                background: var(--pb-bad-bg);
+                color: var(--pb-bad-text);
+            }
+        }
+    }
+
+    &__open { margin-left: auto; }
+}
+
+// Shows in the compare modal until the listings load.
+.pb-compare-loading {
+    padding: 24px 20px;
+    font-size: 13px;
+    color: var(--pb-muted);
+    text-align: center;
+}

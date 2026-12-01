@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Actions\RowActionMenu;
 use App\Filament\Resources\TagResource\Pages;
 use App\Models\Tag;
 use Filament\Forms;
@@ -51,28 +52,38 @@ class TagResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\Layout\Split::make([
-                    Tables\Columns\TextColumn::make('name')
-                        ->weight(FontWeight::Bold)
-                        ->searchable()
-                        ->sortable(),
-                    Tables\Columns\TextColumn::make('products_count')
-                        ->label(__('Products'))
-                        ->formatStateUsing(fn ($state) => $state.' products')
-                        ->color('gray')
-                        ->sortable(),
-                    Tables\Columns\TextColumn::make('weight')
-                        ->label(__('Sort order'))
-                        ->color('gray')
-                        ->sortable(),
-                ])->from('sm'),
+                Tables\Columns\TextColumn::make('name')
+                    ->wrap()
+                    ->label(__('Name'))
+                    ->weight(FontWeight::SemiBold)
+                    ->searchable()
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('products_count')
+                    ->label(__('Products'))
+                    ->numeric()
+                    ->sortable()
+                    ->alignEnd(),
+                Tables\Columns\TextColumn::make('weight')
+                    ->label(__('Sort order'))
+                    ->color('gray')
+                    ->numeric()
+                    ->sortable()
+                    ->alignEnd()
+                    ->visibleFrom('sm'),
             ])
             ->defaultSort('weight')
             ->filters([
                 //
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                RowActionMenu::make([
+                    Tables\Actions\Action::make('products')
+                        ->label(__('View products'))
+                        ->icon('heroicon-o-shopping-cart')
+                        ->url(fn (Tag $record): string => ProductResource::getUrl('index', ['tableFilters' => ['tags' => ['values' => [$record->id]]]])),
+                    Tables\Actions\EditAction::make(),
+                    Tables\Actions\DeleteAction::make(),
+                ]),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

@@ -7,6 +7,7 @@ use App\Dto\VariantFilterDto;
 use App\Filament\Concerns\HasIgnoreShippingFields;
 use App\Filament\Forms\UrlSettingsFields;
 use App\Filament\Forms\VariantFilterFields;
+use App\Filament\Traits\HasLoadingMessage;
 use App\Models\Product;
 use App\Models\Url;
 use App\Rules\StoreUrl;
@@ -24,11 +25,25 @@ use Illuminate\Database\Eloquent\Model;
 
 class ProductUrlStats extends BaseWidget implements HasActions, HasForms
 {
+    use HasLoadingMessage;
+
+    public function getLoadingMessage(): string
+    {
+        return __('Loading prices…');
+    }
+
     use HasIgnoreShippingFields;
     use InteractsWithActions;
     use InteractsWithForms;
 
     protected static ?int $sort = 10;
+
+    /**
+     * The "Where to buy" table on the product Overview tab.
+     *
+     * @var view-string
+     */
+    protected static string $view = 'filament.resources.product-resource.widgets.where-to-buy';
 
     public Model|Product|null $record = null;
 
@@ -65,18 +80,40 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
     public function deleteAction(): Action
     {
         return Action::make('delete')
+            ->label(__('Delete listing'))
+            ->iconButton()
+            ->tooltip(__('Delete listing'))
             ->size('sm')
             ->icon('heroicon-o-trash')
             ->color('danger')
-            ->outlined(false)
             ->requiresConfirmation(true)
+            ->modalHeading(function (array $arguments): string {
+                $store = $this->findProductUrl($arguments['url'] ?? null)?->store?->name;
+
+                return $store ? __('Delete the :store listing?', ['store' => $store]) : __('Delete this listing?');
+            })
+            ->modalDescription(function (array $arguments): string {
+                $count = $this->findProductUrl($arguments['url'] ?? null)?->prices()->count() ?? 0;
+
+                return trans_choice('Its :count recorded price is deleted too.|Its :count recorded prices are deleted too.', $count, ['count' => $count]);
+            })
+            ->modalSubmitActionLabel(__('Delete listing'))
             ->action(function ($arguments) {
-                $url = Url::find($arguments['url']);
-                $backUrl = $url?->product?->view_url;
-                $url?->delete();
+                $url = $this->findProductUrl($arguments['url'] ?? null);
+                if (! $url) {
+                    Notification::make('deleted_url_missing')
+                        ->title(__('Listing not found'))
+                        ->danger()
+                        ->send();
+
+                    return null;
+                }
+
+                $backUrl = $url->product?->view_url;
+                $url->delete();
 
                 Notification::make('deleted_url')
-                    ->title('URL deleted')
+                    ->title(__('Listing deleted'))
                     ->success()
                     ->send();
 
@@ -89,19 +126,31 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
     public function fetchAction(): Action
     {
         return Action::make('fetch')
+            ->label(__('Check now'))
+            ->iconButton()
+            ->tooltip(__('Check now'))
             ->size('sm')
             ->color('gray')
-            ->icon('heroicon-o-rocket-launch')
-            ->outlined(false)
+            ->icon('heroicon-o-arrow-path')
             ->action(function ($arguments) {
                 try {
-                    $url = Url::find($arguments['url']);
+                    $url = $this->findProductUrl($arguments['url'] ?? null);
+                    if (! $url) {
+                        return null;
+                    }
                     $backUrl = $url->product?->view_url;
-                    $url->updatePrice();
 
-                    Notification::make('fetch_url')
-                        ->title('Prices updated')
-                        ->success()->send();
+                    if ($url->updatePrice() === null) {
+                        Notification::make('fetch_url_failed')
+                            ->title($url->last_check_reason
+                                ? __('The check failed. The price was outside this product\'s price range, so it was not saved.')
+                                : __('The check failed. No price was found on the page.'))
+                            ->warning()->send();
+                    } else {
+                        Notification::make('fetch_url')
+                            ->title(__('Prices updated'))
+                            ->success()->send();
+                    }
 
                     if ($backUrl) {
                         return redirect($backUrl);
@@ -131,10 +180,13 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
     public function editAction(): Action
     {
         return Action::make('edit')
+            ->label(__('Edit listing'))
+            ->iconButton()
+            ->tooltip(__('Edit listing'))
             ->size('sm')
             ->color('gray')
             ->icon('heroicon-o-pencil-square')
-            ->outlined(false)
+            ->modalSubmitActionLabel(__('Save'))
             ->databaseTransaction()
             ->fillForm(function ($arguments) {
                 $url = $this->findProductUrl($arguments['url'] ?? null);

@@ -1,9 +1,13 @@
 @php
+    use App\Dto\PriceCacheDto;
     use App\Enums\Trend;
     use Illuminate\Support\Number;
 
     /** @var App\Models\Product $record */
     $insights = \App\Services\Insights\ProductInsights::for($record);
+    // The verdict pill, its reason and the unusual-low flag come from the card, as on Overview.
+    $card = \App\Dto\ProductCardDto::for($record);
+    $page = \App\Dto\ProductPageDto::fromProduct($record);
     $converter = \App\Services\CurrencyConverter::new();
     $storeCurrencies = $record->urls->map(fn ($url) => $url->store?->currency)->filter()->unique();
     // Insights are built from converted prices when currency conversion is on. If a
@@ -13,114 +17,78 @@
         fn (string $iso): bool => strtoupper($iso) === $converter->targetCurrency() || $converter->shouldConvert($iso)
     )
         ? $converter->targetCurrency()
-        : ($record->urls->first()?->store?->currency ?? 'USD');
+        : (PriceCacheDto::verdictCurrency($record->getPriceCache()) ?? $record->urls->first()?->store?->currency ?? 'USD');
     $money = fn ($value) => Number::currency((float) $value, in: $currency);
-    // Filament palette name behind each verdict, so the hero is tinted by the answer
-    // rather than always reading as a good one. Referenced through Filament's CSS
-    // variables (rgb(var(--danger-500))) because the palettes are injected at runtime by
-    // the panel and are not available as compiled utility classes here.
-    $verdictAccents = [
-        'great' => 'primary',
-        'good' => 'primary',
-        'average' => 'gray',
-        'pricey' => 'warning',
-        'wait' => 'danger',
-        'unknown' => 'gray',
-    ];
-    $cardClass = 'bg-white dark:bg-gray-900 rounded-xl p-5 shadow-sm ring-1 ring-gray-950/5 dark:ring-white/10';
 @endphp
 
-<div class="space-y-4">
-    <style>
-        @media (max-width: 767px) {
-            .pb-chart-scroll .fi-section-content { overflow-x: auto; }
-            .pb-chart-scroll [wire\:ignore] { min-width: 700px; }
-        }
-        /* The accent shades are set as local custom properties on the hero, which is what
-           lets these keep a dark-mode variant — Filament's palettes are only available as
-           CSS variables, and an inline style cannot carry a `.dark` rule. */
-        .pb-verdict-accent { color: var(--pb-accent-600); }
-        .dark .pb-verdict-accent { color: var(--pb-accent-400); }
-    </style>
+<div class="pb-ins">
     @if (! $insights->hasEnoughData)
-        <div class="{{ $cardClass }} text-center py-10">
-            <p class="text-lg font-semibold text-gray-700 dark:text-gray-200">{{ __('Not enough price history yet') }}</p>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ __('Insights appear once a few prices have been recorded.') }}</p>
-        </div>
+        <section class="pb-panel pb-ins__empty">
+            <p class="pb-ins__empty-title">{{ __('Not enough price history yet') }}</p>
+            <p class="pb-panel__sub">{{ __('Insights appear once a few prices have been recorded.') }}</p>
+        </section>
     @else
-        {{-- HERO --}}
+        {{-- Verdict strip --}}
         @php
             $score = $insights->dealScore;
-            $accent = $verdictAccents[$score->verdictKey] ?? 'gray';
+            $heroTone = $card->verdictColour;
+            // The listing behind the best price, to mark it when its store adjusts the page price.
+            $bestCache = $record->getPriceCache()->first(fn (\App\Dto\PriceCacheDto $cache): bool => $cache->getStoreName() === $insights->bestStore
+                && abs($cache->getUnitPrice() - (float) $insights->bestPrice) < 0.005);
         @endphp
-        {{-- The ring colour is set inline so it overrides the ring-* utility in $cardClass
-             in both light and dark mode. --}}
-        <div class="{{ $cardClass }} grid grid-cols-1 md:grid-cols-[1.6fr_1fr] gap-6 items-center"
-             style="--pb-accent-400: rgb(var(--{{ $accent }}-400));
-                    --pb-accent-600: rgb(var(--{{ $accent }}-600));
-                    background-image: linear-gradient(120deg, rgba(var(--{{ $accent }}-500),.08), transparent);
-                    --tw-ring-color: rgba(var(--{{ $accent }}-500),.5)">
-            <div>
-                <div class="text-base font-semibold pb-verdict-accent">{{ __('Should I buy right now?') }}</div>
-                <div class="text-2xl md:text-3xl font-extrabold leading-tight pb-verdict-accent">{{ $score->verdict }}</div>
-                <div class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                    @if ($score->verdictKey === 'unknown')
-                        {{ __('The price has not moved yet, so there is nothing to compare it against.') }}
-                    @elseif ($score->isAllTimeLow)
-                        {{ __('This is the cheapest it has ever been.') }}
-                    @else
-                        {{ __(':pct% cheaper than the rest of the year', ['pct' => $insights->percentile->percentCheaperThan]) }}
-                    @endif
+        <section class="pb-panel pb-ins-hero pb-ins-hero--{{ $heroTone }}" aria-labelledby="pb-ins-verdict">
+            <div class="pb-ins-hero__text">
+                <div class="pb-ins-hero__eyebrow">
+                    <x-verdict-pill :card="$card" />
+                    <span>{{ __('Should I buy right now?') }}</span>
                     @if ($score->lowConfidence && $score->verdictKey !== 'unknown')
-                        · <span class="text-amber-600 dark:text-amber-400">{{ __('limited history') }}</span>
+                        <span class="pb-pill pb-pill--health">{{ __('limited history') }}</span>
                     @endif
                 </div>
+                <h2 id="pb-ins-verdict" class="pb-ins-hero__headline">
+                    {{ $card->verdictReason ?? __('Not enough price history yet') }}
+                </h2>
             </div>
-            <div class="md:text-right">
-                @php
-                    // The listing behind the best price, to mark it when its store adjusts the page price.
-                    $bestCache = $record->getPriceCache()->first(fn (\App\Dto\PriceCacheDto $cache): bool => $cache->getStoreName() === $insights->bestStore
-                        && abs($cache->getPrice() - (float) $insights->bestPrice) < 0.005);
-                @endphp
-                <div class="text-2xl font-extrabold text-gray-900 dark:text-white">{{ $money($insights->bestPrice) }}<x-price-breakdown-marker :text="$bestCache?->getPriceBreakdownText()" /></div>
-                <div class="text-sm text-gray-500 dark:text-gray-400">{{ __('best at :store', ['store' => $insights->bestStore ?? '—']) }}</div>
-                @if ($score->verdictKey !== 'unknown')
-                    <span class="inline-block mt-2 text-xs font-bold px-2.5 py-1 rounded-full"
-                          style="background: rgb(var(--{{ $accent }}-500)); color: rgb(var(--{{ $accent }}-950))">
-                        {{ __('cheaper than :pct% of the year', ['pct' => $insights->percentile->percentCheaperThan]) }}
-                    </span>
+            <div class="pb-ins-hero__price">
+                <div class="pb-ins-hero__amount">{{ $money($insights->bestPrice) }}@if ($bestCache?->hasPriceFactor())<span class="pb-list-unit"> / {{ $bestCache->getUnitOfMeasure() }}</span>@endif<x-price-breakdown-marker :text="$bestCache?->getPriceBreakdownText()" /></div>
+                <div class="pb-panel__sub">{{ __('best at :store', ['store' => $insights->bestStore ?? '—']) }}</div>
+            </div>
+        </section>
+
+        {{-- Stat tiles --}}
+        @php $stats = $insights->stats; @endphp
+        <div class="pb-ins__stats">
+            <div class="pb-tile pb-tile--panel">
+                <div class="pb-tile__label">{{ __('12-month low') }}</div>
+                <div class="pb-tile__value">{{ $money($stats->lowest) }}</div>
+                <div class="pb-tile__note">{{ $stats->lowestStore }} · {{ $stats->lowestDate ? \Illuminate\Support\Carbon::parse($stats->lowestDate)->isoFormat('D MMM YYYY') : '' }}</div>
+                @if ($page->lowestIsUnusual)
+                    <div class="pb-tile__note pb-tile__note--warn">
+                        <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ __('Unusual reading, left out of the meter') }}
+                    </div>
                 @endif
             </div>
-        </div>
-
-        {{-- STAT STRIP --}}
-        @php $stats = $insights->stats; @endphp
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="{{ $cardClass }}">
-                <div class="text-base text-gray-500 dark:text-gray-400">{{ __('All-time low') }}</div>
-                <div class="text-xl font-extrabold text-gray-900 dark:text-white">{{ $money($stats->lowest) }}</div>
-                <div class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ $stats->lowestStore }} · {{ $stats->lowestDate ? \Illuminate\Support\Carbon::parse($stats->lowestDate)->format('j M Y') : '' }}</div>
+            <div class="pb-tile pb-tile--panel">
+                <div class="pb-tile__label">{{ __('12-month high') }}</div>
+                <div class="pb-tile__value">{{ $money($stats->highest) }}</div>
+                <div class="pb-tile__note">{{ $stats->highestDate ? \Illuminate\Support\Carbon::parse($stats->highestDate)->format('j M Y') : '' }}</div>
             </div>
-            <div class="{{ $cardClass }}">
-                <div class="text-base text-gray-500 dark:text-gray-400">{{ __('All-time high') }}</div>
-                <div class="text-xl font-extrabold text-gray-900 dark:text-white">{{ $money($stats->highest) }}</div>
-                <div class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ $stats->highestDate ? \Illuminate\Support\Carbon::parse($stats->highestDate)->format('j M Y') : '' }}</div>
+            <div class="pb-tile pb-tile--panel">
+                <div class="pb-tile__label">{{ __('12-month average') }}</div>
+                <div class="pb-tile__value">{{ $money($stats->average) }}</div>
+                <div class="pb-tile__note">{{ __('best price each day') }}</div>
             </div>
-            <div class="{{ $cardClass }}">
-                <div class="text-base text-gray-500 dark:text-gray-400">{{ __('12-mo average') }}</div>
-                <div class="text-xl font-extrabold text-gray-900 dark:text-white">{{ $money($stats->average) }}</div>
-                <div class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ __('across all stores') }}</div>
-            </div>
-            <div class="{{ $cardClass }}">
-                <div class="text-base text-gray-500 dark:text-gray-400">{{ __('Today vs avg') }}</div>
-                <div class="text-xl font-extrabold {{ $stats->percentVsAverage <= 0 ? 'text-primary-600 dark:text-primary-400' : 'text-danger-600 dark:text-danger-400' }}">
+            <div class="pb-tile pb-tile--panel">
+                <div class="pb-tile__label">{{ __('Today vs average') }}</div>
+                {{-- Neutral, as on Overview: the verdict pill carries the colour. --}}
+                <div class="pb-tile__value pb-tone-flat">
                     {{ $stats->percentVsAverage > 0 ? '+' : '' }}{{ (int) $stats->percentVsAverage }}%
                 </div>
-                <div class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ $money(abs($stats->current - $stats->average)) }} {{ $stats->percentVsAverage <= 0 ? __('below') : __('above') }} avg</div>
+                <div class="pb-tile__note">{{ $money(abs($stats->current - $stats->average)) }} {{ $stats->percentVsAverage <= 0 ? __('below average') : __('above average') }}</div>
             </div>
         </div>
 
-        {{-- MAIN CHART --}}
+        {{-- Per-store chart --}}
         <div
             class="pb-chart-scroll"
             x-data
@@ -139,109 +107,151 @@
             @livewire(\App\Filament\Resources\ProductResource\Widgets\PriceHistoryChart::class, ['record' => $record, 'lazy' => true])
         </div>
 
-        {{-- INSIGHT GRID --}}
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div class="pb-ins__grid">
 
             {{-- Distribution --}}
             @php $dist = $insights->distribution; $maxCount = max(1, collect($dist->bins)->max('count')); @endphp
-            <div class="{{ $cardClass }}">
-                <div class="text-base font-semibold text-gray-950 dark:text-white mb-3">{{ __('Price distribution') }}</div>
-                <div class="flex items-end gap-1.5 h-24">
+            <section class="pb-panel pb-ins-card">
+                <h3 class="pb-ins-card__title">{{ __('How often is it this cheap?') }}</h3>
+                <p class="pb-panel__sub">{{ __('Days at each price.') }}</p>
+                <div class="pb-ins-bars" aria-hidden="true">
                     @foreach ($dist->bins as $bin)
-                        <div class="flex-1 rounded-t {{ $bin['isCurrent'] ? 'bg-primary-500' : 'bg-primary-500/40' }}"
+                        <div @class(['pb-ins-bars__bar', 'is-current is-'.$card->verdictColour => $bin['isCurrent']])
                              style="height: {{ max(4, (int) round($bin['count'] / $maxCount * 100)) }}%"
                              title="{{ $money($bin['min']) }}–{{ $money($bin['max']) }}: {{ $bin['count'] }}"></div>
                     @endforeach
                 </div>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-3">{{ __("Today's price is in a band reached on :pct% of days.", ['pct' => $dist->currentBinPercent]) }}</p>
-            </div>
+                <ul class="sr-only">
+                    @foreach ($dist->bins as $bin)
+                        <li>{{ trans_choice(':from to :to: :count day|:from to :to: :count days', $bin['count'], ['from' => $money($bin['min']), 'to' => $money($bin['max']), 'count' => $bin['count']]) }}{{ $bin['isCurrent'] ? ' ('.__("today's price").')' : '' }}</li>
+                    @endforeach
+                </ul>
+                <p class="pb-ins-card__note">
+                    <span class="pb-ins-card__key pb-ins-card__key--{{ $card->verdictColour }}"></span>{{ __("Today's band, reached on :pct% of days.", ['pct' => $dist->currentBinPercent]) }}
+                </p>
+            </section>
 
-            {{-- Store showdown --}}
-            @php $maxPrice = max(0.01, $insights->storeShowdown->max('currentPrice')); @endphp
-            <div class="{{ $cardClass }}">
-                <div class="text-base font-semibold text-gray-950 dark:text-white mb-3">{{ __('Store showdown') }}</div>
-                @foreach ($insights->storeShowdown as $store)
-                    <div class="flex items-center gap-2 my-2 text-xs">
-                        <span class="w-20 truncate {{ $store->isCheapestToday ? 'font-bold text-primary-600 dark:text-primary-400' : 'text-gray-700 dark:text-gray-300' }}">{{ $store->storeName }}</span>
-                        <span class="flex-1 h-1.5 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
-                            <span class="block h-full bg-primary-500" style="width: {{ (int) round($store->currentPrice / $maxPrice * 100) }}%"></span>
-                        </span>
-                        <span class="w-12 text-right font-semibold text-gray-900 dark:text-white">{{ $money($store->currentPrice) }}</span>
-                        <span class="w-14 text-right text-gray-400">{{ __('won :pct%', ['pct' => (int) round($store->winRate * 100)]) }}</span>
-                    </div>
-                @endforeach
-            </div>
+            {{-- Store share. Each bar uses the store's line colour from the chart. --}}
+            @php $chartUrlIds = $record->getPriceHistoryCached('unit_price')->keys()->map(fn ($id): int => (int) $id)->all(); @endphp
+            <section class="pb-panel pb-ins-card">
+                <h3 class="pb-ins-card__title">{{ __('Which store is usually cheaper?') }}</h3>
+                <p class="pb-panel__sub">{{ __('Share of days each store had the best price.') }}</p>
+                <div class="pb-ins-share">
+                    @foreach ($insights->storeShowdown as $store)
+                        <div class="pb-ins-share__row">
+                            <span @class(['pb-ins-share__name', 'is-best' => $store->isCheapestToday])>{{ $store->storeName }}</span>
+                            <span class="pb-ins-share__track">
+                                <span class="pb-ins-share__fill" style="width: {{ (int) round($store->winRate * 100) }}%; background: rgb({{ $store->urlId !== null ? \App\Filament\Resources\ProductResource\Widgets\PriceHistoryChart::storeColor($store->urlId, $chartUrlIds) : \Filament\Support\Colors\Color::Gray[500] }})"></span>
+                            </span>
+                            <span class="pb-ins-share__pct">{{ (int) round($store->winRate * 100) }}%</span>
+                            <span class="pb-ins-share__price">{{ $money($store->currentPrice) }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
 
-            {{-- Recent drops --}}
-            <div class="{{ $cardClass }}">
-                <div class="text-base font-semibold text-gray-950 dark:text-white mb-3">{{ __('Recent price drops') }}</div>
-                @forelse ($insights->dropEvents as $event)
-                    <div class="flex items-center gap-2 py-2 text-xs border-b border-dashed border-gray-200 dark:border-white/10 last:border-0">
-                        <span class="w-2 h-2 rounded-full {{ $event->isDrop ? 'bg-primary-500' : 'bg-danger-500' }}"></span>
-                        <span class="flex-1 text-gray-700 dark:text-gray-300">{{ $event->storeName }}</span>
-                        <span class="font-bold {{ $event->isDrop ? 'text-primary-600 dark:text-primary-400' : 'text-danger-600 dark:text-danger-400' }}">
-                            {{ $money($event->change) }} ({{ $event->changePercent > 0 ? '+' : '' }}{{ $event->changePercent }}%)
-                        </span>
-                        <span class="w-14 text-right text-gray-400">{{ \Illuminate\Support\Carbon::parse($event->date)->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE, short: true) }}</span>
-                    </div>
-                @empty
-                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('No notable price moves recently.') }}</p>
-                @endforelse
-            </div>
-
-            {{-- Seasonality --}}
-            @php $season = $insights->seasonality; $monthsLbl = ['','J','F','M','A','M','J','J','A','S','O','N','D']; $maxMonth = max(0.01, collect($season->monthlyAverages)->filter()->max() ?? 0.01); @endphp
-            <div class="{{ $cardClass }}">
-                <div class="text-base font-semibold text-gray-950 dark:text-white mb-3">{{ __('Best month to buy') }}</div>
-                @if ($season->hasEnoughData)
-                    <div class="flex items-end gap-1 h-24">
-                        @for ($m = 1; $m <= 12; $m++)
-                            <div class="flex-1 rounded-t {{ in_array($m, $season->cheapestMonths) ? 'bg-primary-500' : 'bg-primary-500/40' }}"
-                                 style="height: {{ $season->monthlyAverages[$m] ? max(6, (int) round($season->monthlyAverages[$m] / $maxMonth * 100)) : 2 }}%"></div>
-                        @endfor
-                    </div>
-                    <div class="flex gap-1 mt-1 text-[8px] text-gray-400">
-                        @for ($m = 1; $m <= 12; $m++)<span class="flex-1 text-center">{{ $monthsLbl[$m] }}</span>@endfor
-                    </div>
+            {{-- Target --}}
+            <section class="pb-panel pb-ins-card">
+                <h3 class="pb-ins-card__title pb-ins-card__title--alert">
+                    <x-filament::icon icon="heroicon-m-bell" class="h-4 w-4" />{{ __('Your target') }}
+                </h3>
+                @if ($insights->targetTracker)
+                    @php $t = $insights->targetTracker; @endphp
+                    <p class="pb-panel__sub">
+                        @if ($t->current > 0)
+                            {{ __('Now') }} <b>{{ $money($t->current) }}</b> ·
+                        @else
+                            {{ __('No listing in stock') }} ·
+                        @endif
+                        {{ __('target') }} <b class="pb-ins-alert-text">{{ $money($t->target) }}</b>
+                    </p>
+                    <div class="pb-ins-progress" role="progressbar" aria-label="{{ __('Progress to the target') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ (int) $t->progressPercent }}"><div style="width: {{ $t->progressPercent }}%"></div></div>
+                    <p class="pb-ins-card__note">
+                        {{ __('Reached on :pct% of days', ['pct' => $t->hitPercent]) }}{{ $t->lastHitDate ? ', '.__('last on :date', ['date' => \Illuminate\Support\Carbon::parse($t->lastHitDate)->format('j M Y')]) : '' }}.
+                    </p>
+                @elseif ((float) $record->notify_price > 0)
+                    <p class="pb-panel__sub">{{ __('target') }} <b class="pb-ins-alert-text">{{ $money($record->notify_price) }}</b></p>
+                    <p class="pb-ins-card__note">{{ __('Progress shows after the next price check.') }}</p>
+                @elseif ((float) $record->notify_percent > 0)
+                    <p class="pb-ins-card__note">{{ __('Your alert is set at :percent% off the first price. Set a target price to track how close deals get.', ['percent' => (float) $record->notify_percent]) }}</p>
                 @else
-                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Needs about a year of history to spot seasonal patterns.') }}</p>
+                    <p class="pb-ins-card__note">{{ __('Set a target price on this product to track how close deals get.') }}</p>
                 @endif
-            </div>
+            </section>
 
-            {{-- Availability --}}
-            <div class="{{ $cardClass }}">
-                <div class="text-base font-semibold text-gray-950 dark:text-white mb-3">{{ __('Availability over time') }}</div>
+            {{-- Recent changes --}}
+            <section class="pb-panel pb-ins-card">
+                <h3 class="pb-ins-card__title">{{ __('Recent price changes') }}</h3>
+                <p class="pb-panel__sub">{{ __('Newest first.') }}</p>
+                <div class="pb-ins-changes">
+                    @forelse ($insights->dropEvents as $event)
+                        <div class="pb-ins-changes__row">
+                            <x-filament::icon
+                                :icon="$event->isDrop ? 'heroicon-m-arrow-trending-down' : 'heroicon-m-arrow-trending-up'"
+                                @class(['h-4 w-4', 'pb-tone-good' => $event->isDrop, 'pb-tone-bad' => ! $event->isDrop])
+                            />
+                            <span class="pb-ins-changes__store">{{ $event->storeName }}</span>
+                            <span @class(['pb-ins-changes__amount', 'pb-tone-good' => $event->isDrop, 'pb-tone-bad' => ! $event->isDrop])>
+                                {{ $money($event->change) }} ({{ $event->changePercent > 0 ? '+' : '' }}{{ $event->changePercent }}%)
+                            </span>
+                            <span class="pb-ins-changes__when">{{ \Illuminate\Support\Carbon::parse($event->date)->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE, short: true) }}</span>
+                        </div>
+                    @empty
+                        <p class="pb-ins-card__note">{{ __('No notable price moves recently.') }}</p>
+                    @endforelse
+                </div>
+            </section>
+
+            {{-- Stock over time: gray, never the price colours --}}
+            <section class="pb-panel pb-ins-card">
+                <h3 class="pb-ins-card__title">{{ __('In stock over time') }}</h3>
+                <p class="pb-panel__sub">{{ __('Filled means in stock at that check.') }}</p>
                 @foreach ($insights->availability as $avail)
                     @php $segTotal = max(1, collect($avail->segments)->sum('days')); @endphp
-                    <div class="my-2.5">
-                        <div class="flex justify-between text-[10px] text-gray-500 dark:text-gray-400 mb-1">
+                    <div class="pb-ins-stock">
+                        <div class="pb-ins-stock__head">
                             <span>{{ $avail->storeName }}</span><span>{{ (int) $avail->inStockPercent }}% {{ __('in stock') }}</span>
                         </div>
-                        <div class="flex h-3 rounded overflow-hidden">
+                        <div class="pb-ins-stock__bar" aria-hidden="true">
                             @foreach ($avail->segments as $segment)
-                                <span class="{{ $segment['available'] ? 'bg-primary-500' : 'bg-danger-500' }}" style="width: {{ round($segment['days'] / $segTotal * 100, 2) }}%"></span>
+                                <span @class(['is-in' => $segment['available']]) style="width: {{ round($segment['days'] / $segTotal * 100, 2) }}%"></span>
                             @endforeach
                         </div>
                     </div>
                 @endforeach
-            </div>
+            </section>
 
-            {{-- Target tracker --}}
-            <div class="{{ $cardClass }}">
-                <div class="text-base font-semibold text-gray-950 dark:text-white mb-3">{{ __('Target tracker') }}</div>
-                @if ($insights->targetTracker)
-                    @php $t = $insights->targetTracker; @endphp
-                    <div class="text-xs text-gray-700 dark:text-gray-300 mb-3">{{ __('Now') }} <b>{{ $money($t->current) }}</b> · {{ __('target') }} <b class="text-primary-600 dark:text-primary-400">{{ $money($t->target) }}</b></div>
-                    <div class="h-2 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
-                        <div class="h-full bg-primary-500" style="width: {{ $t->progressPercent }}%"></div>
+            {{-- Best month --}}
+            @php $season = $insights->seasonality; $monthsLbl = ['','J','F','M','A','M','J','J','A','S','O','N','D']; $maxMonth = max(0.01, collect($season->monthlyAverages)->filter()->max() ?? 0.01); @endphp
+            <section class="pb-panel pb-ins-card">
+                <h3 class="pb-ins-card__title">{{ __('Best month to buy') }}</h3>
+                @if ($season->hasEnoughData)
+                    <div class="pb-ins-bars" aria-hidden="true">
+                        @for ($m = 1; $m <= 12; $m++)
+                            <div @class(['pb-ins-bars__bar', 'is-current' => in_array($m, $season->cheapestMonths)])
+                                 style="height: {{ $season->monthlyAverages[$m] ? max(6, (int) round($season->monthlyAverages[$m] / $maxMonth * 100)) : 2 }}%"></div>
+                        @endfor
                     </div>
-                    <div class="text-[10px] text-gray-500 dark:text-gray-400 mt-2">
-                        {{ $t->progressPercent }}% {{ __('of the way there') }} · {{ __('hit on :pct% of days', ['pct' => $t->hitPercent]) }}{{ $t->lastHitDate ? ' · '.__('last hit :date', ['date' => \Illuminate\Support\Carbon::parse($t->lastHitDate)->format('j M Y')]) : '' }}
+                    <div class="pb-ins-months" aria-hidden="true">
+                        @for ($m = 1; $m <= 12; $m++)<span>{{ $monthsLbl[$m] }}</span>@endfor
                     </div>
+                    <p class="sr-only">
+                        {{ __('Cheapest months: :months.', ['months' => collect($season->cheapestMonths)->map(fn (int $m): string => \Illuminate\Support\Carbon::create(null, $m, 1)->translatedFormat('F'))->join(', ')]) }}
+                    </p>
+                    <ul class="sr-only">
+                        @for ($m = 1; $m <= 12; $m++)
+                            @if ($season->monthlyAverages[$m])
+                                <li>{{ __(':month: average :price', ['month' => \Illuminate\Support\Carbon::create(null, $m, 1)->translatedFormat('F'), 'price' => $money((float) $season->monthlyAverages[$m])]) }}</li>
+                            @endif
+                        @endfor
+                    </ul>
                 @else
-                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Set a target price on this product to track how close deals get.') }}</p>
+                    <div class="pb-ins-card__waiting">
+                        <x-filament::icon icon="heroicon-o-calendar" class="h-6 w-6" />
+                        <p>{{ __('Seasonal patterns need about 12 months of prices.') }}</p>
+                    </div>
                 @endif
-            </div>
+            </section>
 
         </div>
     @endif
