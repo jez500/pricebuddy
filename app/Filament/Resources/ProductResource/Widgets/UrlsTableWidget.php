@@ -7,6 +7,7 @@ use App\Dto\VariantFilterDto;
 use App\Filament\Concerns\HasIgnoreShippingFields;
 use App\Filament\Forms\UrlSettingsFields;
 use App\Filament\Forms\VariantFilterFields;
+use App\Filament\Traits\HasLoadingMessage;
 use App\Models\Product;
 use App\Models\Url;
 use App\Rules\StoreUrl;
@@ -24,6 +25,13 @@ use Illuminate\Validation\ValidationException;
 
 class UrlsTableWidget extends BaseWidget
 {
+    use HasLoadingMessage;
+
+    public function getLoadingMessage(): string
+    {
+        return __('Loading listings…');
+    }
+
     use HasIgnoreShippingFields;
 
     public Model|Product|null $record = null;

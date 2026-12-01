@@ -132,6 +132,12 @@ interactive docs at `/docs/api`. A few fields have behaviour worth calling out.
 | `notify_in_stock` | boolean | Notify when a tracked URL becomes available again after being out of stock. |
 | `notify_on_change` | boolean | Notify every time the price of a tracked URL goes up or down from its previous price. |
 | `refresh_interval` | integer (seconds) or `null` | Custom check cadence. `null` follows the global fetch schedule. Setting or changing it makes the product due on the next run. |
+| `ignore_price_below` | number, 0 or more, or `null` | [Price range validation](/features.html#price-range-validation): a check that finds a lower price saves no price and fails. In the default currency: when currency conversion is on, a price in another currency is converted first. |
+| `ignore_price_above` | number, 0 or more, or `null` | A check that finds a higher price saves no price and fails. Must be more than `ignore_price_below`. An update that sends one limit is checked against the stored other limit. |
+
+`POST /api/products` also accepts `ignore_price_below` and `ignore_price_above` when it
+creates a new product. They apply to the checks after the first one. With `product_id`, the
+request adds a listing to an existing product and does not change its range. Use `PUT` for that.
 
 Allowed `refresh_interval` values (seconds): `300` (5m), `600` (10m), `900` (15m),
 `1800` (30m), `3600` (1h), `7200` (2h), `14400` (4h), `21600` (6h), `43200` (12h),
@@ -301,6 +307,30 @@ The filter works with `fields[products]`, `sort` and `per_page`, for example:
 GET /api/products?filter[search]=sony&fields[products]=id,title,image&sort=-updated_at&per_page=50
 ```
 
+### Filtering by products list tab
+
+`GET /api/products?filter[segment]=<segment>`
+
+Returns your products in one tab of the products list. The tabs and the API use the same
+rules and the same cached results.
+
+| Segment | Products |
+| --- | --- |
+| `all` | Every product. |
+| `good` | Good to buy: a good or great verdict with enough price history, and a store has it in stock. |
+| `lowest` | At the lowest price on record. |
+| `pricey` | A pricey or "wait" verdict. |
+| `alerts` | A target price, a target percent, a stock alert or a price change alert. |
+| `attention` | Not paused, and a listing failed its last check or has no price yet. |
+| `paused` | Paused. |
+
+Another value returns `422`. A segment can be combined with the other filters, for example
+`filter[segment]=good&filter[search]=sony`.
+
+The results are cached for each user for up to 5 minutes. A change to one of your products
+clears the cache. A rule that depends on the time, such as the age of a price, can lag by up
+to 5 minutes.
+
 ### Marking the listing you are on
 
 `GET /api/products/{id}?include=insights&current_url=<raw page URL>`
@@ -311,6 +341,19 @@ Without the parameter the key is absent and the response is unchanged.
 
 All matching entries are flagged, so a product tracking the same page twice gets `true`
 on both. `current_url` is also accepted on `GET /api/products`.
+
+### Check results
+
+Each `price_cache` entry has the result of the listing's last check:
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `last_checked` | string or `null` | Date and time of the last check. |
+| `check_failed` | boolean | `true` when the last check failed. The entry keeps the last good price. |
+| `check_reason` | string or `null` | Why the check failed, when PriceBuddy knows: `price_below_range` or `price_above_range`. |
+
+A listing that never had a good check has no `price_cache` entry. An entry written before
+1.1.0 lacks these keys until the price cache is rebuilt, for example by the next check.
 
 ### Converted prices
 

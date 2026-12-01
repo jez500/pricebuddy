@@ -8,7 +8,6 @@ use App\Enums\StockStatus;
 use App\Filament\Resources\ProductResource;
 use App\Models\Notification;
 use App\Models\Product;
-use App\Models\Url;
 use App\Models\User;
 use App\Notifications\PriceAlertNotification;
 use App\Notifications\StockAlertNotification;
@@ -36,8 +35,8 @@ class DashboardSections
     public function __construct(private readonly User $user) {}
 
     /**
-     * Favourite products belonging to the user that are published and have a usable
-     * materialized price cache (matches the widget's `price_cache[0]` guard).
+     * Favourite products belonging to the user that are published, and that are
+     * tracked (isTracked).
      * Memoized: repeated calls within one instance reuse the same query.
      *
      * @return Collection<int, Product>
@@ -64,12 +63,14 @@ class DashboardSections
     }
 
     /**
-     * Whether a product has a usable materialized price cache (matches the
-     * widget's `price_cache[0]` guard).
+     * Whether a product has a current price and a price cache row. The dashboard
+     * shows every product with a price cache row (Product::hasPriceCache), but a
+     * product whose listings are all out of stock has no current price. The stat
+     * bar, Good to buy and Recently dropped leave it out.
      */
     private function isTracked(Product $p): bool
     {
-        return $p->current_price > 0 && ! empty($p->price_cache);
+        return $p->current_price > 0 && $p->hasPriceCache();
     }
 
     /**
@@ -215,13 +216,8 @@ class DashboardSections
             ->values()
             ->all();
 
-        $cachedUrlIds = $cache->map(fn (PriceCacheDto $price): ?int => $price->getUrlId())->filter()->all();
-
-        /** @var Url $url */
-        foreach ($product->urls as $url) {
-            if (! in_array($url->id, $cachedUrlIds, true)) {
-                $failing[] = ['store' => (string) $url->store?->name, 'reason' => $url->last_check_reason?->label(), 'lastGood' => null];
-            }
+        foreach ($product->urlsWithoutPriceCache() as $url) {
+            $failing[] = ['store' => (string) $url->store?->name, 'reason' => $url->last_check_reason?->label(), 'lastGood' => null];
         }
 
         return $failing;
@@ -300,25 +296,13 @@ class DashboardSections
 
     /**
      * Number of listings (URLs) whose last check failed or is stale, across the
-     * user's published products that are not paused. The sidebar health card
-     * shows this number.
+     * user's published products that are not paused. The dashboard's Needs
+     * attention panel shows this number.
      */
     public function failedListingCount(): int
     {
         return $this->unpausedProducts()
             ->sum(fn (Product $p): int => count($this->failingListingsOf($p)));
-    }
-
-    /**
-     * Number of listings that missed a whole scheduled check. When this is
-     * more than 0, the scheduler or the queue worker may have stopped.
-     */
-    public function overdueListingCount(): int
-    {
-        return $this->unpausedProducts()
-            ->sum(fn (Product $p): int => $p->getPriceCache()
-                ->filter(fn (PriceCacheDto $price): bool => $price->isOverdue())
-                ->count());
     }
 
     /**

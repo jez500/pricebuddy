@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Dto\ProductCardDto;
+use App\Filament\Traits\HasLoadingMessage;
 use App\Models\Product;
 use App\Models\Tag;
 use App\Services\Dashboard\DashboardLayoutService;
@@ -17,6 +18,13 @@ use Livewire\Attributes\On;
 
 class ProductStats extends Widget
 {
+    use HasLoadingMessage;
+
+    public function getLoadingMessage(): string
+    {
+        return __('Hunting for deals…');
+    }
+
     protected static ?int $sort = 10;
 
     /**
@@ -93,11 +101,11 @@ class ProductStats extends Widget
             ->currentUser()
             ->favourite()
             ->published()
-            ->with('tags')
+            ->with(['tags', 'urls'])
             ->orderBy('weight')
             ->orderByDesc('created_at')
             ->get()
-            ->filter(fn (Product $product) => isset($product->price_cache[0]))
+            ->filter(fn (Product $product): bool => $product->hasPriceCache())
             ->groupBy(fn (Product $product): string => self::categorySignature($product->tags))
             ->map(fn (Collection $products): array => [
                 'heading' => self::categoryHeading($products->first()->tags),

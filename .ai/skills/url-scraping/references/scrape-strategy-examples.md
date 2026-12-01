@@ -107,7 +107,10 @@ Schema.org typically returns full URLs like `https://schema.org/InStock`. The ma
 
 ## Prepend/Append for Partial URLs
 
-When images use relative paths:
+The scraper resolves a relative image path (`/img/a.jpg`, `img/a.jpg`, `../a.jpg`) against the
+page URL when `prepend` is blank, so most stores need no `prepend`. It keeps a protocol-relative
+path (`//cdn.example.com/a.jpg`) unchanged. Set it only
+when the image needs a base other than the page URL:
 ```php
 'image' => [
     'type' => 'selector',

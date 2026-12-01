@@ -28,6 +28,9 @@ class UpdateHandler extends Handlers
     /**
      * Update Product Source
      *
+     * `extraction_strategy` is merged into the stored strategy: send only the slots and keys
+     * to change. A null value clears a key.
+     *
      * @return JsonResponse
      */
     public function handler(UpdateProductSourceRequest $request)
@@ -42,6 +45,12 @@ class UpdateHandler extends Handlers
 
         $values = $request->validated();
         unset($values['user_id']);
+
+        // Merge the sent slots and keys into the stored strategy, so a partial
+        // update keeps what it does not send. A null value clears a key.
+        if (is_array($values['extraction_strategy'] ?? null)) {
+            $values['extraction_strategy'] = array_replace_recursive((array) $model->extraction_strategy, $values['extraction_strategy']);
+        }
 
         $model->fill($values);
         $model->save();

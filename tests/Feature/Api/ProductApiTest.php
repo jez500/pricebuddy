@@ -143,6 +143,40 @@ class ProductApiTest extends TestCase
         ]);
     }
 
+    public function test_the_api_saves_the_range_when_it_creates_a_product(): void
+    {
+        $this->mockScrape('$60.00', 'Range Product', 'https://example.com/image.jpg');
+
+        $this->postJson('/api/products', [
+            'title' => 'Range Product',
+            'url' => 'https://example.com/range-product',
+            'ignore_price_below' => 5,
+            'ignore_price_above' => 100,
+        ])->assertCreated();
+
+        $product = Product::query()->where('title', 'Range Product')->firstOrFail();
+        $this->assertSame([5.0, 100.0], [$product->ignore_price_below, $product->ignore_price_above]);
+    }
+
+    /**
+     * The request only checks the range against limits in the same request, so it
+     * must not change the stored range of an existing product.
+     */
+    public function test_adding_a_url_to_a_product_does_not_change_its_range(): void
+    {
+        $this->mockScrape('$60.00', 'Range Product', 'https://example.com/image.jpg');
+        $product = Product::factory()->create(['user_id' => $this->user->id, 'ignore_price_below' => 50, 'ignore_price_above' => 100]);
+
+        $this->postJson('/api/products', [
+            'title' => 'Range Product',
+            'url' => 'https://example.com/another-listing',
+            'product_id' => $product->id,
+            'ignore_price_above' => 10,
+        ])->assertCreated();
+
+        $this->assertSame([50.0, 100.0], [$product->fresh()->ignore_price_below, $product->fresh()->ignore_price_above]);
+    }
+
     public function test_cannot_spoof_user_id_when_creating_product(): void
     {
         $this->mockScrape('$99.99', 'Test Product', 'https://example.com/image.jpg');
@@ -593,6 +627,29 @@ class ProductApiTest extends TestCase
             ->sort()
             ->values()
             ->all();
+    }
+
+    /**
+     * The segment filter returns the products of one tab of the products list.
+     */
+    public function test_segment_filter_returns_the_products_of_one_tab(): void
+    {
+        $paused = Product::factory()->create(['user_id' => $this->user->id, 'paused' => true]);
+        Product::factory()->create(['user_id' => $this->user->id, 'paused' => false]);
+        Product::factory()->create(['paused' => true]); // Another user's product.
+
+        $this->getJson('/api/products?filter[segment]=paused')
+            ->assertSuccessful()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $paused->id);
+
+        $this->getJson('/api/products?filter[segment]=all')
+            ->assertSuccessful()
+            ->assertJsonCount(2, 'data');
+
+        $this->getJson('/api/products?filter[segment]=unknown')
+            ->assertJsonValidationErrors(['filter.segment']);
+
     }
 
     public function test_search_filter_matches_all_terms_in_any_order(): void

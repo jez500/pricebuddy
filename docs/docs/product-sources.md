@@ -216,6 +216,21 @@ Content-Type: application/json
 }
 ```
 
+An update merges `extraction_strategy` into the stored strategy. Send only the slots and
+keys you change. The other slots and keys keep their values. Send `null` to clear a key.
+For example, this adds a prefix to the product URLs and keeps every selector:
+
+```http
+PUT /api/product-sources/{id}
+Content-Type: application/json
+
+{
+  "extraction_strategy": {
+    "product_url": { "prepend": "https://example.com" }
+  }
+}
+```
+
 **Delete Product Source** (DELETE)
 ```http
 DELETE /api/product-sources/{id}

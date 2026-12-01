@@ -142,6 +142,11 @@ The Docker image builds the Laravel caches when it starts. If you install PriceB
 another way, run `php artisan optimize` after each install or update. Also run it after
 you change `.env`, because the config cache keeps the old values.
 
+The Docker image also rebuilds the price and insights caches of every product when it
+starts. Without Docker, run `php artisan buddy:regenerate-price-cache` after each update.
+An update can change how these caches are calculated, and a paused product keeps its old
+cache until the next rebuild.
+
 ## Debugging install
 
 The `docker-compose.yml` file has been tested to get you up and running quickly. You 

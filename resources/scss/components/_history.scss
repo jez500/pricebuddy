@@ -17,6 +17,16 @@
         padding: 16px 20px;
     }
 
+    // The date range buttons fill their column, with equal widths.
+    &__filters &__range {
+        width: 100%;
+        grid-auto-columns: minmax(0, 1fr);
+
+        .fi-btn {
+            justify-content: center;
+        }
+    }
+
     // Amber is for system health. A suspect price comes from a failed check.
     &__suspect {
         display: flex;

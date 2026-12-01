@@ -7,6 +7,7 @@ use App\Dto\VariantFilterDto;
 use App\Filament\Concerns\HasIgnoreShippingFields;
 use App\Filament\Forms\UrlSettingsFields;
 use App\Filament\Forms\VariantFilterFields;
+use App\Filament\Traits\HasLoadingMessage;
 use App\Models\Product;
 use App\Models\Url;
 use App\Rules\StoreUrl;
@@ -24,6 +25,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class ProductUrlStats extends BaseWidget implements HasActions, HasForms
 {
+    use HasLoadingMessage;
+
+    public function getLoadingMessage(): string
+    {
+        return __('Loading prices…');
+    }
+
     use HasIgnoreShippingFields;
     use InteractsWithActions;
     use InteractsWithForms;

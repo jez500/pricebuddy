@@ -3,6 +3,7 @@
 namespace Tests\Feature\Models;
 
 use App\Enums\CheckFailureReason;
+use App\Enums\ExchangeRateProvider;
 use App\Filament\Resources\ProductResource;
 use App\Models\Product;
 use App\Models\Url;
@@ -13,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
+use Tests\Traits\CurrencyConversionTrait;
 
 /**
  * A product's price range stops bad scrapes. A check that finds a price
@@ -20,6 +22,7 @@ use Tests\TestCase;
  */
 class PriceRangeValidationTest extends TestCase
 {
+    use CurrencyConversionTrait;
     use RefreshDatabase;
 
     private User $user;
@@ -190,5 +193,25 @@ class PriceRangeValidationTest extends TestCase
         $this->putJson("/api/products/{$product->id}", [...$base, 'ignore_price_below' => null, 'ignore_price_above' => 10])
             ->assertSuccessful();
         $this->assertSame(10.0, $product->fresh()->ignore_price_above);
+    }
+
+    /**
+     * The form takes the range in the default currency. A price in another
+     * currency is converted before the check, as for the target price alert.
+     */
+    public function test_a_price_in_another_currency_is_converted_before_the_check(): void
+    {
+        $this->enableCurrencyConversion(ExchangeRateProvider::Manual, [['currency' => 'USD', 'rate' => 1.5]]);
+        $product = Product::factory()->for($this->user)->create(['ignore_price_below' => 120, 'ignore_price_above' => 200]);
+        $url = Url::factory()->for($product)->create(['store_id' => $this->storeInCurrency('USD')->id]);
+
+        // 100 USD is 150 CAD, in the range. Without conversion, 100 is under 120.
+        $this->assertNotNull($url->updatePrice(100));
+        $this->assertSame(1, $url->prices()->count());
+
+        // 150 USD is 225 CAD, over the range. Without conversion, 150 is in it.
+        $this->assertNull($url->updatePrice(150));
+        $this->assertSame(1, $url->prices()->count());
+        $this->assertSame(CheckFailureReason::PriceAboveRange, $url->fresh()->last_check_reason);
     }
 }

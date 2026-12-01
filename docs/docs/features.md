@@ -96,7 +96,9 @@ tracker shows "No listing in stock".
 A store page can sometimes return a wrong price, for example $1 or $5,000 for
 a $60 product. To stop these, set **Ignore if under** and **Ignore if over**
 under **Price range validation** on the product's Tracking tab. Each limit is
-optional. They compare the price you pay for the pack.
+optional. They compare the price you pay for the pack. Enter the limits in your
+default currency. When [currency conversion](/settings.html#currency-conversion)
+is on, a price from a store in another currency is converted before the check.
 
 When a check finds a price outside the range:
 
@@ -151,18 +153,23 @@ sections that sit above your groups:
 - **Good to buy now** — products with a good or great price verdict
   that a store has in stock.
 - **Recently dropped** — products whose price has recently fallen.
-- **Needs attention** — tracked products where the last check of a listing
-  failed, or a listing has no price yet. A failed check is one that could not
-  read a price or confirm the listing is out of stock.
+- **Needs attention** — listings whose last check failed, or that have no price
+  yet. It covers every published product that is not paused, also products that
+  are not favourites. A failed check is one that could not read a price or
+  confirm the listing is out of stock. The **Needs attention** tab on the
+  products list uses the same rule, but it counts products in every status.
 
-When a listing misses a whole scheduled check, the sidebar shows how many
-listings missed their check, with a link to the system status page. This
-usually means the scheduler or the queue worker has stopped. The listing's
-"Checked" time on the product page also shows a warning. Paused and
-unpublished products are never counted.
+When a listing misses a whole scheduled check, its "Checked" time on the
+product page shows a warning. This usually means the scheduler or the queue
+worker has stopped. Open the system status page from the version number at the
+bottom of the sidebar to check them. Paused and unpublished products never show
+this warning.
 
-The dashboard shows only your favourite products, and every count on it uses
-the same products. On each card, the verdict sets the colour of the badge and
+The dashboard groups show your favourite products that have a price or a stock
+status. The
+**Tracked** count and the **Good to buy now** and **Recently dropped** sections
+leave out a product whose listings are all out of stock, because it has no
+current price. The **Out of stock** count includes it. On each card, the verdict sets the colour of the badge and
 the price meter dot. The text that compares the price with the average stays
 neutral.
 

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ProductResource\Widgets;
 
+use App\Filament\Traits\HasLoadingMessage;
 use App\Models\Price;
 use App\Models\Product;
 use App\Models\Url;
@@ -30,7 +31,9 @@ use Filament\Tables\Table;
 use Filament\Widgets\Widget;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
@@ -46,6 +49,13 @@ use Throwable;
  */
 class PriceHistoryTable extends Widget implements HasForms, HasTable
 {
+    use HasLoadingMessage;
+
+    public function getLoadingMessage(): string
+    {
+        return __('Loading price history…');
+    }
+
     use InteractsWithForms;
     use InteractsWithTable;
 
@@ -102,11 +112,11 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
 
     public function filtersForm(Form $form): Form
     {
-        return $form->statePath('filters')->columns(['default' => 1, 'md' => 2, 'xl' => 4])->schema([
+        return $form->statePath('filters')->columns(['default' => 1, 'md' => 2])->schema([
             Select::make('listing_id')->label(__('Listing'))
                 ->options(fn (): array => $this->listingOptions())
                 ->placeholder(__('All listings'))
-                ->live()->columnSpan(['default' => 1, 'md' => 2])
+                ->live()
                 ->required(fn (Get $get): bool => app(PriceHistoryCleanup::class)->listingRequired([
                     'min_price' => $get('min_price'),
                     'max_price' => $get('max_price'),
@@ -114,22 +124,23 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
             ToggleButtons::make('range')->label(__('Dates'))
                 ->options(['7d' => __('7 days'), '30d' => __('30 days'), 'all' => __('All'), 'custom' => __('Custom')])
                 ->default('all')->inline()->grouped()->live()
+                ->extraAttributes(['class' => 'pb-history__range'])
                 ->afterStateUpdated(function (Set $set, ?string $state): void {
                     if ($state !== 'custom') {
                         $set('from', null);
                         $set('until', null);
                     }
-                })
-                ->columnSpan(['default' => 1, 'md' => 2]),
+                }),
             DatePicker::make('from')->label(__('From date'))->native(false)->live()
-                ->afterStateUpdated(fn (Set $set, ?string $state) => filled($state) ? $set('range', 'custom') : null),
+                ->visible(fn (Get $get): bool => $get('range') === 'custom'),
             DatePicker::make('until')->label(__('Through date'))->native(false)->live()
-                ->afterStateUpdated(fn (Set $set, ?string $state) => filled($state) ? $set('range', 'custom') : null),
+                ->visible(fn (Get $get): bool => $get('range') === 'custom'),
             TextInput::make('min_price')->label(__('Minimum recorded price'))->numeric()->minValue(0)->live(debounce: 600)
                 ->suffix(fn (Get $get): string => $this->listingCurrency($get('listing_id'))),
             TextInput::make('max_price')->label(__('Maximum recorded price'))->numeric()->minValue(0)->live(debounce: 600)
                 ->suffix(fn (Get $get): string => $this->listingCurrency($get('listing_id'))),
-            Toggle::make('changes_only')->label(__('Only show changes'))->live()->columnSpanFull(),
+            Toggle::make('changes_only')->label(__('Only show changes'))->live()->columnSpanFull()
+                ->helperText(__('This is slow if you have a large price history.')),
         ]);
     }
 
@@ -223,30 +234,78 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
     }
 
     /**
-     * The change of each price of the product from the previous price of the same listing.
-     * The first price of a listing has no change, so its value is null.
+     * The change of prices from the previous price of the same listing. The first price
+     * of a listing has no change, so its value is null. A listing that moved to another
+     * store starts again, because the stores can use other currencies.
+     *
+     * "Only show changes" needs the change of every price, so it reads the whole price
+     * history. Otherwise only the prices on the current page are read.
      *
      * @return array<int, ?float>
      */
     public function priceChanges(): array
     {
-        if ($this->priceChangeCache !== null) {
-            return $this->priceChangeCache;
+        return $this->priceChangeCache ??= $this->onlyChanges ? $this->allPriceChanges() : $this->pagePriceChanges();
+    }
+
+    /**
+     * The change of each price on the current page. One query reads each price with
+     * the price before it, through the index on url_id and created_at.
+     *
+     * @return array<int, ?float>
+     */
+    protected function pagePriceChanges(): array
+    {
+        $ids = collect($this->getTableRecords()->items())->map(fn (Price $price): int => (int) $price->getKey())->all();
+
+        if ($ids === []) {
+            return [];
         }
 
+        $previous = fn (string $column): QueryBuilder => DB::table('prices as previous')
+            ->select("previous.{$column}")
+            ->whereColumn('previous.url_id', 'prices.url_id')
+            ->where(fn ($query) => $query->whereColumn('previous.created_at', '<', 'prices.created_at')
+                ->orWhere(fn ($query) => $query->whereColumn('previous.created_at', 'prices.created_at')->whereColumn('previous.id', '<', 'prices.id')))
+            ->orderByDesc('previous.created_at')->orderByDesc('previous.id')
+            ->limit(1);
+
+        $rows = DB::table('prices')->whereIn('id', $ids)
+            ->select(['id', 'store_id', 'price'])
+            ->selectSub($previous('price'), 'previous_price')
+            ->selectSub($previous('store_id'), 'previous_store_id')
+            ->get();
+
+        $changes = [];
+        foreach ($rows as $row) {
+            $samePlace = $row->previous_price !== null && (int) $row->previous_store_id === (int) $row->store_id;
+            $changes[(int) $row->id] = $samePlace ? round((float) $row->price - (float) $row->previous_price, 4) : null;
+        }
+
+        return $changes;
+    }
+
+    /**
+     * The change of every price of the product. Reads the whole price history.
+     *
+     * @return array<int, ?float>
+     */
+    protected function allPriceChanges(): array
+    {
         $rows = app(PriceHistoryCleanup::class)->query($this->actor(), $this->getRecord())
             ->toBase()->orderBy('url_id')->orderBy('created_at')->orderBy('id')
-            ->get(['id', 'url_id', 'price']);
+            ->get(['id', 'url_id', 'store_id', 'price']);
 
         $changes = [];
         $previous = [];
         foreach ($rows as $row) {
             $price = (float) $row->price;
-            $changes[(int) $row->id] = array_key_exists($row->url_id, $previous) ? round($price - $previous[$row->url_id], 4) : null;
-            $previous[$row->url_id] = $price;
+            $last = $previous[$row->url_id] ?? null;
+            $changes[(int) $row->id] = $last !== null && $last['store'] === $row->store_id ? round($price - $last['price'], 4) : null;
+            $previous[$row->url_id] = ['price' => $price, 'store' => $row->store_id];
         }
 
-        return $this->priceChangeCache = $changes;
+        return $changes;
     }
 
     /**

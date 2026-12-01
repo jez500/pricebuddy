@@ -40,7 +40,7 @@ Success means the user buys at a good price and knows the deal is real. The over
 - **Modes:** light, dark and system. Dark mode works on every screen and must stay.
 - **Precompiled assets** in `public/js/filament` are not edited.
 - **Core capabilities:** products with many URLs (listings), unit price via price factor and "Sold as", variants, price adjustments (tax and shipping), price history and aggregates, trend and verdict (great, good, average, pricey, wait, unknown), stock states (in stock, pre-order, back order, special order, out of stock, discontinued), alerts, tags, per-user dashboard customisation, store editor with Test and AI heal, product sources, multi-user accounts with roles, API keys, notification history, log messages.
-- **Terminology:** see the glossary in `design-brief/BRIEF.md` section 9. Product, URL / listing, Store, Strategy, Product source, Variant, Tag, Price factor / unit price, Price adjustments, Aggregates, Trend, Verdict, Notification / alert, Self-healing, Scrape error.
+- **Terminology:** Product, URL / listing, Store, Strategy, Product source, Variant, Tag, Price factor / unit price, Price adjustments, Aggregates, Trend, Verdict, Notification / alert, Self-healing, Scrape error.
 
 ## Brand Commitments
 
@@ -50,8 +50,6 @@ Success means the user buys at a good price and knows the deal is real. The over
 
 ## Evidence on Hand
 
-- `design-brief/BRIEF.md`: the full screen inventory, user flows, known UX problems and Filament limits.
-- `design-brief/screenshots/`: 42 screenshots of the pre-overhaul app with real data (AUD prices from a local dev database).
 - `docs/docs/*.md`: the user documentation. `docs/docs/.vuepress/public/screenshots/`: published screenshots.
 - No testimonials, user counts, benchmarks or press exist in the repository. Do not invent them.
 

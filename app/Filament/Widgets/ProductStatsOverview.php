@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Dto\PriceCacheDto;
+use App\Filament\Traits\HasLoadingMessage;
 use App\Models\Product;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -10,6 +11,13 @@ use Illuminate\Support\Str;
 
 class ProductStatsOverview extends BaseWidget
 {
+    use HasLoadingMessage;
+
+    public function getLoadingMessage(): string
+    {
+        return __('Loading stats…');
+    }
+
     protected static ?int $sort = 10;
 
     public ?array $ids = null;
@@ -38,7 +46,7 @@ class ProductStatsOverview extends BaseWidget
             ->favourite()
             ->with('tags')
             ->get()
-            ->filter(fn (Product $product) => isset($product->price_cache[0]))
+            ->filter(fn (Product $product): bool => $product->hasPriceCache())
             ->map(function (Product $product) {
                 /** @var PriceCacheDto $lowest */
                 $lowest = $product->getPriceCache()->first();

@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Enums\NotificationMethods;
-use App\Filament\Pages\StatusPage;
 use App\Filament\Resources\ProductResource;
 use App\Models\Product;
 use App\Models\ProductSource;
@@ -14,7 +13,6 @@ use App\Policies\ProductSourcePolicy;
 use App\Policies\StorePolicy;
 use App\Policies\UserPolicy;
 use App\Services\CurrencyConverter;
-use App\Services\Dashboard\DashboardSections;
 use App\Services\Helpers\NotificationsHelper;
 use App\Services\Helpers\QueueHelper;
 use App\Services\Helpers\SettingsHelper;
@@ -77,17 +75,9 @@ class AppServiceProvider extends ServiceProvider
 
         FilamentView::registerRenderHook(
             PanelsRenderHook::SIDEBAR_FOOTER,
-            function (): string {
-                $sections = auth()->user() instanceof User ? new DashboardSections(auth()->user()) : null;
-
-                return view('components.sidebar-footer', [
-                    'content' => config('app.version', 'development'),
-                    'failedListingCount' => $sections?->failedListingCount() ?? 0,
-                    'overdueListingCount' => $sections?->overdueListingCount() ?? 0,
-                    'reviewUrl' => ProductResource::getUrl('index', ['activeTab' => 'attention']),
-                    'statusUrl' => StatusPage::getUrl(),
-                ])->render();
-            },
+            fn (): string => view('components.sidebar-footer', [
+                'content' => config('app.version', 'development'),
+            ])->render(),
         );
 
         FilamentView::registerRenderHook(

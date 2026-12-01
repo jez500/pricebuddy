@@ -193,7 +193,7 @@ class HomeDashboard extends Page
             ->published()
             ->favourite()
             ->get()
-            ->filter(fn (Product $product): bool => isset($product->price_cache[0]));
+            ->filter(fn (Product $product): bool => $product->hasPriceCache());
     }
 
     protected function customizeAction(string $name = 'customize'): Action

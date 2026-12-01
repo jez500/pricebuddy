@@ -13,6 +13,7 @@ use App\Services\CurrencyConverter;
 use App\Services\Helpers\CurrencyHelper;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\Insights\ProductInsights;
+use App\Services\ProductListSegments;
 use App\Services\ScrapeUrl;
 use Carbon\Carbon;
 use Cron\CronExpression;
@@ -110,6 +111,11 @@ class Product extends Model
         static::deleted(function (Product $product) {
             // Delete all related urls, should cascade to prices.
             $product->urls()->delete();
+            ProductListSegments::forget((int) $product->user_id);
+        });
+
+        static::saved(function (Product $product): void {
+            ProductListSegments::forget((int) $product->user_id);
         });
 
         static::saving(function (Product $product) {
@@ -222,9 +228,17 @@ class Product extends Model
     /**
      * Why a checked price falls outside this product's price range, or null
      * when it is in the range. The price is the price paid for the pack.
+     *
+     * The range is in the default currency, like the target price. A price in
+     * another currency ($currency) is converted first when conversion is on.
      */
-    public function priceOutsideRange(float $price): ?CheckFailureReason
+    public function priceOutsideRange(float $price, ?string $currency = null): ?CheckFailureReason
     {
+        $converter = CurrencyConverter::new();
+        if ($converter->shouldConvert($currency)) {
+            $price = $converter->convert($price, (string) $currency) ?? $price;
+        }
+
         if ($this->ignore_price_below !== null && $price < $this->ignore_price_below) {
             return CheckFailureReason::PriceBelowRange;
         }
@@ -658,6 +672,55 @@ class Product extends Model
      **************************************************/
 
     /**
+     * Whether the product has a price cache row. The dashboard shows only these
+     * products, and every dashboard count starts from them. Some counts also
+     * need a current price (DashboardSections::isTracked).
+     */
+    public function hasPriceCache(): bool
+    {
+        return isset($this->price_cache[0]);
+    }
+
+    /**
+     * The listings without a price cache row. A listing gets a row only when a
+     * check finds a price or a stock status, so these never had a good check.
+     *
+     * @return Collection<int, Url>
+     */
+    public function urlsWithoutPriceCache(): Collection
+    {
+        $cachedUrlIds = $this->getPriceCache()->map(fn (PriceCacheDto $price): ?int => $price->getUrlId())->filter()->all();
+
+        /** @var Collection<int, Url> $urls */
+        $urls = $this->urls;
+
+        return $urls->reject(fn (Url $url): bool => in_array($url->id, $cachedUrlIds, true))->values();
+    }
+
+    /**
+     * The order of price cache rows: in stock first, then the lowest unit price.
+     * On a tie the oldest listing comes first. Insights breaks ties the same way.
+     * The stored cache and getPriceCache() both use it, so the API and the UI agree.
+     *
+     * @param  array<string, mixed>  $left
+     * @param  array<string, mixed>  $right
+     */
+    private static function comparePriceCacheRows(array $left, array $right): int
+    {
+        $leftStatus = StockStatus::fromScrapedValue($left['availability'] ?? null)->getSortOrder();
+        $rightStatus = StockStatus::fromScrapedValue($right['availability'] ?? null)->getSortOrder();
+
+        if ($leftStatus !== $rightStatus) {
+            return $leftStatus <=> $rightStatus;
+        }
+
+        $leftPrice = (float) data_get($left, 'unit_price', data_get($left, 'price', 0));
+        $rightPrice = (float) data_get($right, 'unit_price', data_get($right, 'price', 0));
+
+        return ($leftPrice <=> $rightPrice) ?: ((int) ($left['url_id'] ?? 0) <=> (int) ($right['url_id'] ?? 0));
+    }
+
+    /**
      * Get the price cache for this product.
      *
      * @return Collection<int, PriceCacheDto>
@@ -674,20 +737,7 @@ class Product extends Model
         $overdueBefore = $this->checkOverdueBefore();
 
         $value = collect($this->price_cache)
-            ->sort(function (array $left, array $right): int {
-                $leftStatus = StockStatus::fromScrapedValue($left['availability'] ?? null)->getSortOrder();
-                $rightStatus = StockStatus::fromScrapedValue($right['availability'] ?? null)->getSortOrder();
-
-                if ($leftStatus !== $rightStatus) {
-                    return $leftStatus <=> $rightStatus;
-                }
-
-                $leftPrice = (float) data_get($left, 'unit_price', data_get($left, 'price', 0));
-                $rightPrice = (float) data_get($right, 'unit_price', data_get($right, 'price', 0));
-
-                // On a tie the oldest listing comes first. Insights breaks ties the same way.
-                return ($leftPrice <=> $rightPrice) ?: ((int) ($left['url_id'] ?? 0) <=> (int) ($right['url_id'] ?? 0));
-            })
+            ->sort(self::comparePriceCacheRows(...))
             ->map(fn ($price) => PriceCacheDto::fromArray($price)->setCheckOverdueBefore($overdueBefore))
             ->values();
 
@@ -812,19 +862,7 @@ class Product extends Model
                     'exchange_rate' => $converter->rate($store->currency, $rateDate),
                 ]);
             })
-            ->sort(function ($left, $right): int {
-                $leftStatus = StockStatus::fromScrapedValue($left['availability'] ?? null)->getSortOrder();
-                $rightStatus = StockStatus::fromScrapedValue($right['availability'] ?? null)->getSortOrder();
-
-                if ($leftStatus !== $rightStatus) {
-                    return $leftStatus <=> $rightStatus;
-                }
-
-                $leftPrice = (float) data_get($left, 'unit_price', data_get($left, 'price', 0));
-                $rightPrice = (float) data_get($right, 'unit_price', data_get($right, 'price', 0));
-
-                return $leftPrice <=> $rightPrice;
-            })
+            ->sort(self::comparePriceCacheRows(...))
             ->values();
 
         return $priceCache;
@@ -911,6 +949,7 @@ class Product extends Model
     {
         $state = $this->withPriceHistoryLock(function (Product $product): array {
             $product->forceFill(['insights_cache' => $product->buildInsightsCache()])->saveQuietly();
+            ProductListSegments::forget((int) $product->user_id);
 
             return $product->only(['insights_cache', 'updated_at']);
         });
@@ -931,6 +970,7 @@ class Product extends Model
 
             // Cache maintenance must not change the next scheduled scrape.
             $product->forceFill(['price_cache' => $priceCache, 'current_price' => $currentPrice])->saveQuietly();
+            ProductListSegments::forget((int) $product->user_id);
 
             return $product->only(['price_cache', 'current_price', 'updated_at']);
         });

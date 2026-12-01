@@ -257,7 +257,7 @@ A cool neutral field with four semantic accents, each held to one meaning.
 
 ### Tertiary
 - **Alert Violet** (`alert-violet`), **Lilac** (`alert-bg`), **Plum** (`alert-text`): user alerts. Notify-match pills, the target-price tick on the meter, the target tile, the alerts panel, and the unread count on the bell. The Filament `info` slot maps to Tailwind Violet.
-- **Health Amber** (`warn-amber`), **Pale Amber** (`warn-bg`), **Burnt Amber** (`warn-text`): system health only. Scrape errors, stale data, suspect prices in the history and the warning state of the sidebar health card. The Filament `warning` slot maps to Tailwind Amber.
+- **Health Amber** (`warn-amber`), **Pale Amber** (`warn-bg`), **Burnt Amber** (`warn-text`): system health only. Scrape errors, stale data, suspect prices in the history. The Filament `warning` slot maps to Tailwind Amber.
 - **Store Blue** (`store-1`) and **Store Orange** (`store-2`): series colours for the first two stores in multi-store charts. They carry no good or bad meaning.
 
 ### Neutral
@@ -316,7 +316,7 @@ Breakpoints are Tailwind's: 640px (`sm`), 768px (`md`), 1024px (`lg`), 1280px (`
 The system is flat. Surfaces are drawn with a 1px ring (`box-shadow: 0 0 0 1px` in the border colour), not lifted. Cards and panels add a faint 1px ground shadow at 4% so they do not float on the gray page, but this shadow is a hairline, not a lift. Tonal layers carry the rest of the depth: the gray page, the white surface, the sunken gray band. Real drop shadows appear only on overlays.
 
 ### Shadow Vocabulary
-- **Ring** (`box-shadow: 0 0 0 1px var(--pb-border)`): every card, panel, health card and thumbnail.
+- **Ring** (`box-shadow: 0 0 0 1px var(--pb-border)`): every card, panel and thumbnail.
 - **Inset ring** (`box-shadow: inset 0 0 0 1px var(--pb-border-strong)`): buttons, chips, tiles, key badges.
 - **Card ground** (`box-shadow: 0 0 0 1px var(--pb-border), 0 1px 2px rgba(16, 24, 40, .04)`): product cards and product page panels.
 - **Overlay** (`box-shadow: 0 0 0 1px var(--pb-border), 0 24px 48px rgb(16 24 40 / 24%)`): the compare stores modal. Use it for modals only.
@@ -327,7 +327,7 @@ The system is flat. Surfaces are drawn with a 1px ring (`box-shadow: 0 0 0 1px` 
 
 ## Shapes
 
-Corners grow with the size of the object: 2px for meter ticks and bars, 8px for controls (buttons, inputs, nav items), 10px for tiles and thumbnail wells, 12px for the health card, and 14px for cards, panels and modals. Pills, chips, meter tracks and status dots are fully round (999px). Product images sit in a padded, rounded white well with a ring and use `object-fit: contain`, so product photos never crop. The well is white in both themes, so transparent images show white. The `<x-product-thumb>` component draws every product thumbnail, at 44px, 48px or 64px, and links it to the product. Underlined tabs have no radius. A 2px teal bar under the active tab marks it.
+Corners grow with the size of the object: 2px for meter ticks and bars, 8px for controls (buttons, inputs, nav items), 10px for tiles and thumbnail wells, and 14px for cards, panels and modals. Pills, chips, meter tracks and status dots are fully round (999px). Product images sit in a padded, rounded white well with a ring and use `object-fit: contain`, so product photos never crop. The well is white in both themes, so transparent images show white. The `<x-product-thumb>` component draws every product thumbnail, at 44px, 48px or 64px, and links it to the product. Underlined tabs have no radius. A 2px teal bar under the active tab marks it.
 
 ## Components
 
@@ -381,8 +381,8 @@ A 48px thumbnail well and a two-line title, then the unit price at 26px with "pe
 ### Stat Tile
 A 10px-radius box with an inset ring, 12px label, 18px / 700 value and a 12px note. The alert variant uses a lilac wash and plum text.
 
-### Health Card
-A sidebar-footer card: a 12px radius, a ring, an 8px status dot (teal when healthy, amber when not) and a neutral outline button.
+### Sidebar Footer
+The app version in small muted text, linked to the system status page. It shows no health or check status.
 
 ## Do's and Don'ts
 

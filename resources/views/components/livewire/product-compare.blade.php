@@ -1,15 +1,18 @@
 @php
+    use App\Dto\PriceCacheDto;
     use App\Dto\ProductCardDto;
 
     /** @var \App\Models\Product $product */
     $card = ProductCardDto::fromProduct($product);
     $prices = $product->getPriceCache();
+    // Listings in two currencies are not ranked, so none of them is the cheapest.
+    $ranked = PriceCacheDto::verdictCurrency($prices) !== null;
     $nextCheck = $product->nextCheckShortLabel() ?? ($product->paused ? __('Paused') : null);
 @endphp
 <div class="pb-compare">
     <ul class="pb-compare__list">
         @foreach ($prices as $idx => $cache)
-            <li @class(['pb-compare__row', 'is-cheapest' => $idx === 0 && ! $cache->isUnavailable(), 'is-unavailable' => $cache->isUnavailable()])>
+            <li @class(['pb-compare__row', 'is-cheapest' => $ranked && $idx === 0 && ! $cache->isUnavailable(), 'is-unavailable' => $cache->isUnavailable()])>
                 <x-filament::icon
                     :icon="$cache->getTrendIcon()"
                     @class([
@@ -22,7 +25,7 @@
                 <div class="pb-compare__store">
                     <div class="pb-compare__store-name">{{ $cache->getStoreName() }}</div>
                     <div class="pb-compare__badges">
-                        @if ($idx === 0 && ! $cache->isUnavailable())
+                        @if ($ranked && $idx === 0 && ! $cache->isUnavailable())
                             <span class="pb-pill pb-pill--good">{{ __('Cheapest') }}</span>
                         @endif
                         @if ($cache->isUnavailable())
