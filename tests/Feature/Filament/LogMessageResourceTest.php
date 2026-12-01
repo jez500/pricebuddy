@@ -18,14 +18,14 @@ class LogMessageResourceTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function makeLog(string $url): LogMessage
+    protected function makeLog(?string $url): LogMessage
     {
         return LogMessage::create([
             'level_name' => 'ERROR',
             'level' => 400,
             'message' => 'Scrape failed',
             'logged_at' => now(),
-            'context' => ['url' => $url],
+            'context' => $url === null ? [] : ['url' => $url],
             'extra' => [],
         ]);
     }
@@ -52,6 +52,16 @@ class LogMessageResourceTest extends TestCase
             ->assertSuccessful()
             ->assertSeeHtml('title="https://example.com/product?id=1&amp;ref=a"')
             ->assertSee('https://example.com/product?id=1&ref=a');
+    }
+
+    public function test_a_log_without_a_url_still_lists()
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $this->makeLog(null);
+
+        Livewire::test(LogMessageResource\Pages\ListLogMessages::class)
+            ->assertSuccessful()
+            ->assertSee('Scrape failed');
     }
 
     public function test_admin_can_view_the_log_list_and_a_log()

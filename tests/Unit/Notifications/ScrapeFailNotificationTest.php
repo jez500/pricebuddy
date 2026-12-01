@@ -82,4 +82,19 @@ class ScrapeFailNotificationTest extends TestCase
         // The title method truncates to 100 characters + ellipsis
         $this->assertLessThanOrEqual(103, strlen($databaseMessage['body']));
     }
+
+    public function test_logs_action_is_only_offered_to_an_admin()
+    {
+        $admin = User::factory()->admin()->create();
+        $user = User::factory()->create();
+        $product = Product::factory()->create(['user_id' => $user->id]);
+        $notification = new ScrapeFailNotification($product);
+
+        $names = fn (User $notifiable) => collect($notification->toDatabase($notifiable)['actions'])
+            ->pluck('name')
+            ->all();
+
+        $this->assertSame(['view'], $names($user));
+        $this->assertSame(['view', 'logs'], $names($admin));
+    }
 }
