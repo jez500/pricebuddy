@@ -72,6 +72,42 @@ class AiServiceHealthTest extends TestCase
         );
     }
 
+    /**
+     * A self-hosted server, such as llama.cpp, can ignore the JSON format request and
+     * answer in plain text. The SDK then throws a TypeError. The test must explain this
+     * in words (issue #240).
+     */
+    public function test_a_plain_text_answer_gives_a_readable_test_result(): void
+    {
+        Http::fake(['*' => Http::response([
+            'id' => 'resp_1',
+            'model' => 'qwen',
+            'status' => 'completed',
+            'output' => [[
+                'type' => 'message',
+                'role' => 'assistant',
+                'content' => [['type' => 'output_text', 'text' => '1', 'annotations' => []]],
+            ]],
+            'usage' => ['input_tokens' => 1, 'output_tokens' => 1],
+        ])]);
+
+        $provider = new AiProviderConfigDto(
+            id: 'p2',
+            name: 'llama.cpp',
+            type: AiProvider::OpenAI,
+            model: 'qwen',
+            apiKey: null,
+            baseUrl: 'http://llama.example/v1',
+            timeoutSeconds: 5,
+        );
+
+        $result = AiService::new()->testProviderConfig($provider);
+
+        $this->assertIsString($result);
+        $this->assertStringContainsString('did not return JSON', $result);
+        $this->assertStringNotContainsString('TypeError', $result);
+    }
+
     private function provider(): AiProviderConfigDto
     {
         return new AiProviderConfigDto(

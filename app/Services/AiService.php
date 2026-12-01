@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Responses\StructuredAgentResponse;
 use Throwable;
+use TypeError;
 
 class AiService
 {
@@ -99,7 +100,7 @@ class AiService
                 'message' => SecretRedactor::redact($e->getMessage(), $this->decrypt($provider->apiKey)),
             ]);
 
-            throw new AiProviderException('AI agent request failed ('.$e::class.').', previous: $e);
+            throw new AiProviderException($this->failureMessage($e, 'AI agent request failed'), previous: $e);
         }
     }
 
@@ -139,8 +140,25 @@ class AiService
                 'message' => SecretRedactor::redact($e->getMessage(), $this->decrypt($provider->apiKey)),
             ]);
 
-            throw new AiProviderException('AI provider request failed ('.$e::class.').', previous: $e);
+            throw new AiProviderException($this->failureMessage($e, 'AI provider request failed'), previous: $e);
         }
+    }
+
+    /**
+     * The message for a failed provider call.
+     *
+     * Some OpenAI-compatible servers, such as llama.cpp, ignore the JSON format request
+     * and answer in plain text. The SDK then gives a non-array to StructuredTextResponse,
+     * which throws a TypeError. The message says what happened in words.
+     */
+    protected function failureMessage(Throwable $e, string $prefix): string
+    {
+        if ($e instanceof TypeError && str_contains($e->getMessage(), 'StructuredTextResponse')) {
+            return $prefix.': the provider did not return JSON. A self-hosted OpenAI-compatible server '
+                .'(for example llama.cpp or vLLM) can ignore the structured output request.';
+        }
+
+        return $prefix.' ('.$e::class.').';
     }
 
     /**
