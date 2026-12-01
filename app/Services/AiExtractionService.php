@@ -6,6 +6,7 @@ use App\Dto\AiExtractionResultDto;
 use App\Dto\AiProviderConfigDto;
 use App\Enums\StockStatus;
 use App\Services\Ai\HtmlSafety;
+use App\Services\Ai\StoreHints;
 use App\Services\Helpers\CurrencyHelper;
 use App\Services\Helpers\IntegrationHelper;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -43,9 +44,11 @@ class AiExtractionService
     }
 
     /**
+     * $storeHints are the store's plain-text hints, see StoreHints.
+     *
      * @param  Collection<int, mixed>|null  $schemaOrg
      */
-    public function extract(string $html, ?Collection $schemaOrg = null, ?AiProviderConfigDto $provider = null): ?AiExtractionResultDto
+    public function extract(string $html, ?Collection $schemaOrg = null, ?AiProviderConfigDto $provider = null, ?string $storeHints = null): ?AiExtractionResultDto
     {
         $provider ??= IntegrationHelper::getActiveAiProvider();
 
@@ -54,7 +57,7 @@ class AiExtractionService
         }
 
         $result = $this->ai->structured(
-            self::EXTRACTION_PROMPT."\n- ".HtmlSafety::UNTRUSTED_RULE,
+            self::EXTRACTION_PROMPT."\n- ".HtmlSafety::UNTRUSTED_RULE.StoreHints::forPrompt($storeHints),
             fn (JsonSchema $schema) => [
                 'name' => $schema->string(),
                 'description' => $schema->string(),

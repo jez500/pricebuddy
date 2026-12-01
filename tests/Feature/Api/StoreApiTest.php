@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Store;
 use App\Models\Url;
 use App\Models\User;
+use App\Services\Ai\StoreHints;
 use App\Services\Helpers\SettingsHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -317,6 +318,29 @@ class StoreApiTest extends TestCase
             'id' => $store->id,
             'name' => 'Updated Store Name',
         ]);
+    }
+
+    /**
+     * The API saves the store's AI hints and limits their length (issue #283).
+     */
+    public function test_can_update_the_store_ai_hints(): void
+    {
+        $store = Store::factory()->create(['user_id' => $this->user->id]);
+
+        $this->putJson("/api/stores/{$store->id}", [
+            'name' => $store->name,
+            'domains' => $store->domains ?: [['domain' => 'hints.com']],
+            'settings' => array_merge($store->settings ?? [], ['ai_hints' => 'Use the buy-box price.']),
+        ])->assertSuccessful();
+
+        $this->assertSame('Use the buy-box price.', $store->fresh()->ai_hints);
+
+        $this->putJson("/api/stores/{$store->id}", [
+            'name' => $store->name,
+            'domains' => $store->domains ?: [['domain' => 'hints.com']],
+            'settings' => array_merge($store->settings ?? [], ['ai_hints' => str_repeat('a', StoreHints::MAX_LENGTH + 1)]),
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('settings.ai_hints');
     }
 
     public function test_any_user_can_update_a_store_they_did_not_create(): void

@@ -105,6 +105,23 @@ class AiScrapeEnhancerTest extends TestCase
         $this->assertNull($result['price']);
     }
 
+    public function test_passes_the_store_hints_to_the_extraction(): void
+    {
+        $this->configureProviders();
+        $this->mock(AiExtractionService::class, fn ($m) => $m->shouldReceive('extract')
+            ->once()
+            ->withArgs(fn (string $html, $schemaOrg = null, $provider = null, ?string $storeHints = null): bool => $storeHints === 'Use the buy-box price.')
+            ->andReturnNull());
+        Log::shouldReceive('channel')->andReturnSelf();
+        Log::shouldReceive('withContext')->andReturnSelf();
+        Log::shouldReceive('debug');
+
+        AiScrapeEnhancer::new()->enhance(
+            $this->url(['ai_extraction_enabled' => true, 'ai_hints' => 'Use the buy-box price.']),
+            ['price' => null, 'body' => '<html>9.99</html>'],
+        );
+    }
+
     public function test_does_nothing_when_confidence_below_threshold(): void
     {
         $this->configureProviders();

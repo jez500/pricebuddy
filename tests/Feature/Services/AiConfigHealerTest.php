@@ -88,6 +88,29 @@ class AiConfigHealerTest extends TestCase
         $this->assertNull($url->store->fresh()->getAiHealFailedAt());
     }
 
+    /**
+     * The healing agent gets the store hints with its instructions (issue #283).
+     */
+    public function test_the_agent_instructions_include_the_store_hints(): void
+    {
+        $this->configureProviders();
+        $captured = null;
+        $this->mock(AiService::class, function ($m) use (&$captured) {
+            $m->shouldReceive('runAgent')
+                ->once()
+                ->andReturnUsing(function (string $instructions) use (&$captured) {
+                    $captured = $instructions;
+
+                    return null;
+                });
+        });
+        $url = $this->url(['ai_hints' => 'Only the first offer block is the buy box.']);
+
+        AiConfigHealer::new()->heal($url, ['price' => null, 'body' => $this->html(), 'availability' => null]);
+
+        $this->assertStringContainsString('Only the first offer block is the buy box.', (string) $captured);
+    }
+
     public function test_heal_merges_into_existing_strategy_without_dropping_other_fields(): void
     {
         $this->configureProviders();

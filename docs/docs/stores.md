@@ -577,6 +577,18 @@ this store**.
 Requires an [AI provider](/settings.html#ai-providers) with the *Healing*
 feature enabled.
 
+## AI hints
+
+Some stores have quirks that AI cannot see from one page. Use **AI hints** in the
+store's **Scraper** settings to tell AI about them in short plain text. For example:
+
+- The offer has two prices. The first price is the current price. The second price is the old price.
+- Only the first offer block is the buy box. The other blocks are deals from other sellers.
+
+AI price extraction and AI self-healing get the hints with their instructions. The
+store's **Notes** stay private and AI does not get them. The limit is 1,000 characters.
+The API reads and writes the hints as `settings.ai_hints`.
+
 ## Sharing a store
 
 If you create a store and want to share it with others, you can export the store as
