@@ -394,5 +394,199 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
+    // List view: rows, in two columns on a wide screen.
+    &--list {
+        gap: 8px;
+
+        @media (min-width: 768px) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        @media (min-width: 1024px) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    // Gallery view: as many small tiles as fit.
+    &--gallery {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+    }
+
     &.hidden { display: none; }
+}
+
+// The view select and the buttons that expand or collapse all groups.
+.pb-dash-watch__field {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pb-dash-watch__fold {
+    display: flex;
+    gap: 2px;
+}
+
+.pb-dash-icon-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--pb-radius-control);
+    color: var(--pb-sub);
+
+    &:hover {
+        background: var(--pb-hover);
+        color: var(--pb-text);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--pb-brand);
+        outline-offset: 0;
+    }
+}
+
+// The lowest price of the group, after the count.
+.pb-dash-group__from {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--pb-sub);
+}
+
+// The price in a list row or a gallery tile.
+.pb-dash-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 6px;
+    font-variant-numeric: tabular-nums;
+
+    &__amount {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--pb-text);
+    }
+
+    &__per {
+        font-size: 12px;
+        color: var(--pb-sub);
+    }
+
+    &--none {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--pb-sub);
+    }
+}
+
+// List view: one product in one row.
+.pb-dash-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    height: 100%;
+    padding: 10px 14px;
+    background: var(--pb-surface);
+    border-radius: var(--pb-radius-card);
+    box-shadow: 0 0 0 1px var(--pb-border);
+    color: var(--pb-text);
+
+    &__text {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__title {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.35;
+
+        &:hover { color: var(--pb-brand-text); }
+    }
+
+    &__meta {
+        margin-top: 2px;
+        overflow: hidden;
+        font-size: 12px;
+        color: var(--pb-muted);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__spark {
+        flex: none;
+    }
+
+    // Phones have no room for the price line. The selector is doubled to win
+    // over the display of .pb-spark.
+    @media (max-width: 639px) {
+        .pb-dash-item__spark.pb-spark { display: none; }
+    }
+
+    &__price {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+
+        .pb-dash-price { justify-content: flex-end; }
+    }
+}
+
+// Gallery view: the image, a short title and the price.
+.pb-dash-tile {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--pb-surface);
+    border-radius: var(--pb-radius-card);
+    box-shadow: 0 0 0 1px var(--pb-border);
+    color: var(--pb-text);
+
+    // The thumbnail fills the tile width and stays square.
+    &__thumb.pb-thumb {
+        width: auto;
+        height: auto;
+        aspect-ratio: 1;
+        margin: 10px 10px 0;
+    }
+
+    &__body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 10px 12px 12px;
+    }
+
+    &__title {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1.35;
+        color: var(--pb-text-2);
+
+        &:hover { color: var(--pb-brand-text); }
+    }
+
+    &__spark {
+        width: 100%;
+        height: 22px;
+        background: var(--pb-surface-2);
+    }
 }

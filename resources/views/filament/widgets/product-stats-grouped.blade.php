@@ -1,6 +1,7 @@
 @php
     use App\Filament\Widgets\NoProductsFound;
     use App\Filament\Widgets\ProductStats;
+    use App\Services\Dashboard\DashboardLayoutService;
 
     $visible = collect($sections)->filter(fn (array $section): bool => $section['visible'])->pluck('key')->all();
     $showBuyNow = in_array('buy_now', $visible, true);
@@ -58,6 +59,26 @@
                                 <option value="{{ $value }}">{{ __($label) }}</option>
                             @endforeach
                         </select>
+                        {{-- The label stays next to its select when the controls wrap. --}}
+                        <span class="pb-dash-watch__field">
+                            <label for="pb-view-mode" class="pb-dash-watch__label">{{ __('View') }}</label>
+                            <select id="pb-view-mode" class="pb-dash-select" wire:model.live="viewMode">
+                                @foreach (ProductStats::VIEW_OPTIONS as $value => $label)
+                                    <option value="{{ $value }}">{{ __($label) }}</option>
+                                @endforeach
+                            </select>
+                        </span>
+                        {{-- One group has its own toggle, so these two show for two groups or more. --}}
+                        @if (count($groups) > 1)
+                            <div class="pb-dash-watch__fold">
+                                <button type="button" wire:click="expandAllCategories" class="pb-dash-icon-btn" title="{{ __('Expand all') }}" aria-label="{{ __('Expand all') }}">
+                                    <x-filament::icon icon="heroicon-m-chevron-double-down" class="h-4 w-4" />
+                                </button>
+                                <button type="button" wire:click="collapseAllCategories" class="pb-dash-icon-btn" title="{{ __('Collapse all') }}" aria-label="{{ __('Collapse all') }}">
+                                    <x-filament::icon icon="heroicon-m-chevron-double-up" class="h-4 w-4" />
+                                </button>
+                            </div>
+                        @endif
                     </div>
                 </div>
 
@@ -95,11 +116,19 @@
                                 </button>
                                 <span @if ($canReorder) x-sortable-handle @endif @class(['pb-dash-group__name', 'cursor-ns-resize' => $canReorder])>{{ $group['heading'] }}</span>
                                 <span class="pb-dash-group__count">{{ count($group['products']) }}</span>
+                                @if ($group['lowestPrice'])
+                                    <span class="pb-dash-group__from">{{ __('from :price', ['price' => $group['lowestPrice']]) }}</span>
+                                @endif
                             </h3>
 
                             <div
                                 id="cat-grid-{{ $group['signature'] }}"
-                                @class(['pb-dash-grid', 'hidden' => $group['collapsed']])
+                                @class([
+                                    'pb-dash-grid',
+                                    'pb-dash-grid--list' => $viewMode === DashboardLayoutService::VIEW_LIST,
+                                    'pb-dash-grid--gallery' => $viewMode === DashboardLayoutService::VIEW_GALLERY,
+                                    'hidden' => $group['collapsed'],
+                                ])
                                 data-category-signature="{{ $group['signature'] }}"
                                 @if ($canReorder)
                                     x-sortable
@@ -110,12 +139,19 @@
                                 {{-- A collapsed group does not render its cards. Opening it renders them. --}}
                                 @unless ($group['collapsed'])
                                     @foreach ($group['products'] as $product)
+                                        {{-- The key names the view, so a change of view renders the item again. --}}
                                         <div
-                                            wire:key="prod-{{ $product->id }}"
+                                            wire:key="prod-{{ $product->id }}{{ $viewMode === DashboardLayoutService::VIEW_CARDS ? '' : '-'.$viewMode }}"
                                             data-product-id="{{ $product->id }}"
                                             @if ($canReorder) x-sortable-item="{{ $product->id }}" @endif
                                         >
-                                            <x-product-card :product="$product" :draggable="$canReorder" placement="watchlist" />
+                                            @if ($viewMode === DashboardLayoutService::VIEW_LIST)
+                                                <x-product-row :product="$product" :draggable="$canReorder" />
+                                            @elseif ($viewMode === DashboardLayoutService::VIEW_GALLERY)
+                                                <x-product-tile :product="$product" :draggable="$canReorder" />
+                                            @else
+                                                <x-product-card :product="$product" :draggable="$canReorder" placement="watchlist" />
+                                            @endif
                                         </div>
                                     @endforeach
                                 @endunless
