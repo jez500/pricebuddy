@@ -3,6 +3,7 @@
 namespace Tests\Unit\Services;
 
 use App\Models\Store;
+use App\Services\ExtractionBudget;
 use App\Services\MetaExtractionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -36,5 +37,50 @@ class MetaExtractionServiceTest extends TestCase
 
         $this->assertInstanceOf(Store::class, $store);
         $this->assertSame('sessionid=abc123', $store->cookies);
+    }
+
+    /**
+     * The scrape can use the whole budget, not a fixed 10 seconds (issue #280).
+     */
+    public function test_the_scrape_timeout_is_the_budget_when_healing_is_off(): void
+    {
+        $service = $this->timeoutService(budgetSeconds: 25, healFloorSeconds: 5);
+
+        $this->assertEqualsWithDelta(25, $service->scrapeTimeoutForTest(new ExtractionBudget(25), heal: false), 1);
+    }
+
+    /**
+     * With healing on, the scrape leaves the heal floor for the AI agent.
+     */
+    public function test_the_scrape_timeout_leaves_the_heal_floor_when_healing_is_on(): void
+    {
+        $service = $this->timeoutService(budgetSeconds: 25, healFloorSeconds: 5);
+
+        $this->assertEqualsWithDelta(20, $service->scrapeTimeoutForTest(new ExtractionBudget(25), heal: true), 1);
+    }
+
+    public function test_an_explicit_timeout_caps_the_scrape(): void
+    {
+        $service = $this->timeoutService(budgetSeconds: 25, healFloorSeconds: 5, timeout: 8);
+
+        $this->assertSame(8, $service->scrapeTimeoutForTest(new ExtractionBudget(25), heal: false));
+    }
+
+    public function test_the_scrape_timeout_is_at_least_one_second(): void
+    {
+        $service = $this->timeoutService(budgetSeconds: 2, healFloorSeconds: 5);
+
+        $this->assertSame(1, $service->scrapeTimeoutForTest(new ExtractionBudget(2), heal: true));
+    }
+
+    protected function timeoutService(int $budgetSeconds, int $healFloorSeconds, ?int $timeout = null): MetaExtractionService
+    {
+        return new class($timeout, $budgetSeconds, $healFloorSeconds) extends MetaExtractionService
+        {
+            public function scrapeTimeoutForTest(ExtractionBudget $budget, bool $heal): int
+            {
+                return $this->scrapeTimeout($budget, $heal);
+            }
+        };
     }
 }

@@ -87,6 +87,8 @@ The whole request is bounded by `price_buddy.meta_extraction.budget_seconds` (de
 `META_EXTRACTION_BUDGET_SECONDS`), covering the scrape, any browser re-scrape, and the AI call —
 which is given the time remaining rather than the provider's own timeout. When less than
 `heal_floor_seconds` (default 5) remains, healing is skipped rather than started and cut off.
+The scrape can use the whole budget. With `heal: true`, the scrape leaves `heal_floor_seconds`
+for the AI call.
 Read the ceiling from `limits.meta_extraction_timeout_seconds` in `/api/client-config` instead of
 hardcoding a client-side abort.
 
