@@ -464,9 +464,9 @@ class ViewProductOverviewTest extends TestCase
     }
 
     /**
-     * "Where to buy" has its own Add URL and Find more actions.
+     * "Where to buy" has its own Add and Search actions.
      */
-    public function test_where_to_buy_has_add_and_find_more_actions(): void
+    public function test_where_to_buy_has_add_and_search_actions(): void
     {
         SettingsHelper::setSetting('integrated_services', [IntegratedServices::SearXng->value => ['enabled' => true, 'url' => 'http://search.test']]);
         SettingsHelper::$settings = null;
@@ -475,19 +475,20 @@ class ViewProductOverviewTest extends TestCase
         Livewire::test(ProductUrlStats::class, ['record' => $product])
             ->assertActionVisible('addUrl')
             ->assertSeeHtml('wire:click="mountAction(\'addUrl\')"')
-            ->assertSee('Find more');
+            ->assertSee('Search')
+            ->assertSeeHtml('$dispatch(\'pb-open-tab\'');
     }
 
-    public function test_where_to_buy_hides_find_more_without_search(): void
+    public function test_where_to_buy_hides_search_without_search(): void
     {
         $product = $this->product();
 
         Livewire::test(ProductUrlStats::class, ['record' => $product])
             ->assertActionVisible('addUrl')
-            ->assertDontSee('Find more');
+            ->assertDontSeeHtml('$dispatch(\'pb-open-tab\'');
     }
 
-    public function test_the_details_card_has_no_find_more_button(): void
+    public function test_the_details_card_has_no_search_button(): void
     {
         SettingsHelper::setSetting('integrated_services', [IntegratedServices::SearXng->value => ['enabled' => true, 'url' => 'http://search.test']]);
         SettingsHelper::$settings = null;

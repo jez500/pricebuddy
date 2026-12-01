@@ -29,12 +29,12 @@
             </div>
             <div class="pb-where__actions">
                 <button type="button" class="pb-btn-neutral" wire:click="mountAction('addUrl')">
-                    <x-filament::icon icon="heroicon-m-plus" class="h-4 w-4" />{{ __('Add URL') }}
+                    <x-filament::icon icon="heroicon-m-plus" class="h-4 w-4" />{{ __('Add') }}
                 </button>
                 @if ($searchEnabled)
                     {{-- The search panel is a tab of the page, outside this widget. --}}
                     <button type="button" class="pb-btn-neutral" x-on:click="$dispatch('pb-open-tab', { tab: 'search' })">
-                        <x-filament::icon icon="heroicon-m-magnifying-glass" class="h-4 w-4" />{{ __('Find more') }}
+                        <x-filament::icon icon="heroicon-m-magnifying-glass" class="h-4 w-4" />{{ __('Search') }}
                     </button>
                 @endif
             </div>
