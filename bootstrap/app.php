@@ -9,7 +9,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 
 $trustedProxies = env('TRUSTED_PROXIES', '*');
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
@@ -40,3 +40,26 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         //
     })->create();
+
+// Preserve the error_reporting level active at application startup. Laravel's
+// HandleExceptions::bootstrap() overrides it with error_reporting(-1) during
+// request bootstrapping. On PHP 8.4.21+, tempnam() in
+// Illuminate\Filesystem\Filesystem::replace() — on the Blade view compilation
+// hot path, hit by every page render including /admin/login — emits E_NOTICE
+// ("file created in the system's temporary directory"). HandleExceptions::
+// handleError() converts any E_NOTICE whose bit is set in error_reporting()
+// into an ErrorException, which becomes an HTTP 500. INI-level changes cannot
+// prevent this because HandleExceptions::bootstrap() calls error_reporting()
+// at runtime.
+//
+// handleError() evaluates error_reporting() & $level at the moment each error
+// occurs, not at bootstrap time. Restoring the startup level with E_NOTICE
+// excluded in a service provider boot() — which runs after
+// HandleExceptions::bootstrap() — makes that check false when tempnam() emits
+// E_NOTICE later in the request, so the notice is not thrown and no 500
+// occurs. No Laravel core files are modified.
+//
+// See handoff.md for the full root-cause analysis and empirical evidence.
+$app->instance('php.error_reporting_startup', error_reporting());
+
+return $app;
