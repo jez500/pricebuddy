@@ -44,7 +44,7 @@ enum AiProvider: string
             self::Anthropic => 'Anthropic',
             self::Ollama => 'Ollama',
             self::Gemini => 'Gemini',
-            self::OpenAICompatible => 'OpenAI-compatible (llama.cpp, vLLM, LiteLLM)',
+            self::OpenAICompatible => __('OpenAI-compatible (llama.cpp, vLLM, LiteLLM)'),
         };
     }
 
