@@ -179,6 +179,44 @@ class SchemaOrgServiceTest extends TestCase
         $this->assertEquals('https://example.com/image1.jpg', SchemaOrgService::parseSchemaOrg(collect($jsonLd), 'image'));
     }
 
+    /**
+     * Some sites (e.g. Micro Center) put the Product inside an @graph array.
+     */
+    public function test_parse_schema_org_finds_the_product_inside_a_graph(): void
+    {
+        $jsonLd = [[
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                ['@type' => 'Organization', 'name' => 'Micro Center'],
+                [
+                    '@type' => 'Product',
+                    'name' => 'Graph product',
+                    'image' => 'https://example.com/graph.jpg',
+                    'offers' => ['@type' => 'Offer', 'price' => '2599.99', 'availability' => 'https://schema.org/OutOfStock'],
+                ],
+            ],
+        ]];
+
+        $this->assertSame('Graph product', SchemaOrgService::parseSchemaOrg(collect($jsonLd), 'title'));
+        $this->assertSame('2599.99', SchemaOrgService::parseSchemaOrg(collect($jsonLd), 'price'));
+        $this->assertSame('https://example.com/graph.jpg', SchemaOrgService::parseSchemaOrg(collect($jsonLd), 'image'));
+        $this->assertSame('https://schema.org/OutOfStock', SchemaOrgService::parseSchemaOrg(collect($jsonLd), 'availability'));
+    }
+
+    /**
+     * The first Product on the page wins, whether it is inside an @graph or not.
+     */
+    public function test_parse_schema_org_keeps_the_page_order_with_a_graph(): void
+    {
+        $jsonLd = [
+            ['@graph' => [['@type' => 'Product', 'name' => 'Graph product']]],
+            ['@type' => 'Product', 'name' => 'Top product'],
+        ];
+
+        $this->assertSame('Graph product', SchemaOrgService::parseSchemaOrg(collect($jsonLd), 'title'));
+        $this->assertSame('Top product', SchemaOrgService::parseSchemaOrg(collect(array_reverse($jsonLd)), 'title'));
+    }
+
     public function test_parse_schema_org_returns_null_if_no_product_found()
     {
         $jsonLd = [
