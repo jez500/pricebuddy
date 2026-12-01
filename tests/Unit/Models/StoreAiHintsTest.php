@@ -31,6 +31,16 @@ class StoreAiHintsTest extends TestCase
         $this->assertSame(StoreHints::MAX_LENGTH, mb_strlen((string) $store->ai_hints));
     }
 
+    /**
+     * The limit counts characters, as the validation does, not display width.
+     */
+    public function test_the_limit_counts_characters_not_width(): void
+    {
+        $store = new Store(['settings' => ['ai_hints' => str_repeat('漢', StoreHints::MAX_LENGTH + 50)]]);
+
+        $this->assertSame(StoreHints::MAX_LENGTH, mb_strlen((string) $store->ai_hints));
+    }
+
     public function test_the_prompt_section_is_empty_without_hints(): void
     {
         $this->assertSame('', StoreHints::forPrompt(null));

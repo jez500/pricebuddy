@@ -12,7 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('products', function (Blueprint $table) {
-            $table->text('notes')->nullable()->after('image');
+            // Up to 20,000 characters of 4-byte UTF-8 is more than TEXT holds.
+            $table->mediumText('notes')->nullable()->after('image');
         });
     }
 

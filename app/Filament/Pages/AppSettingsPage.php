@@ -808,6 +808,8 @@ class AppSettingsPage extends SettingsPage
                             ->key(fn (TextInput $component): string => $component->getStatePath().'_text')
                             ->label(__('Model'))
                             ->placeholder('gpt-4.1-mini')
+                            // The OpenAI-compatible driver has no default model.
+                            ->required(fn (Get $get): bool => $get('type') === AiProvider::OpenAICompatible->value)
                             ->visible(fn (Get $get): bool => $get('type') !== AiProvider::Ollama->value),
                         Select::make('model')
                             ->key(fn (Select $component): string => $component->getStatePath().'_select')

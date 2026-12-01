@@ -203,7 +203,9 @@ class MetaExtractionService
     {
         $available = $budget->remainingSecondsForTimeout() ?? 0;
 
-        if ($heal) {
+        // Keep the heal floor only when the budget also leaves time for the scrape.
+        // Otherwise healing cannot start, so the scrape gets the whole budget.
+        if ($heal && $available > $this->healFloorSeconds) {
             $available -= $this->healFloorSeconds;
         }
 

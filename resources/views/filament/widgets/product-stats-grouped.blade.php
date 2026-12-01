@@ -92,10 +92,12 @@
                              The wire:key keeps the menu open while Livewire updates its options. --}}
                         <x-filament::dropdown placement="bottom-end" width="xs" class="pb-dash-view" wire:key="pb-dash-view">
                             <x-slot name="trigger">
-                                {{-- The panel shows and hides through its style attribute, so the trigger watches it for aria-expanded. --}}
+                                {{-- The panel shows and hides through its style attribute, so the trigger watches it for aria-expanded.
+                                     wire:ignore stops a Livewire update from setting aria-expanded back to false while the menu is open. --}}
                                 <button
                                     type="button"
                                     class="pb-btn-neutral pb-dash-view__trigger"
+                                    wire:ignore
                                     aria-haspopup="dialog"
                                     aria-expanded="false"
                                     x-init="const button = $el; const panel = $el.closest('.fi-dropdown')?.querySelector('.fi-dropdown-panel'); if (panel) { new MutationObserver(() => button.setAttribute('aria-expanded', panel.style.display !== 'none' ? 'true' : 'false')).observe(panel, { attributes: true, attributeFilter: ['style'] }) }"

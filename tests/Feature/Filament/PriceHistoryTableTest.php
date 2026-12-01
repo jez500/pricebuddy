@@ -438,6 +438,26 @@ class PriceHistoryTableTest extends TestCase
     }
 
     /**
+     * Deleting the last unusual price hides the toggle. The filter turns off
+     * with it, so the table shows the history again.
+     */
+    public function test_deleting_the_last_unusual_price_turns_the_filter_off(): void
+    {
+        $product = $this->productWithUnusualLow();
+        $unusual = Price::query()->whereIn('url_id', $product->urls()->select('id'))->where('price', 40)->firstOrFail();
+        $usual = Price::query()->whereIn('url_id', $product->urls()->select('id'))->where('price', '>', 90)->latest('created_at')->first();
+
+        Livewire::test(PriceHistoryTable::class, ['record' => $product->id])
+            ->set('filters.unusual_only', true)
+            ->callTableAction('delete', $unusual)
+            ->assertHasNoTableActionErrors()
+            ->assertSet('onlyUnusual', false)
+            ->assertSet('filters.unusual_only', false)
+            ->assertDontSee('Unusual prices only')
+            ->assertCanSeeTableRecords([$usual]);
+    }
+
+    /**
      * The verdict and the product cards link to ?tab=history&unusual=1.
      */
     public function test_a_deep_link_turns_the_unusual_filter_on(): void

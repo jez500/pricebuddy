@@ -103,7 +103,7 @@ class WatchlistToolbarTest extends TestCase
 
         Livewire::test(ProductStats::class)
             ->assertSeeHtml('pb-dash-view')
-            ->assertSeeHtmlInOrder(['pb-dash-view__trigger', 'View'])
+            ->assertSeeHtmlInOrder(['pb-dash-view__trigger', 'wire:ignore', 'View'])
             ->assertSeeHtmlInOrder(['Group by', 'wire:model.live="groupBy"', 'value="tag"', 'value="verdict"', 'value="none"'])
             ->assertSeeHtmlInOrder(['Sort', 'wire:model.live="sortBy"'])
             ->assertSeeHtmlInOrder(['Show as', 'wire:model.live="viewMode"', 'value="cards"', 'value="list"', 'value="gallery"'])

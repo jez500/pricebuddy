@@ -245,10 +245,24 @@ class ProductCardDto
      * extreme days on the same side that is OUTLIER_MAX_RUN_DAYS long or shorter.
      * Every day under the floor or over the ceiling is unusual.
      *
+     * When every day would be unusual, no day is: the range is wrong for this
+     * history, and the meter needs days to show.
+     *
      * @param  list<float>  $days  daily prices, oldest first
      * @return list<bool>
      */
-    private static function unusualDays(array $days, ?float $floor = null, ?float $ceiling = null): array
+    public static function unusualDays(array $days, ?float $floor = null, ?float $ceiling = null): array
+    {
+        $unusual = self::markUnusualDays($days, $floor, $ceiling);
+
+        return $unusual !== [] && ! in_array(false, $unusual, true) ? array_fill(0, count($days), false) : $unusual;
+    }
+
+    /**
+     * @param  list<float>  $days  daily prices, oldest first
+     * @return list<bool>
+     */
+    private static function markUnusualDays(array $days, ?float $floor, ?float $ceiling): array
     {
         $count = count($days);
         $unusual = array_map(

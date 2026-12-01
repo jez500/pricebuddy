@@ -241,7 +241,8 @@ class ProductStats extends Widget
      * The lowest current unit price of the given products, for the "from"
      * price in a group heading. A listing that is unavailable or has no price
      * does not count. Null when no listing counts, or when the listings use
-     * more than one currency, because those amounts do not compare.
+     * more than one currency or more than one unit, because those amounts do
+     * not compare. A unit price names its unit.
      *
      * @param  \Illuminate\Support\Collection<int, Product>  $products
      */
@@ -255,7 +256,17 @@ class ProductStats extends Widget
             return null;
         }
 
-        return $prices->sortBy(fn (PriceCacheDto $price): float => $price->getUnitPrice())->first()->getUnitPriceFormatted();
+        // A price per kg and a price per pack do not compare either.
+        if ($prices->map(fn (PriceCacheDto $price): string => $price->hasPriceFactor() ? $price->getUnitOfMeasure() : '')->unique()->count() !== 1) {
+            return null;
+        }
+
+        /** @var PriceCacheDto $lowest */
+        $lowest = $prices->sortBy(fn (PriceCacheDto $price): float => $price->getUnitPrice())->first();
+
+        return $lowest->hasPriceFactor()
+            ? __(':price per :unit', ['price' => $lowest->getUnitPriceFormatted(), 'unit' => $lowest->getUnitOfMeasure()])
+            : $lowest->getUnitPriceFormatted();
     }
 
     /**

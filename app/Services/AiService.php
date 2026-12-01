@@ -181,13 +181,12 @@ class AiService
         }
 
         if ($result === null) {
-            return 'The AI provider did not return a valid response.';
+            return __('The AI provider did not return a valid response.');
         }
 
         // The SDK turns an answer that is not JSON into an empty array.
         if (! array_key_exists('ok', $result)) {
-            return 'The AI provider did not return JSON. A self-hosted server (for example llama.cpp or vLLM) '
-                .'may ignore the structured output request. Use the "OpenAI-compatible" provider type for it.';
+            return __('The AI provider did not return the expected JSON. A self-hosted server (for example llama.cpp or vLLM) may ignore the structured output request. Use the ":type" provider type for it.', ['type' => AiProvider::OpenAICompatible->label()]);
         }
 
         return true;

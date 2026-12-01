@@ -76,6 +76,21 @@ class ProductStatsViewsTest extends TestCase
             ->assertDontSeeHtml('pb-card__head');
     }
 
+    /**
+     * An unavailable listing that keeps its price shows its stock status in the gallery, as in the list.
+     */
+    public function test_the_gallery_tile_shows_the_stock_status_of_an_unavailable_price(): void
+    {
+        $this->favouriteProduct([[
+            'price' => 12, 'currency' => 'EUR', 'availability' => 'out_of_stock', 'date' => now()->toDateString(),
+        ]], 'Sold out pasta');
+
+        Livewire::test(ProductStats::class)
+            ->set('viewMode', DashboardLayoutService::VIEW_GALLERY)
+            ->assertSee('Sold out pasta')
+            ->assertSeeHtml('pb-dash-tile__stock');
+    }
+
     public function test_an_unknown_view_falls_back_to_cards(): void
     {
         $this->favouriteProduct();
@@ -195,6 +210,24 @@ class ProductStatsViewsTest extends TestCase
         ])));
 
         Livewire::test(ProductStats::class)->assertDontSeeHtml('pb-dash-group__from');
+    }
+
+    /**
+     * A unit price shows its unit. Prices per different units do not compare, so there is no lowest price.
+     */
+    public function test_the_lowest_price_shows_its_unit_and_needs_one_unit(): void
+    {
+        $perKg = fn (float $price): array => ['price' => $price * 2, 'unit_price' => $price, 'price_factor' => 2, 'unit_of_measure' => 'kg', 'currency' => 'EUR', 'date' => now()->toDateString()];
+
+        $this->assertStringContainsString('per kg', (string) ProductStats::lowestPriceFormatted(collect([
+            $this->favouriteProduct([$perKg(5)]),
+            $this->favouriteProduct([$perKg(7)]),
+        ])));
+
+        $this->assertNull(ProductStats::lowestPriceFormatted(collect([
+            $this->favouriteProduct([$perKg(5)]),
+            $this->favouriteProduct([['price' => 20, 'currency' => 'EUR', 'date' => now()->toDateString()]]),
+        ])));
     }
 
     public function test_collapse_all_and_expand_all_change_the_shown_groups(): void

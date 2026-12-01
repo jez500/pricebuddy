@@ -103,7 +103,7 @@ class AiServiceHealthTest extends TestCase
         $result = AiService::new()->testProviderConfig($provider);
 
         $this->assertIsString($result);
-        $this->assertStringContainsString('did not return JSON', $result);
+        $this->assertStringContainsString('did not return the expected JSON', $result);
         $this->assertStringNotContainsString('TypeError', $result);
     }
 

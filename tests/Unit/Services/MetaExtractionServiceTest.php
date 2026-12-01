@@ -66,11 +66,21 @@ class MetaExtractionServiceTest extends TestCase
         $this->assertSame(8, $service->scrapeTimeoutForTest(new ExtractionBudget(25), heal: false));
     }
 
+    /**
+     * When the budget is too small to heal, healing cannot start, so the scrape gets the whole budget.
+     */
+    public function test_the_scrape_gets_the_budget_when_healing_cannot_start(): void
+    {
+        $service = $this->timeoutService(budgetSeconds: 5, healFloorSeconds: 5);
+
+        $this->assertEqualsWithDelta(5, $service->scrapeTimeoutForTest(new ExtractionBudget(5), heal: true), 1);
+    }
+
     public function test_the_scrape_timeout_is_at_least_one_second(): void
     {
-        $service = $this->timeoutService(budgetSeconds: 2, healFloorSeconds: 5);
+        $service = $this->timeoutService(budgetSeconds: 0, healFloorSeconds: 5);
 
-        $this->assertSame(1, $service->scrapeTimeoutForTest(new ExtractionBudget(2), heal: true));
+        $this->assertSame(1, $service->scrapeTimeoutForTest(new ExtractionBudget(0), heal: true));
     }
 
     protected function timeoutService(int $budgetSeconds, int $healFloorSeconds, ?int $timeout = null): MetaExtractionService

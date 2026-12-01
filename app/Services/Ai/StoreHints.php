@@ -2,8 +2,6 @@
 
 namespace App\Services\Ai;
 
-use Illuminate\Support\Str;
-
 /**
  * Short plain-text hints about a store for the AI prompts, for example "the first
  * price is the current price, the second is the old price".
@@ -26,7 +24,7 @@ class StoreHints
 
         $text = trim(strip_tags($hints));
 
-        return $text === '' ? null : Str::limit($text, self::MAX_LENGTH, '');
+        return $text === '' ? null : mb_substr($text, 0, self::MAX_LENGTH, 'UTF-8');
     }
 
     /**

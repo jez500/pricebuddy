@@ -168,4 +168,22 @@ class AppSettingsAiEncryptionTest extends TestCase
             ->call('save')
             ->assertHasFormErrors(['integrated_services.ai.providers.0.base_url' => 'required']);
     }
+
+    /**
+     * The OpenAI-compatible driver has no default model, so the provider needs one.
+     */
+    public function test_an_openai_compatible_provider_requires_a_model(): void
+    {
+        Livewire::test(AppSettingsPage::class)
+            ->fillForm([
+                'integrated_services.ai.enabled' => true,
+                'integrated_services.ai.providers' => [
+                    ['id' => 'p1', 'name' => 'llama.cpp', 'type' => 'openai-compatible', 'base_url' => 'http://localhost:8080/v1',
+                        'model' => '', 'timeout_seconds' => 60, 'max_tokens' => 2000, 'temperature' => 0.2],
+                ],
+                'integrated_services.ai.default_provider_id' => 'p1',
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['integrated_services.ai.providers.0.model' => 'required']);
+    }
 }

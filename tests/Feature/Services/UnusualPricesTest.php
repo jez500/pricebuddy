@@ -66,4 +66,36 @@ class UnusualPricesTest extends TestCase
         $this->assertCount(1, $ids);
         $this->assertSame(40.0, (float) Price::query()->findOrFail($ids[0])->price);
     }
+
+    /**
+     * Today's price can be unusual too. The meter keeps today's price in its
+     * range, but the history still finds the record.
+     */
+    public function test_it_finds_an_unusual_price_today(): void
+    {
+        $prices = array_merge(array_fill(0, 30, 100.0), [20.0]);
+        $product = $this->product($prices);
+
+        $ids = UnusualPrices::for($product)->priceIds();
+
+        $this->assertCount(1, $ids);
+        $this->assertSame(20.0, (float) Price::query()->findOrFail($ids[0])->price);
+        $this->assertTrue(UnusualPrices::for($product)->exists());
+    }
+
+    /**
+     * Under "Ignore if under", a price is unusual. Above it, the price is real.
+     */
+    public function test_the_floor_decides_which_records_are_unusual(): void
+    {
+        $prices = array_merge(array_fill(0, 30, 100.0), [60.0, 20.0], array_fill(0, 5, 100.0));
+        $product = $this->product($prices);
+        $product->forceFill(['ignore_price_below' => 50])->saveQuietly();
+        $product = $product->fresh();
+
+        $ids = UnusualPrices::for($product)->priceIds();
+
+        $this->assertCount(1, $ids);
+        $this->assertSame(20.0, (float) Price::query()->findOrFail($ids[0])->price);
+    }
 }

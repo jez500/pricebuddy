@@ -256,6 +256,8 @@ class StoreResource extends Resource
                     ->rows(3)
                     ->maxLength(StoreHints::MAX_LENGTH)
                     ->hidden(fn (): bool => ! IntegrationHelper::isFeatureEnabled(AiFeature::Extraction) && ! IntegrationHelper::isFeatureEnabled(AiFeature::Healing))
+                    // A save with AI turned off keeps the hints.
+                    ->dehydratedWhenHidden()
                     ->columnSpanFull(),
             ], columns: 1),
 

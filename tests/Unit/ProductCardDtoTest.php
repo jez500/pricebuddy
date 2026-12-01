@@ -217,4 +217,13 @@ class ProductCardDtoTest extends TestCase
 
         $this->assertSame([1.0, 100.0, 0], ProductCardDto::meterRange($days, 100.0, 100.0, 1.0));
     }
+
+    /**
+     * When the price range leaves out every day, nothing is unusual. The meter keeps every day.
+     */
+    public function test_a_range_that_leaves_out_every_day_leaves_out_nothing(): void
+    {
+        $this->assertSame([20.0, 30.0, 0], ProductCardDto::meterRange([20.0, 30.0, 20.0], 20.0, 30.0, 20.0, floor: 50.0));
+        $this->assertSame([200.0, 300.0, 0], ProductCardDto::meterRange([200.0, 300.0], 200.0, 300.0, 300.0, ceiling: 100.0));
+    }
 }

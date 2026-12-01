@@ -472,6 +472,14 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
         $this->pendingDeletionCount = 0;
         $this->priceChangeCache = null;
         $this->product->refresh();
+        UnusualPrices::forget($this->product);
+
+        // Without unusual prices the toggle hides, so its filter turns off too.
+        if ($this->onlyUnusual && ! $this->hasUnusualPrices()) {
+            $this->filters['unusual_only'] = false;
+            $this->onlyUnusual = false;
+        }
+
         $this->resetPage();
         $this->flushCachedTableRecords();
         $this->dispatch(self::UPDATED_EVENT);
