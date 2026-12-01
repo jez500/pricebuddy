@@ -47,7 +47,7 @@ class UrlsTableWidget extends BaseWidget
             ->first(fn (PriceCacheDto $cache): bool => $cache->getUrlId() === $record->id);
 
         return $table
-            ->heading('Product URLs')
+            ->heading(__('Product URLs'))
             ->description(__('Changes to listings save straight away. Save changes applies to the other tabs.'))
             ->query(
                 $product->urls()->with(['store', 'product'])->getQuery()
@@ -56,39 +56,39 @@ class UrlsTableWidget extends BaseWidget
                 Tables\Columns\Layout\Split::make([
                     Tables\Columns\Layout\Stack::make([
                         Tables\Columns\TextColumn::make('store.name')
-                            ->label('Store'),
+                            ->label(__('Store')),
                         Tables\Columns\TextColumn::make('url')
-                            ->label('URL')
+                            ->label(__('URL'))
                             ->color('gray')
                             ->formatStateUsing(fn (string $state): HtmlString => new HtmlString('<a href="'.$state.'" title="'.$state.'" target="_blank">'.Str::limit($state, 80).'</a>')
                             ),
                     ]),
                     Tables\Columns\TextColumn::make('variant_label')
-                        ->label('Variant')
+                        ->label(__('Variant'))
                         ->getStateUsing(fn (Url $record): ?string => $record->variantLabel())
                         ->grow(false)
                         ->badge()
                         ->icon('heroicon-m-tag')
                         ->color('gray'),
                     Tables\Columns\TextColumn::make('ignore_shipping')
-                        ->label('Shipping')
+                        ->label(__('Shipping'))
                         ->getStateUsing(fn (Url $record): ?string => $record->ignore_shipping ? __('No shipping') : null)
                         ->grow(false)
                         ->badge()
                         ->color('gray'),
                     Tables\Columns\TextColumn::make('price_factor')
-                        ->label('Pack')
+                        ->label(__('Pack'))
                         ->getStateUsing(fn (Url $record): ?string => self::packLabel($record, $product))
                         ->grow(false)
                         ->badge()
                         ->color('gray'),
                     Tables\Columns\TextColumn::make('last_price')
-                        ->label('Price')
+                        ->label(__('Price'))
                         ->getStateUsing(fn (Url $record): ?string => $cacheFor($record)?->getPriceFormatted())
                         ->weight('bold')
                         ->grow(false),
                     Tables\Columns\TextColumn::make('check_status')
-                        ->label('Status')
+                        ->label(__('Status'))
                         ->getStateUsing(fn (Url $record): ?string => self::checkStatus($cacheFor($record), $record))
                         ->badge()
                         ->color(fn (Url $record): string => self::checkFailed($cacheFor($record), $record) ? 'warning' : 'gray')
@@ -103,7 +103,7 @@ class UrlsTableWidget extends BaseWidget
                     Tables\Actions\EditAction::make()
                         ->form(fn (Url $record): array => [
                             TextInput::make('url')
-                                ->label('URL')
+                                ->label(__('URL'))
                                 ->required()
                                 ->rules(fn (Get $get): array => [StoreUrl::forVariant((array) $get('variant'))])
                                 ->live(onBlur: true)
@@ -149,7 +149,7 @@ class UrlsTableWidget extends BaseWidget
                         })
                         ->after(function (Url $record) {
                             Notification::make('url_updated')
-                                ->title('URL updated')
+                                ->title(__('URL updated'))
                                 ->success()
                                 ->send();
                         }),

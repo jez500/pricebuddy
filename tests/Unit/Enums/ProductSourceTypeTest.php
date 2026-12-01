@@ -3,7 +3,7 @@
 namespace Tests\Unit\Enums;
 
 use App\Enums\ProductSourceType;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class ProductSourceTypeTest extends TestCase
 {

@@ -62,8 +62,8 @@
         <table class="w-full text-sm border-collapse table-fixed">
             <thead>
                 <tr class="border-b border-gray-200 dark:border-white/10 text-left">
-                    <th class="py-2 pr-4 font-semibold w-1/3">Field</th>
-                    <th class="py-2 pr-4 font-semibold w-1/3">Scraped</th>
+                    <th class="py-2 pr-4 font-semibold w-1/3">{{ __('Field') }}</th>
+                    <th class="py-2 pr-4 font-semibold w-1/3">{{ __('Scraped') }}</th>
                     @if ($hasAi)
                         <th class="py-2 pr-4 font-semibold w-1/3">AI ✨</th>
                     @endif
@@ -72,7 +72,7 @@
             <tbody>
                 @foreach ($fields as $key => $label)
                     <tr class="border-b border-gray-100 dark:border-white/5 align-top">
-                        <td class="py-2 pr-4 font-medium text-gray-500 dark:text-gray-400">{{ $label }}</td>
+                        <td class="py-2 pr-4 font-medium text-gray-500 dark:text-gray-400">{{ __($label) }}</td>
 
                         <td class="py-2 pr-4">
                             {{-- Scraper has no currency field; AI may. --}}
@@ -80,7 +80,7 @@
                             @if ($key === 'image' && $isUrl($scrapedVal))
                                 <img src="{{ $scrapedVal }}" alt="" class="h-16 w-16 rounded object-contain bg-white" />
                             @elseif ($key === 'availability' && filled($scrapedVal))
-                                {{ $resolvedStatus->getLabel() }}@if ($matchedRule) <span class="text-gray-400">— matched {{ $matchedRule }}</span>@elseif ($isSchemaOrgAvailability) <span class="text-gray-400">— inferred from schema.org</span>@elseif ($resolvedStatus === $configuredDefault) <span class="text-gray-400">— no match (default)</span>@endif
+                                {{ $resolvedStatus->getLabel() }}@if ($matchedRule) <span class="text-gray-400">— {{ __('matched :rule', ['rule' => $matchedRule]) }}</span>@elseif ($isSchemaOrgAvailability) <span class="text-gray-400">— {{ __('inferred from schema.org') }}</span>@elseif ($resolvedStatus === $configuredDefault) <span class="text-gray-400">— {{ __('no match (default)') }}</span>@endif
                             @elseif (filled($scrapedVal))
                                 <span class="break-words">{{ $scrapedVal }}</span>
                             @else
@@ -105,7 +105,7 @@
 
                 @if ($hasAi)
                     <tr class="border-b border-gray-100 dark:border-white/5">
-                        <td class="py-2 pr-4 font-medium text-gray-500 dark:text-gray-400">Confidence</td>
+                        <td class="py-2 pr-4 font-medium text-gray-500 dark:text-gray-400">{{ __('Confidence') }}</td>
                         <td class="py-2 pr-4"><span class="text-gray-400">—</span></td>
                         <td class="py-2 pr-4">@if (filled(data_get($ai, 'confidence'))){{ number_format((float) data_get($ai, 'confidence'), 2) }}@else<span class="text-gray-400">—</span>@endif</td>
                     </tr>
@@ -151,7 +151,7 @@
 
         @if (filled(data_get($scrape, 'errors')))
             <div class="mt-6">
-                <x-filament::section heading="Errors">
+                <x-filament::section :heading="__('Errors')">
                     <code class="block whitespace-pre-wrap break-all text-xs">{{ json_encode(data_get($scrape, 'errors'), JSON_PRETTY_PRINT) }}</code>
                 </x-filament::section>
             </div>
@@ -159,7 +159,7 @@
 
         @if (filled(data_get($scrape, 'body')))
             <div class="mt-6">
-                <x-filament::section heading="Raw HTML body" collapsible collapsed>
+                <x-filament::section :heading="__('Raw HTML body')" collapsible collapsed>
                     <code class="block whitespace-pre-wrap break-all max-h-96 overflow-auto text-xs">{{ data_get($scrape, 'body') }}</code>
                 </x-filament::section>
             </div>

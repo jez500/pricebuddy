@@ -24,15 +24,15 @@ trait HasPastPricesFields
      * @param  bool  $offerNewOnly  whether "New prices only" is a choice
      * @return array<int, Component>
      */
-    protected static function makePastPricesFields(\Closure $changed, bool $dehydrated = true, bool $offerNewOnly = true, string $label = 'Apply the new settings to'): array
+    protected static function makePastPricesFields(\Closure $changed, bool $dehydrated = true, bool $offerNewOnly = true, ?string $label = null): array
     {
         return [
             Radio::make(self::PAST_PRICES_APPLY)
-                ->label($label)
+                ->label($label ?? __('Apply the new settings to'))
                 ->options(array_filter([
-                    'all' => 'All past prices',
-                    'since' => 'Prices since a date',
-                    'new' => $offerNewOnly ? 'New prices only' : null,
+                    'all' => __('All past prices'),
+                    'since' => __('Prices since a date'),
+                    'new' => $offerNewOnly ? __('New prices only') : null,
                 ]))
                 ->afterStateHydrated(fn (Radio $component, ?string $state) => $component->state($state ?? 'all'))
                 ->live()
@@ -40,7 +40,7 @@ trait HasPastPricesFields
                 ->visible($changed)
                 ->columnSpanFull(),
             DatePicker::make(self::PAST_PRICES_SINCE)
-                ->label('Since')
+                ->label(__('Since'))
                 ->maxDate(now())
                 ->required()
                 ->dehydrated($dehydrated)

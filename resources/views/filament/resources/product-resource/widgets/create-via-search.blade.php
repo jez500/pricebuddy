@@ -6,7 +6,7 @@
 
     @if (! $product)
         <h3 class="fi-header-heading my-6 text-2xl font-bold tracking-tight text-gray-950 dark:text-white" id="searchHeading">
-            Or search for a product
+            {{ __('Or search for a product') }}
         </h3>
     @endif
 

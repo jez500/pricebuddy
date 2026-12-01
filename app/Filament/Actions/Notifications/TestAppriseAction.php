@@ -50,8 +50,8 @@ class TestAppriseAction extends Action
 
         if (empty($baseUrl) || empty($token)) {
             Notification::make()
-                ->title('Error')
-                ->body('Please save your Apprise settings first')
+                ->title(__('Error'))
+                ->body(__('Please save your Apprise settings first'))
                 ->danger()
                 ->send();
 
@@ -70,8 +70,8 @@ class TestAppriseAction extends Action
             $this->success();
         } catch (RequestException|Exception $e) {
             Notification::make()
-                ->title('Failed to send test notification')
-                ->body('Error: '.$e->getMessage())
+                ->title(__('Failed to send test notification'))
+                ->body(__('Error: :message', ['message' => $e->getMessage()]))
                 ->danger()
                 ->send();
         }

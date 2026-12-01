@@ -105,7 +105,7 @@ class ProductCardDetail extends Component implements HasActions, HasForms
                 $this->product->delete();
 
                 Notification::make('deleted_product')
-                    ->title('Product deleted')
+                    ->title(__('Product deleted'))
                     ->success()
                     ->send();
 

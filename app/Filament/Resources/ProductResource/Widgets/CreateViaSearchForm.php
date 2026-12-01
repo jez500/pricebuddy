@@ -140,7 +140,7 @@ class CreateViaSearchForm extends Widget implements HasForms
 
             Notification::make('searchJobAlreadyInProgress')
                 ->title(__('Search job already in progress'))
-                ->body(__('Started '.Carbon::parse($inProgress)->diffForHumans()))
+                ->body(__('Started :ago', ['ago' => Carbon::parse($inProgress)->diffForHumans()]))
                 ->warning()
                 ->send();
         }

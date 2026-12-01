@@ -8,6 +8,7 @@ use App\Enums\ProductSourceType;
 use App\Filament\Actions\RowActionMenu;
 use App\Filament\Concerns\HasScraperTrait;
 use App\Filament\Resources\ProductSourceResource\Pages;
+use App\Filament\Traits\HasTranslatedLabels;
 use App\Models\ProductSource;
 use App\Rules\ContainsSearchTermPlaceholder;
 use Filament\Forms;
@@ -21,7 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ProductSourceResource extends Resource
 {
-    use HasScraperTrait;
+    use HasScraperTrait, HasTranslatedLabels;
 
     protected static ?string $model = ProductSource::class;
 
@@ -37,32 +38,32 @@ class ProductSourceResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Section::make('Basics')->schema([
+                Forms\Components\Section::make(__('Basics'))->schema([
                     Forms\Components\TextInput::make('name')
                         ->required()
-                        ->hintIcon(Icons::Help->value, 'The name of the source, e.g. Deals-r-us, Amazon, etc.')
+                        ->hintIcon(Icons::Help->value, __('The name of the source, e.g. Deals-r-us, Amazon, etc.'))
                         ->maxLength(255),
                     Forms\Components\TextInput::make('search_url')
                         ->required()
                         ->rules([new ContainsSearchTermPlaceholder])
-                        ->hintIcon(Icons::Help->value, 'The URL to search for products, substitute :search_term for the search term'),
+                        ->hintIcon(Icons::Help->value, __('The URL to search for products, substitute :search_term for the search term')),
                     Forms\Components\Select::make('type')
                         ->options(ProductSourceType::class)
-                        ->hintIcon(Icons::Help->value, 'A deals site aggregates products from multiple sites, an online store sells products')
+                        ->hintIcon(Icons::Help->value, __('A deals site aggregates products from multiple sites, an online store sells products'))
                         ->required()
                         ->live(),
                     Forms\Components\Select::make('store_id')
-                        ->label('Associated Store')
+                        ->label(__('Associated Store'))
                         ->relationship('store', 'name')
                         ->visible(fn (Get $get) => $get('type') === ProductSourceType::OnlineStore->value)
-                        ->hintIcon(Icons::Help->value, 'Link to existing store for scraping product pages'),
+                        ->hintIcon(Icons::Help->value, __('Link to existing store for scraping product pages')),
                     Forms\Components\Select::make('status')
                         ->required()
                         ->options(ProductSourceStatus::class)
                         ->default(ProductSourceStatus::Active),
                     Forms\Components\Select::make('weight')
-                        ->label('Priority order')
-                        ->hintIcon(Icons::Help->value, 'The lower the number, the higher priority')
+                        ->label(__('Priority order'))
+                        ->hintIcon(Icons::Help->value, __('The lower the number, the higher priority'))
                         ->default(0)
                         ->options(collect(range(-50, 50))->mapWithKeys(fn ($value) => [strval($value) => strval($value)])->all()),
 
@@ -71,31 +72,31 @@ class ProductSourceResource extends Resource
                     ->live(),
 
                 Forms\Components\Group::make([
-                    Forms\Components\Section::make('Search result item strategy')->schema([
+                    Forms\Components\Section::make(__('Search result item strategy'))->schema([
                         Forms\Components\Group::make(self::makeStrategyInput('list_container'))->columns(2),
-                    ])->description('Wrapper for a single search result'),
-                    Forms\Components\Section::make('Product title')->schema([
+                    ])->description(__('Wrapper for a single search result')),
+                    Forms\Components\Section::make(__('Product title'))->schema([
                         Forms\Components\Group::make(self::makeStrategyInput('product_title'))->columns(2),
-                    ])->description('Title within the search result item'),
-                    Forms\Components\Section::make('Product url')->schema([
+                    ])->description(__('Title within the search result item')),
+                    Forms\Components\Section::make(__('Product url'))->schema([
                         Forms\Components\Group::make(self::makeStrategyInput('product_url'))->columns(2),
                         Forms\Components\Toggle::make('product_url.url_decode')
-                            ->label('Decode URL')
+                            ->label(__('Decode URL'))
                             ->columns(2)
-                            ->hintIcon(Icons::Help->value, 'Useful if the url is extracted url parameters')
+                            ->hintIcon(Icons::Help->value, __('Useful if the url is extracted url parameters'))
                             ->default(false),
-                    ])->description('Product URL within the search result item'),
+                    ])->description(__('Product URL within the search result item')),
                 ])
                     ->columnSpanFull()
-                    ->label('Extraction strategy')
+                    ->label(__('Extraction strategy'))
                     ->statePath('extraction_strategy'),
 
                 self::getScraperSettings(),
 
-                Forms\Components\Section::make('Notes')->schema([
+                Forms\Components\Section::make(__('Notes'))->schema([
                     Forms\Components\RichEditor::make('notes')
                         ->hiddenLabel(true),
-                ])->description('Additional notes regarding this source and how to scrape its content'),
+                ])->description(__('Additional notes regarding this source and how to scrape its content')),
             ]);
     }
 

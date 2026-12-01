@@ -147,7 +147,7 @@
                                 ? round($priceCache->getHoursSinceLastScrape(), 2)
                                 : 'never'
                         ]),
-                        'label' => __('Last scrape '.ceil($priceCache->getHoursSinceLastScrape()).'hrs ago'),
+                        'label' => __('Last scrape :hours hrs ago', ['hours' => ceil($priceCache->getHoursSinceLastScrape())]),
                         'color' => 'warning',
                     ])
                 </div>

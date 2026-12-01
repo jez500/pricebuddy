@@ -25,8 +25,8 @@
         @endif
     @endforeach
     @if ($age)
-        <div class="text-xs text-gray-500 dark:text-gray-400 pr-2" title="First price on: {{ $age->toDateString() }}">
-            Age: {{ $age->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE, short: true) }}
+        <div class="text-xs text-gray-500 dark:text-gray-400 pr-2" title="{{ __('First price on: :date', ['date' => $age->toDateString()]) }}">
+            {{ __('Age: :age', ['age' => $age->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE, short: true)]) }}
         </div>
     @endif
     @if (! empty($nextCheck))

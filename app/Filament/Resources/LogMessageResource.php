@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Enums\LogLevels;
 use App\Filament\Actions\RowActionMenu;
 use App\Filament\Resources\LogMessageResource\Pages;
+use App\Filament\Traits\HasTranslatedLabels;
 use App\Providers\Filament\AdminPanelProvider;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -18,6 +19,8 @@ use Yoeriboven\LaravelLogDb\Models\LogMessage;
 
 class LogMessageResource extends Resource
 {
+    use HasTranslatedLabels;
+
     protected static ?string $model = LogMessage::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-information-circle';
@@ -65,7 +68,7 @@ class LogMessageResource extends Resource
             ->filters([
                 SelectFilter::make('level_name')
                     ->options(LogLevels::class)
-                    ->label('Level')
+                    ->label(__('Level'))
                     ->native(false),
             ])
             ->actions([

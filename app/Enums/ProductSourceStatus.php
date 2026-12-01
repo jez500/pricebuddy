@@ -14,9 +14,9 @@ enum ProductSourceStatus: string implements HasColor, HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::Active => 'Active',
-            self::Inactive => 'Inactive',
-            self::Draft => 'Draft',
+            self::Active => __('Active'),
+            self::Inactive => __('Inactive'),
+            self::Draft => __('Draft'),
         };
     }
 
