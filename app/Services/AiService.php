@@ -14,7 +14,6 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Contracts\Tool;
-use Laravel\Ai\Responses\StructuredAgentResponse;
 use Throwable;
 
 class AiService
@@ -88,7 +87,7 @@ class AiService
 
             $this->health->recordSuccess($provider);
 
-            return $response instanceof StructuredAgentResponse ? $response->toArray() : null;
+            return $response->toArray();
         } catch (Throwable $e) {
             $this->health->recordFailure($provider);
 
@@ -128,7 +127,7 @@ class AiService
 
             $this->health->recordSuccess($provider);
 
-            return $response instanceof StructuredAgentResponse ? $response->toArray() : null;
+            return $response->toArray();
         } catch (Throwable $e) {
             $this->health->recordFailure($provider);
 
