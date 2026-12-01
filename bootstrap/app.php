@@ -59,7 +59,6 @@ $app = Application::configure(basePath: dirname(__DIR__))
 // E_NOTICE later in the request, so the notice is not thrown and no 500
 // occurs. No Laravel core files are modified.
 //
-// See handoff.md for the full root-cause analysis and empirical evidence.
 $app->instance('php.error_reporting_startup', error_reporting());
 
 return $app;

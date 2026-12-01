@@ -25,7 +25,6 @@ use Illuminate\Support\ServiceProvider;
  * 'php.error_reporting_startup' application instance. No Laravel core files
  * are modified.
  *
- * @see handoff.md
  */
 class ErrorReportingServiceProvider extends ServiceProvider
 {
