@@ -61,7 +61,7 @@
                         </select>
                         {{-- The label stays next to its select when the controls wrap. --}}
                         <span class="pb-dash-watch__field">
-                            <label for="pb-view-mode" class="pb-dash-watch__label">{{ __('View') }}</label>
+                            <label for="pb-view-mode" class="pb-dash-watch__label">{{ __('Show as') }}</label>
                             <select id="pb-view-mode" class="pb-dash-select" wire:model.live="viewMode">
                                 @foreach (ProductStats::VIEW_OPTIONS as $value => $label)
                                     <option value="{{ $value }}">{{ __($label) }}</option>
