@@ -67,8 +67,8 @@ class MetaExtractionService
     {
         $result = ScrapeUrl::new($url)
             ->setMaxAttempts(1)
-            ->setConnectTimeout($this->scrapeTimeout($budget, $heal))
-            ->setRequestTimeout($this->scrapeTimeout($budget, $heal))
+            ->setConnectTimeout($this->scrapeTimeout($budget, $this->canHeal($store, $heal)))
+            ->setRequestTimeout($this->scrapeTimeout($budget, $this->canHeal($store, $heal)))
             ->setLogErrors(false)
             ->setSendUiNotifications(false)
             ->scrape([
@@ -193,6 +193,18 @@ class MetaExtractionService
     }
 
     /**
+     * Whether healing can run: the caller asks for it, the store does not turn
+     * it off, and an AI provider handles healing. Only then does the scrape
+     * leave the heal floor for it.
+     */
+    protected function canHeal(?Store $store, bool $heal): bool
+    {
+        return $heal
+            && ! ($store->ai_self_healing_disabled ?? false)
+            && IntegrationHelper::resolveFeatureProvider(AiFeature::Healing, $store) !== null;
+    }
+
+    /**
      * The scrape gets the budget that is left. When the caller asks for healing, the
      * scrape leaves the heal floor for the AI agent. A timeout given to the constructor
      * caps the scrape.
@@ -221,7 +233,7 @@ class MetaExtractionService
      */
     protected function extractWithAutoCreate(string $url, bool $heal, ExtractionBudget $budget, HealingOutcomeDto $outcome): array
     {
-        $autoCreateStore = AutoCreateStore::new($url, timeout: $this->scrapeTimeout($budget, $heal))
+        $autoCreateStore = AutoCreateStore::new($url, timeout: $this->scrapeTimeout($budget, $this->canHeal(null, $heal)))
             ->setLogErrors(false);
 
         $detected = $autoCreateStore->detect();
