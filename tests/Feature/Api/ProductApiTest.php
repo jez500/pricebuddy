@@ -622,6 +622,21 @@ class ProductApiTest extends TestCase
             ]]]);
     }
 
+    /**
+     * The stats leave out the days outside the price range. The daily series keeps them.
+     */
+    public function test_detail_insights_stats_use_the_price_range(): void
+    {
+        $product = $this->productWithInsights();
+        $product->update(['ignore_price_below' => 100, 'ignore_price_above' => 115]);
+
+        $this->getJson("/api/products/{$product->id}?include=insights")
+            ->assertOk()
+            ->assertJsonPath('data.insights.stats.lowest', 100)
+            ->assertJsonPath('data.insights.stats.highest', 110)
+            ->assertJsonCount(4, 'data.insights.dailyBest');
+    }
+
     public function test_detail_excludes_insights_by_default(): void
     {
         $product = $this->productWithInsights();

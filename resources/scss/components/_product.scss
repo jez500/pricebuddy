@@ -194,12 +194,14 @@
 .pb-verdict {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
 
+    // Both columns fill the panel height, so the verdict tint reaches the bottom.
+    // The content sits in the middle.
     &__main {
         flex: 1 1 420px;
         display: flex;
         flex-direction: column;
+        justify-content: center;
         gap: 14px;
         padding: 24px;
         border-right: 1px solid var(--pb-border);
@@ -311,17 +313,36 @@
         flex: 1 1 360px;
         display: flex;
         flex-direction: column;
+        justify-content: center;
         gap: 30px;
         padding: 24px;
     }
 
-    // Low, average and high under the meter, as pills.
-    .pb-meter__labels span {
-        display: inline-block;
-        background: var(--pb-surface-2);
-        padding: 2px 7px;
-        border-radius: 10px;
-        box-shadow: 0 0 0 1px var(--pb-border);
+    // The meter title, with the unusual prices note on its right.
+    &__side-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px 12px;
+        margin-bottom: 14px;
+
+        .pb-verdict__side-title { margin: 0; }
+    }
+
+    // Amber, because a bad reading is a system-health problem, not a price verdict.
+    &__unusual {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--pb-warn-text);
+        text-decoration: none;
+
+        svg { flex: none; }
+
+        &[href]:hover { text-decoration: underline; }
     }
 
     &__side-title {
@@ -383,9 +404,24 @@
     }
 
     &__value {
+        display: flex;
+        align-items: center;
+        gap: 6px;
         margin-top: 2px;
         font-size: 18px;
         font-weight: 700;
+    }
+
+    // A low that the meter leaves out: an amber icon the size of the price.
+    // The text is its tooltip.
+    &__flag {
+        display: inline-flex;
+        color: var(--pb-warn-text);
+
+        svg {
+            width: 1em;
+            height: 1em;
+        }
     }
 
     &__note {
@@ -393,27 +429,13 @@
         color: var(--pb-muted);
     }
 
-    // A low that the meter leaves out. Amber, because a bad reading is a
-    // system-health problem, not a price verdict.
-    &__note--warn {
-        display: flex;
-        align-items: flex-start;
-        gap: 4px;
-        margin-top: 4px;
-        color: var(--pb-warn-text);
-
-        // The icon keeps its size and sits on the first line when the text wraps.
-        svg {
-            flex: none;
-            margin-top: 2px;
-        }
-    }
-
-    &--alert {
+    // A reached target. Two classes, so it wins over the tint of the tiles in the verdict panel.
+    &.pb-tile--alert {
         background: color-mix(in srgb, var(--pb-alert-bg) 50%, var(--pb-surface));
         box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pb-alert) 30%, transparent);
 
         .pb-tile__label,
+        .pb-tile__value,
         .pb-tile__note {
             color: var(--pb-alert-text);
         }

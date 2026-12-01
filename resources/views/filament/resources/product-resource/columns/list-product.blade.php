@@ -31,7 +31,7 @@
                 <span class="pb-pill pb-pill--tag">{{ $tag->name }}</span>
             @endforeach
             @if ($card->alertText)
-                <span class="pb-pill pb-pill--alert">{{ $card->alertText }}</span>
+                <span class="pb-pill pb-pill--{{ $product->is_notified_price ? 'alert' : 'fair' }}">{{ $card->alertText }}</span>
             @endif
             @if ($card->failedListingCount > 0)
                 <span class="pb-pill pb-pill--health">

@@ -331,7 +331,7 @@ class ProductResource extends Resource
                                     ->columnSpanFull(),
                             ]),
 
-                            self::makeSection('Price range validation', __('Ignore scraped prices outside this range. A check that finds one saves no price and shows as failed. Saved prices do not change. To remove them, filter the price history by price and delete them.'), [
+                            self::makeSection('Price range validation', __('Ignore scraped prices outside this range. A check that finds one saves no price and shows as failed. Saved prices do not change. To remove them, filter the price history by price and delete them. The price meter also uses this range to find unusual prices.'), [
                                 TextInput::make('ignore_price_below')
                                     ->label('Ignore if under')
                                     ->nullable()

@@ -151,11 +151,17 @@ class ViewProductOverviewTest extends TestCase
             ->addUrlWithPrices('https://example.com/item', $prices)
             ->create(['user_id' => $this->user->id]);
 
+        $historyUrl = e($product->view_url.'?tab=history&unusual=1');
+
         $this->get(ProductResource::getUrl('view', ['record' => $product->fresh()]))
             ->assertOk()
-            ->assertSee('1 unusual price left out of the range')
-            ->assertSeeInOrder(['12-month low', '$40.00', 'Unusual reading, left out of the meter'])
-            ->assertSee('pb-tile__note--warn', false);
+            // The note sits next to the meter title and links to the unusual prices.
+            ->assertSeeInOrder(['Where today', '1 unusual price left out', 'pb-meter'], false)
+            ->assertSee('href="'.$historyUrl.'" class="pb-verdict__unusual"', false)
+            ->assertDontSee('left out of the range')
+            // The tile shows only an icon next to the price. The text is its tooltip.
+            ->assertSeeInOrder(['12-month low', '$40.00', 'pb-tile__flag'], false)
+            ->assertSee('Unusual reading, left out');
     }
 
     public function test_tabs_have_tab_semantics_and_open_from_the_url(): void
@@ -497,5 +503,44 @@ class ViewProductOverviewTest extends TestCase
         $html = (string) $this->get(ProductResource::getUrl('view', ['record' => $product]))->getContent();
 
         $this->assertStringNotContainsString('pb-details__find', $html);
+    }
+
+    /**
+     * The Insights tab flags an unusual low the same way as Overview: an icon next to the price.
+     */
+    public function test_the_insights_tab_flags_an_unusual_low_like_overview(): void
+    {
+        $prices = array_map(fn (int $day): float => 98.0 + ($day % 7), range(1, 30));
+        array_splice($prices, 10, 0, [40.0]);
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/item', $prices)
+            ->create(['user_id' => $this->user->id]);
+
+        $response = $this->get(ProductResource::getUrl('view', ['record' => $product->fresh()]))->assertOk();
+        $link = 'href="'.e($product->view_url.'?tab=history&unusual=1').'" class="pb-tile__flag"';
+
+        $response->assertDontSee('left out of the meter');
+        $this->assertSame(2, substr_count($response->getContent(), $link));
+    }
+
+    /**
+     * The target tile is neutral until the target is reached, like the alert badge on the card.
+     */
+    public function test_the_target_tile_is_purple_only_when_reached(): void
+    {
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/item', [120.0, 100.0])
+            ->create(['user_id' => $this->user->id, 'notify_price' => 50]);
+
+        $this->get(ProductResource::getUrl('view', ['record' => $product->fresh()]))
+            ->assertOk()
+            ->assertSee('Your target')
+            ->assertDontSee('pb-tile--alert', false);
+
+        $product->update(['notify_price' => 150]);
+
+        $this->get(ProductResource::getUrl('view', ['record' => $product->fresh()]))
+            ->assertOk()
+            ->assertSee('pb-tile pb-tile--alert', false);
     }
 }

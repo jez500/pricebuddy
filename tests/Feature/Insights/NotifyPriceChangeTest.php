@@ -77,4 +77,19 @@ class NotifyPriceChangeTest extends TestCase
         $this->assertNotNull($tracker);
         $this->assertSame(95.0, (float) $tracker['target']);
     }
+
+    /**
+     * The price range sets which prices the 12-month stats use, so a new range rebuilds the insights.
+     */
+    public function test_changing_the_price_range_dispatches_event(): void
+    {
+        $product = Product::factory()->create(['user_id' => $this->user->id]);
+
+        Event::fake([NotifyPriceChangeEvent::class]);
+
+        $product->update(['ignore_price_below' => 10]);
+        $product->update(['ignore_price_above' => 500]);
+
+        Event::assertDispatchedTimes(NotifyPriceChangeEvent::class, 2);
+    }
 }

@@ -400,4 +400,70 @@ class PriceHistoryTableTest extends TestCase
         Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
             ->assertDontSee('of zero or less');
     }
+
+    /**
+     * A product whose history has one unusual low day (40 among prices near 100).
+     */
+    private function productWithUnusualLow(): Product
+    {
+        $prices = array_map(fn (int $day): float => 98.0 + ($day % 7), range(1, 30));
+        array_splice($prices, 10, 0, [40.0]);
+
+        return Product::factory()->for($this->user)
+            ->addUrlWithPrices('https://unusual.example/item', $prices)
+            ->create(['notify_price' => null, 'notify_percent' => null])
+            ->fresh();
+    }
+
+    public function test_the_unusual_toggle_shows_only_when_there_are_unusual_prices(): void
+    {
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
+            ->assertDontSee('Unusual prices only');
+
+        Livewire::test(PriceHistoryTable::class, ['record' => $this->productWithUnusualLow()->id])
+            ->assertSee('Unusual prices only')
+            ->assertSee('Prices far from the usual range for a day or two.');
+    }
+
+    public function test_the_unusual_toggle_shows_only_the_unusual_prices(): void
+    {
+        $product = $this->productWithUnusualLow();
+        $unusual = Price::query()->whereIn('url_id', $product->urls()->select('id'))->where('price', 40)->firstOrFail();
+        $usual = Price::query()->whereIn('url_id', $product->urls()->select('id'))->where('price', '>', 90)->first();
+
+        Livewire::test(PriceHistoryTable::class, ['record' => $product->id])
+            ->set('filters.unusual_only', true)
+            ->assertCanSeeTableRecords([$unusual])
+            ->assertCanNotSeeTableRecords([$usual]);
+    }
+
+    /**
+     * The verdict and the product cards link to ?tab=history&unusual=1.
+     */
+    public function test_a_deep_link_turns_the_unusual_filter_on(): void
+    {
+        $product = $this->productWithUnusualLow();
+        $unusual = Price::query()->whereIn('url_id', $product->urls()->select('id'))->where('price', 40)->firstOrFail();
+        $usual = Price::query()->whereIn('url_id', $product->urls()->select('id'))->where('price', '>', 90)->first();
+
+        Livewire::test(PriceHistoryTable::class, ['record' => $product->id, 'unusualOnly' => true])
+            ->assertSet('filters.unusual_only', true)
+            ->assertCanSeeTableRecords([$unusual])
+            ->assertCanNotSeeTableRecords([$usual]);
+    }
+
+    public function test_the_product_page_passes_the_deep_link_to_the_table(): void
+    {
+        $product = $this->productWithUnusualLow();
+
+        $html = (string) $this->get(ProductResource::getUrl('view', ['record' => $product]).'?tab=history&unusual=1')
+            ->assertOk()
+            ->getContent();
+
+        // The table loads lazily. Its mount arguments are in the base64 lazy-load payload.
+        preg_match_all('/__lazyLoad\(&#039;([^&]+)&#039;\)/', $html, $matches);
+        $payloads = implode(' ', array_map(fn (string $encoded): string => (string) base64_decode($encoded), $matches[1]));
+
+        $this->assertStringContainsString('"unusualOnly":true', $payloads);
+    }
 }

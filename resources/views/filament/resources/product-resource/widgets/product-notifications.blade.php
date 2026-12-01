@@ -11,7 +11,7 @@
             </div>
         </x-slot>
 
-        @if ($editUrl)
+        @if ($editUrl && ! empty($alerts))
             <x-slot name="headerEnd">
                 <x-filament::link :href="$editUrl" size="sm" color="gray">{{ __('Edit') }}</x-filament::link>
             </x-slot>
@@ -19,6 +19,11 @@
 
         @if (empty($alerts))
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('No alerts are set for this product.') }}</p>
+            @if ($editUrl)
+                <a href="{{ $editUrl }}" class="pb-btn-neutral mt-3">
+                    <x-filament::icon icon="heroicon-m-bell-alert" class="h-4 w-4" />{{ __('Set up alerts') }}
+                </a>
+            @endif
         @else
             <ul class="divide-y divide-gray-200 dark:divide-white/10 -my-2">
                 @foreach ($alerts as $alert)

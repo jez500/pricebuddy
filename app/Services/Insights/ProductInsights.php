@@ -37,8 +37,9 @@ class ProductInsights
         }
 
         self::$built ??= new \WeakMap;
-        // The target tracker reads the target, so a new target builds the insights again.
-        $raw = [$product->getAttributes()['price_cache'] ?? null, $product->getAttributes()['notify_price'] ?? null];
+        // The target tracker reads the target and the stats read the price range, so a change to either builds the insights again.
+        $attributes = $product->getAttributes();
+        $raw = [$attributes['price_cache'] ?? null, $attributes['notify_price'] ?? null, $attributes['ignore_price_below'] ?? null, $attributes['ignore_price_above'] ?? null];
         $memo = self::$built[$product] ?? null;
 
         if ($memo !== null && $memo['raw'] === $raw) {
@@ -65,7 +66,7 @@ class ProductInsights
         // The store of today's price, from the same price cache row as the price.
         $bestStore = $product->getPriceCache()->first()?->getStoreName() ?? $this->selectBestListing($listings)?->storeName;
 
-        $stats = (new PriceStatsCalculator)->calculate($series, $listings, $current);
+        $stats = (new PriceStatsCalculator)->calculate($this->insidePriceRange($product, $series), $listings, $current);
         $percentile = (new PercentileCalculator)->calculate($series, $current);
         $dealScore = (new DealScoreCalculator)->calculate(
             $percentile->beatFraction,
@@ -97,6 +98,28 @@ class ProductInsights
             targetTracker: $targetTracker,
             hasEnoughData: $series->count() >= self::MIN_DATA_POINTS,
         );
+    }
+
+    /**
+     * The daily best prices inside the product's price range. The 12-month
+     * low, high and average leave out the prices that the range rejects. The
+     * meter still sees them, so it can count them as unusual.
+     *
+     * @param  Collection<string, float>  $series
+     * @return Collection<string, float>
+     */
+    protected function insidePriceRange(Product $product, Collection $series): Collection
+    {
+        [$floor, $ceiling] = $product->unusualPriceLimits();
+
+        if ($floor === null && $ceiling === null) {
+            return $series;
+        }
+
+        $inside = $series->filter(fn ($value): bool => ($floor === null || (float) $value >= $floor) && ($ceiling === null || (float) $value <= $ceiling));
+
+        // With every day outside the range, the stats keep all of them, so the tiles are not empty.
+        return $inside->isEmpty() ? $series : $inside;
     }
 
     /**

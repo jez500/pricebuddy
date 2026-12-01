@@ -167,6 +167,27 @@ class ProductPageDtoTest extends TestCase
     }
 
     /**
+     * "Ignore if under" decides which low prices are real, so a low day above
+     * it counts as the 12-month low.
+     */
+    public function test_the_alert_context_low_uses_the_price_range(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $prices = array_fill(0, 30, 100.0);
+        $prices[10] = 20.0;
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/item', $prices)
+            ->create(['user_id' => $user->id]);
+
+        $this->assertStringContainsString('12-month low: $100.00', (string) ProductPageDto::alertPriceContext($product->fresh()));
+
+        $product->update(['ignore_price_below' => 10]);
+
+        $this->assertStringContainsString('12-month low: $20.00', (string) ProductPageDto::alertPriceContext($product->fresh()));
+    }
+
+    /**
      * Without currency conversion, a 12-month low from listings in two
      * currencies has no single currency, so the Alerts tab leaves it out.
      */

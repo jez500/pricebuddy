@@ -3,6 +3,7 @@
 namespace Tests\Feature\View;
 
 use App\Dto\ProductCardDto;
+use App\Filament\Resources\ProductResource;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Insights\ProductInsights;
@@ -225,8 +226,11 @@ class ProductCardSummaryTest extends TestCase
         $this->assertSame('$104.00', $card->high);
         $this->assertSame(40.0, ProductInsights::for($product)->stats->lowest);
 
+        // A warning badge with the pills links to the unusual prices in the history.
         $this->blade('<x-product-card :product="$product" />', ['product' => $product])
-            ->assertSee('1 unusual price left out of the range', false);
+            ->assertSee('1 unusual price')
+            ->assertDontSee('left out of the range')
+            ->assertSee('href="'.e($product->view_url.'?tab=history&unusual=1').'" class="pb-pill pb-pill--health"', false);
     }
 
     /**
@@ -236,7 +240,7 @@ class ProductCardSummaryTest extends TestCase
     public function test_a_flat_range_with_left_out_prices_keeps_the_note(): void
     {
         $prices = array_fill(0, 30, 100.0);
-        $prices[10] = 60.0;
+        $prices[10] = 50.0;
         $prices[] = 100.0;
         $product = $this->productWithPrices($prices);
         $card = ProductCardDto::fromProduct($product);
@@ -247,6 +251,74 @@ class ProductCardSummaryTest extends TestCase
         $this->blade('<x-product-card :product="$product" />', ['product' => $product])
             ->assertDontSee('Always '.$card->low.' so far', false)
             ->assertSee('Usually '.$card->low, false)
-            ->assertSee('1 unusual price left out of the range');
+            ->assertSee('1 unusual price')
+            ->assertSee('pb-pill pb-pill--health', false);
+    }
+
+    /**
+     * The unusual badge comes before the alert badge. The alert badge opens the Alerts tab.
+     */
+    public function test_the_alert_badge_links_to_the_alerts_tab(): void
+    {
+        $prices = array_map(fn (int $day): float => 98.0 + ($day % 7), range(1, 30));
+        array_splice($prices, 10, 0, [40.0]);
+        $product = $this->productWithPrices($prices);
+        $product->update(['notify_price' => 50]);
+        $product = $product->fresh();
+
+        $this->blade('<x-product-card :product="$product" />', ['product' => $product])
+            ->assertSee('href="'.e(ProductResource::getUrl('edit', ['record' => $product]).'?tab=-alerts-tab').'" class="pb-pill pb-pill--fair"', false)
+            ->assertSeeInOrder(['1 unusual price', 'Alert at']);
+    }
+
+    /**
+     * A hit target is more important than a set alert, so only the hit uses the alert tint.
+     */
+    public function test_only_a_hit_target_uses_the_alert_tint(): void
+    {
+        $product = $this->productWithPrices(array_map(fn (int $day): float => 98.0 + ($day % 7), range(1, 30)));
+
+        $product->update(['notify_price' => 50]);
+        $this->blade('<x-product-card :product="$product" />', ['product' => $product->fresh()])
+            ->assertSee('Alert at')
+            ->assertDontSee('pb-pill--alert', false);
+
+        $product->update(['notify_price' => 500]);
+        $this->blade('<x-product-card :product="$product" />', ['product' => $product->fresh()])
+            ->assertSee('Target price hit')
+            ->assertSee('pb-pill pb-pill--alert', false);
+    }
+
+    /**
+     * "Ignore if under" sets the low end of the unusual check. A price at or above it is real.
+     */
+    public function test_ignore_if_under_sets_the_low_end_of_the_unusual_check(): void
+    {
+        $prices = array_map(fn (int $day): float => 98.0 + ($day % 7), range(1, 30));
+        array_splice($prices, 10, 0, [40.0]);
+        $product = $this->productWithPrices($prices);
+
+        $this->assertSame(1, ProductCardDto::fromProduct($product)->outlierCount);
+
+        $product->update(['ignore_price_below' => 30]);
+        $this->assertSame(0, ProductCardDto::fromProduct($product->fresh())->outlierCount);
+
+        $product->update(['ignore_price_below' => 50]);
+        $this->assertSame(1, ProductCardDto::fromProduct($product->fresh())->outlierCount);
+    }
+
+    /**
+     * The range compares the pack price. With a price factor the meter compares
+     * unit prices, so the range cannot apply and the default check stays.
+     */
+    public function test_the_range_does_not_apply_to_unit_prices(): void
+    {
+        $prices = array_map(fn (int $day): float => 98.0 + ($day % 7), range(1, 30));
+        array_splice($prices, 10, 0, [40.0]);
+        $product = $this->productWithPrices($prices);
+        $product->update(['ignore_price_below' => 30]);
+        $product->urls()->update(['price_factor' => 2]);
+
+        $this->assertSame(1, ProductCardDto::fromProduct($product->fresh())->outlierCount);
     }
 }

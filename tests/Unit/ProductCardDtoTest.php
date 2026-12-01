@@ -110,6 +110,55 @@ class ProductCardDtoTest extends TestCase
         $this->assertSame([100.0, 100.0, 2], ProductCardDto::meterRange($days, 10.0, 100.0, 100.0));
     }
 
+    /**
+     * The product's "Ignore if under" amount replaces the default low fence.
+     * Prices at or above it are real, however far they are from the rest.
+     */
+    public function test_a_floor_replaces_the_default_low_fence(): void
+    {
+        $days = array_merge(array_fill(0, 60, 1000.0), [500.0, 500.0], array_fill(0, 30, 1000.0), [300.0]);
+
+        $this->assertSame([1000.0, 1000.0, 3], ProductCardDto::meterRange($days, 300.0, 1000.0, 1000.0));
+        $this->assertSame([500.0, 1000.0, 1], ProductCardDto::meterRange($days, 300.0, 1000.0, 1000.0, floor: 400.0));
+    }
+
+    /**
+     * Every day under the floor is unusual, whatever the run length and however few days there are.
+     */
+    public function test_every_day_under_the_floor_is_unusual(): void
+    {
+        $days = array_merge(array_fill(0, 60, 1000.0), array_fill(0, 5, 300.0));
+
+        $this->assertSame([1000.0, 1000.0, 5], ProductCardDto::meterRange($days, 300.0, 1000.0, 1000.0, floor: 400.0));
+        $this->assertSame([100.0, 100.0, 1], ProductCardDto::meterRange([100.0, 100.0, 1.0], 1.0, 100.0, 100.0, floor: 50.0));
+    }
+
+    public function test_a_ceiling_replaces_the_default_high_fence(): void
+    {
+        $days = array_merge(array_fill(0, 60, 100.0), [400.0], array_fill(0, 30, 100.0), [900.0]);
+
+        $this->assertSame([100.0, 100.0, 2], ProductCardDto::meterRange($days, 100.0, 900.0, 100.0));
+        $this->assertSame([100.0, 400.0, 1], ProductCardDto::meterRange($days, 100.0, 900.0, 100.0, ceiling: 500.0));
+    }
+
+    /**
+     * A floor on one side leaves the default fence on the other side.
+     */
+    public function test_a_floor_keeps_the_default_high_fence(): void
+    {
+        $days = array_merge(array_fill(0, 60, 100.0), [900.0], array_fill(0, 30, 100.0));
+
+        $this->assertSame([100.0, 100.0, 1], ProductCardDto::meterRange($days, 100.0, 900.0, 100.0, floor: 50.0));
+    }
+
+    public function test_unusual_today_uses_the_floor(): void
+    {
+        $days = array_merge(array_fill(0, 60, 100.0), [20.0]);
+
+        $this->assertNull(ProductCardDto::unusualToday($days, 20.0, floor: 10.0));
+        $this->assertSame('low', ProductCardDto::unusualToday(array_merge(array_fill(0, 60, 100.0), array_fill(0, 5, 20.0)), 20.0, floor: 50.0));
+    }
+
     public function test_unusual_today_flags_a_new_extreme_price(): void
     {
         $days = array_merge(array_fill(0, 30, 100.0), [20.0]);

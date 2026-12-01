@@ -5,6 +5,12 @@
     $card = ProductCardDto::for($product);
     $latestPrice = $card->latestPrice;
     $modalId = 'compare-'.$product->id.'-'.$placement;
+    // The price history and the edit form need update access.
+    $canUpdate = auth()->user()?->can('update', $product) ?? false;
+    $unusualUrl = $canUpdate ? $product->view_url.'?tab=history&unusual=1' : null;
+    $alertsUrl = $canUpdate ? \App\Filament\Resources\ProductResource::getUrl('edit', ['record' => $product]).'?tab=-alerts-tab' : null;
+    // A hit target gets the alert tint. A set alert that has not hit stays neutral.
+    $alertTone = $product->is_notified_price ? 'alert' : 'fair';
 @endphp
 {{-- The verdict sets the colour of the pill and the meter dot. The footer gives the reason for the verdict. The text that compares the price with the average stays neutral. --}}
 <article {{ $attributes->merge(['class' => 'pb-card']) }}>
@@ -67,11 +73,6 @@
                 <span>{{ __('Avg') }} {{ $card->avg }}</span>
                 <span>{{ __('High') }} {{ $card->high }}</span>
             </div>
-            @if ($card->outlierCount > 0)
-                <p class="pb-meter__note">
-                    <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ trans_choice(':count unusual price left out of the range|:count unusual prices left out of the range', $card->outlierCount, ['count' => $card->outlierCount]) }}
-                </p>
-            @endif
         </div>
     @elseif ($card->low)
         {{-- With one price, or the same price every day, a meter would show nothing. When the meter left out unusual prices, the price was not always the same. --}}
@@ -79,20 +80,26 @@
             <p class="pb-meter__flat">
                 {{ $card->outlierCount > 0 ? __('Usually :price', ['price' => $card->low]) : __('Always :price so far', ['price' => $card->low]) }}
             </p>
-            @if ($card->outlierCount > 0)
-                <p class="pb-meter__note">
-                    <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ trans_choice(':count unusual price left out of the range|:count unusual prices left out of the range', $card->outlierCount, ['count' => $card->outlierCount]) }}
-                </p>
-            @endif
         </div>
     @endif
 
-    @if ($card->alertText || $card->failedListingCount > 0 || $product->paused || $latestPrice?->isUnavailable())
+    @if ($card->outlierCount > 0 || $card->alertText || $card->failedListingCount > 0 || $product->paused || $latestPrice?->isUnavailable())
         <div class="pb-card__pills">
+            @if ($card->outlierCount > 0)
+                {{-- Prices the meter leaves out. Amber, because a bad reading is a system-health problem. --}}
+                @php($unusualText = trans_choice(':count unusual price|:count unusual prices', $card->outlierCount, ['count' => $card->outlierCount]))
+                @if ($unusualUrl)
+                    <a href="{{ $unusualUrl }}" class="pb-pill pb-pill--health"><x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ $unusualText }}</a>
+                @else
+                    <span class="pb-pill pb-pill--health"><x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ $unusualText }}</span>
+                @endif
+            @endif
             @if ($card->alertText)
-                <span class="pb-pill pb-pill--alert">
-                    <x-filament::icon icon="heroicon-m-bell" class="h-3.5 w-3.5" />{{ $card->alertText }}
-                </span>
+                @if ($alertsUrl)
+                    <a href="{{ $alertsUrl }}" class="pb-pill pb-pill--{{ $alertTone }}"><x-filament::icon icon="heroicon-m-bell" class="h-3.5 w-3.5" />{{ $card->alertText }}</a>
+                @else
+                    <span class="pb-pill pb-pill--{{ $alertTone }}"><x-filament::icon icon="heroicon-m-bell" class="h-3.5 w-3.5" />{{ $card->alertText }}</span>
+                @endif
             @endif
             @if ($card->failedListingCount > 0)
                 <span class="pb-pill pb-pill--health">

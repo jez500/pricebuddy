@@ -134,7 +134,7 @@ interactive docs at `/docs/api`. A few fields have behaviour worth calling out.
 | `notify_in_stock` | boolean | Notify when a tracked URL becomes available again after being out of stock. |
 | `notify_on_change` | boolean | Notify every time the price of a tracked URL goes up or down from its previous price. |
 | `refresh_interval` | integer (seconds) or `null` | Custom check cadence. `null` follows the global fetch schedule. Setting or changing it makes the product due on the next run. |
-| `ignore_price_below` | number, 0 or more, or `null` | [Price range validation](/features.html#price-range-validation): a check that finds a lower price saves no price and fails. In the default currency: when currency conversion is on, a price in another currency is converted first. |
+| `ignore_price_below` | number, 0 or more, or `null` | [Price range validation](/features.html#price-range-validation): a check that finds a lower price saves no price and fails. In the default currency: when currency conversion is on, a price in another currency is converted first. The 12-month stats and the unusual-price check also use the range. |
 | `ignore_price_above` | number, 0 or more, or `null` | A check that finds a higher price saves no price and fails. Must be more than `ignore_price_below`. An update that sends one limit is checked against the stored other limit. |
 | `notes` | HTML string, up to 20,000 characters, or `null` | Rich-text notes about the product, as HTML. The product page removes unsafe HTML, such as scripts. A price check or an archive does not change them. An update without `notes` keeps them. |
 
@@ -253,6 +253,11 @@ from a cache that refreshes whenever prices update, so it is cheap to request.
 
 The insights block is only available on the **detail** endpoint; the list endpoint
 (`GET /api/products`) ignores `include=insights`.
+
+`stats.lowest`, `stats.highest` and `stats.average` leave out the days outside the
+product's price range (`ignore_price_below` and `ignore_price_above`). `dailyBest` keeps
+every day. The range applies only when every listing of the product has a price factor
+of 1. A change to the range rebuilds the cache.
 
 Example response (truncated):
 

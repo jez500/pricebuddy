@@ -19,6 +19,8 @@
         ? $converter->targetCurrency()
         : (PriceCacheDto::verdictCurrency($record->getPriceCache()) ?? $record->urls->first()?->store?->currency ?? 'USD');
     $money = fn ($value) => Number::currency((float) $value, in: $currency);
+    // Only a user who can see the price history gets a link to the unusual prices in it.
+    $unusualUrl = (auth()->user()?->can('update', $record) ?? false) ? $record->view_url.'?tab=history&unusual=1' : null;
 @endphp
 
 <div class="pb-ins">
@@ -60,13 +62,13 @@
         <div class="pb-ins__stats">
             <div class="pb-tile pb-tile--panel">
                 <div class="pb-tile__label">{{ __('12-month low') }}</div>
-                <div class="pb-tile__value">{{ $money($stats->lowest) }}</div>
+                <div class="pb-tile__value">
+                    {{ $money($stats->lowest) }}
+                    @if ($page->lowestIsUnusual)
+                        <x-unusual-flag :url="$unusualUrl" />
+                    @endif
+                </div>
                 <div class="pb-tile__note">{{ $stats->lowestStore }} · {{ $stats->lowestDate ? \Illuminate\Support\Carbon::parse($stats->lowestDate)->isoFormat('D MMM YYYY') : '' }}</div>
-                @if ($page->lowestIsUnusual)
-                    <div class="pb-tile__note pb-tile__note--warn">
-                        <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ __('Unusual reading, left out of the meter') }}
-                    </div>
-                @endif
             </div>
             <div class="pb-tile pb-tile--panel">
                 <div class="pb-tile__label">{{ __('12-month high') }}</div>
