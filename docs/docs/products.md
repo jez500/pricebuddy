@@ -24,6 +24,10 @@ The **URLs** tab shows each listing's pack size, last price and the result of it
 last check, for example "Checked 2h ago" or "Check failed". Changes to listings
 save straight away. **Save changes** saves the other tabs.
 
+Use **Notes** on the **Product** tab to keep free text with the product, for example
+compatibility details, bundle preferences or buying decisions. Price checks and
+archiving do not change the notes. The API reads and writes them as `notes`.
+
 On a phone, the bar at the bottom of every create, edit and settings form holds
 the form's **Save changes** or **Create** button and a **More** menu with the other
 actions. When you leave a form with unsaved changes, PriceBuddy asks you to confirm.

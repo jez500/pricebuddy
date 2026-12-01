@@ -206,6 +206,13 @@
                                 </button>
                             @endif
                         </section>
+
+                        @if (filled($record->notes))
+                            <section class="pb-panel" aria-labelledby="pb-notes-heading">
+                                <h2 id="pb-notes-heading" class="pb-panel__title">{{ __('Notes') }}</h2>
+                                <p class="whitespace-pre-line break-words text-sm">{{ $record->notes }}</p>
+                            </section>
+                        @endif
                     </aside>
                 </div>
             </div>

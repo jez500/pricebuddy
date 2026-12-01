@@ -238,6 +238,15 @@ class ProductResource extends Resource
                                     ->hintIcon(Icons::Help->value, 'The unit of the price factor, shown after it, for example "(2 tablets)"'),
                             ]),
 
+                            self::makeSection('Notes', __('Optional notes about this product, for example compatibility details or buying decisions.'), [
+                                Forms\Components\Textarea::make('notes')
+                                    ->hiddenLabel()
+                                    ->rows(4)
+                                    ->autosize()
+                                    ->maxLength(10000)
+                                    ->columnSpanFull(),
+                            ]),
+
                             self::makeSection('Dashboard', __('How this product shows on the dashboard.'), [
                                 Forms\Components\Toggle::make('favourite')
                                     ->label('Favourite')

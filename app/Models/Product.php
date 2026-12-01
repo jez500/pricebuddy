@@ -37,6 +37,7 @@ use Illuminate\Support\Str;
  * @property ?string $title_short
  * @property string $primary_image
  * @property ?string $image
+ * @property ?string $notes
  * @property array $action_urls
  * @property ?string $view_url
  * @property array $price_cache

@@ -300,6 +300,61 @@ class ProductApiTest extends TestCase
         ]);
     }
 
+    /**
+     * The API reads and writes product notes (issue #233).
+     */
+    public function test_can_update_and_read_product_notes(): void
+    {
+        $product = Product::factory()->create(['user_id' => $this->user->id]);
+
+        $this->putJson("/api/products/{$product->id}", [
+            'title' => $product->title,
+            'image' => $product->image,
+            'notes' => 'Only the black one fits.',
+        ])->assertSuccessful()
+            ->assertJsonPath('data.notes', 'Only the black one fits.');
+
+        $this->getJson("/api/products/{$product->id}")
+            ->assertOk()
+            ->assertJsonPath('data.notes', 'Only the black one fits.');
+    }
+
+    public function test_an_update_without_notes_keeps_the_notes(): void
+    {
+        $product = Product::factory()->create(['user_id' => $this->user->id, 'notes' => 'Keep me']);
+
+        $this->putJson("/api/products/{$product->id}", [
+            'title' => 'New title',
+            'image' => $product->image,
+        ])->assertSuccessful();
+
+        $this->assertSame('Keep me', $product->fresh()->notes);
+    }
+
+    public function test_notes_must_be_text(): void
+    {
+        $product = Product::factory()->create(['user_id' => $this->user->id]);
+
+        $this->putJson("/api/products/{$product->id}", [
+            'title' => $product->title,
+            'image' => $product->image,
+            'notes' => ['not', 'text'],
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('notes');
+    }
+
+    public function test_the_api_saves_notes_when_it_creates_a_product(): void
+    {
+        $this->mockScrape('$60.00', 'Noted Product', 'https://example.com/image.jpg');
+
+        $this->postJson('/api/products', [
+            'title' => 'Noted Product',
+            'url' => 'https://example.com/noted-product',
+            'notes' => 'Bundle with the case.',
+        ])->assertCreated()
+            ->assertJsonPath('data.notes', 'Bundle with the case.');
+    }
+
     public function test_cannot_update_other_users_product(): void
     {
         $otherUser = User::factory()->create();
