@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductSource;
 use App\Models\Store;
 use App\Models\User;
+use App\Policies\LogMessagePolicy;
 use App\Policies\ProductPolicy;
 use App\Policies\ProductSourcePolicy;
 use App\Policies\StorePolicy;
@@ -27,6 +28,7 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Jez500\WebScraperForLaravel\WebScraperHttp;
+use Yoeriboven\LaravelLogDb\Models\LogMessage;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -57,6 +59,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(ProductSource::class, ProductSourcePolicy::class);
         Gate::policy(Store::class, StorePolicy::class);
         Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(LogMessage::class, LogMessagePolicy::class);
     }
 
     protected function registerFilamentSettings(): void

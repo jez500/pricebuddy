@@ -55,7 +55,7 @@ class LogMessageResource extends Resource
                             ->searchable(['url'])
                             ->sortable()
                             ->color('gray')
-                            ->formatStateUsing(fn ($state) => new HtmlString('<span title="'.$state.'">'.Str::limit($state, 50).'</span>')),
+                            ->formatStateUsing(fn ($state) => new HtmlString('<span title="'.e($state).'">'.e(Str::limit($state, 50)).'</span>')),
                     ]),
                     TextColumn::make('logged_at')
                         ->sortable()
