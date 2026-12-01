@@ -21,8 +21,12 @@ use App\Services\Oidc\OidcClaims;
 use App\Services\Scrapers\Utf8WebScraperHttp;
 use ChrisReedIO\Socialment\Models\ConnectedAccount;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Field;
+use Filament\Infolists\Components\Entry;
 use Filament\Navigation\MenuItem;
 use Filament\Support\Facades\FilamentView;
+use Filament\Tables\Columns\Column;
+use Filament\Tables\Filters\BaseFilter;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Support\Facades\Blade;
@@ -66,6 +70,13 @@ class AppServiceProvider extends ServiceProvider
 
     protected function registerFilamentSettings(): void
     {
+        // Filament builds a label from the field name when a field has none.
+        // Translate those labels too.
+        Field::configureUsing(fn (Field $field) => $field->translateLabel());
+        Column::configureUsing(fn (Column $column) => $column->translateLabel());
+        BaseFilter::configureUsing(fn (BaseFilter $filter) => $filter->translateLabel());
+        Entry::configureUsing(fn (Entry $entry) => $entry->translateLabel());
+
         FilamentView::registerRenderHook(
             PanelsRenderHook::HEAD_END,
             fn (): string => Blade::render(
@@ -167,11 +178,11 @@ class AppServiceProvider extends ServiceProvider
 
         app('translator')->addLines(
             [
-                'global-search.field.label' => 'Search products, stores and URLs',
-                'global-search.field.placeholder' => 'Search products, stores, URLs',
-                'global-search.no_results_message' => 'No search results found.',
+                'global-search.field.label' => __('Search products, stores and URLs'),
+                'global-search.field.placeholder' => __('Search products, stores, URLs'),
+                'global-search.no_results_message' => __('No search results found.'),
             ],
-            'en',
+            app()->getLocale(),
             'filament-panels',
         );
     }

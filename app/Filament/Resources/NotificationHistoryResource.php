@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\NotificationHistoryResource\Pages;
+use App\Filament\Traits\HasTranslatedLabels;
 use App\Models\Notification;
 use App\Models\User;
 use App\Notifications\AddUrlFailedNotification;
@@ -23,6 +24,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class NotificationHistoryResource extends Resource
 {
+    use HasTranslatedLabels;
+
     protected static ?string $model = Notification::class;
 
     // Accessed via the user menu rather than the sidebar (see AdminPanelProvider).
@@ -48,10 +51,10 @@ class NotificationHistoryResource extends Resource
     public static function typeMeta(): array
     {
         return [
-            PriceAlertNotification::class => ['label' => 'Price alert', 'color' => 'success', 'icon' => 'heroicon-m-tag'],
-            StockAlertNotification::class => ['label' => 'Back in stock', 'color' => 'success', 'icon' => 'heroicon-m-check-circle'],
-            ScrapeFailNotification::class => ['label' => 'Scrape error', 'color' => 'warning', 'icon' => 'heroicon-m-exclamation-triangle'],
-            AddUrlFailedNotification::class => ['label' => 'URL not added', 'color' => 'warning', 'icon' => 'heroicon-m-link'],
+            PriceAlertNotification::class => ['label' => __('Price alert'), 'color' => 'success', 'icon' => 'heroicon-m-tag'],
+            StockAlertNotification::class => ['label' => __('Back in stock'), 'color' => 'success', 'icon' => 'heroicon-m-check-circle'],
+            ScrapeFailNotification::class => ['label' => __('Scrape error'), 'color' => 'warning', 'icon' => 'heroicon-m-exclamation-triangle'],
+            AddUrlFailedNotification::class => ['label' => __('URL not added'), 'color' => 'warning', 'icon' => 'heroicon-m-link'],
         ];
     }
 
@@ -77,7 +80,7 @@ class NotificationHistoryResource extends Resource
             ->columns([
                 Split::make([
                     TextColumn::make('type')
-                        ->label('Type')
+                        ->label(__('Type'))
                         ->badge()
                         ->grow(false)
                         ->formatStateUsing(fn ($state) => self::typeMeta()[$state]['label'] ?? class_basename($state))
@@ -99,7 +102,7 @@ class NotificationHistoryResource extends Resource
                     ]),
 
                     TextColumn::make('created_at')
-                        ->label('When')
+                        ->label(__('When'))
                         ->since()
                         ->dateTimeTooltip()
                         ->sortable()
@@ -108,14 +111,14 @@ class NotificationHistoryResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('type')
-                    ->label('Type')
+                    ->label(__('Type'))
                     ->options(collect(self::typeMeta())->map(fn ($meta) => $meta['label'])->all())
                     ->native(false),
                 TernaryFilter::make('read_at')
-                    ->label('Status')
-                    ->placeholder('All')
-                    ->trueLabel('Read')
-                    ->falseLabel('Unread')
+                    ->label(__('Status'))
+                    ->placeholder(__('All'))
+                    ->trueLabel(__('Read'))
+                    ->falseLabel(__('Unread'))
                     ->queries(
                         true: fn (Builder $query) => $query->whereNotNull('read_at'),
                         false: fn (Builder $query) => $query->whereNull('read_at'),
@@ -126,7 +129,7 @@ class NotificationHistoryResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->actions([
                 Tables\Actions\Action::make('open')
-                    ->label('Open')
+                    ->label(__('Open'))
                     ->icon('heroicon-m-arrow-top-right-on-square')
                     ->url(fn (Notification $record) => self::productUrl($record))
                     ->visible(fn (Notification $record) => filled(self::productUrl($record))),

@@ -17,6 +17,7 @@ use App\Filament\Resources\StoreResource\Pages\CreateStore;
 use App\Filament\Resources\StoreResource\Pages\EditStore;
 use App\Filament\Resources\StoreResource\Pages\ListStores;
 use App\Filament\Traits\FormHelperTrait;
+use App\Filament\Traits\HasTranslatedLabels;
 use App\Models\Store;
 use App\Models\Url;
 use App\Providers\Filament\AdminPanelProvider;
@@ -53,7 +54,7 @@ use Illuminate\Support\HtmlString;
 
 class StoreResource extends Resource
 {
-    use FormHelperTrait;
+    use FormHelperTrait, HasTranslatedLabels;
     use HasPastPricesFields;
     use HasScraperTrait;
 
@@ -84,19 +85,19 @@ class StoreResource extends Resource
                     ->contained(false)
                     ->columnSpanFull()
                     ->tabs([
-                        Tabs\Tab::make('Store')
+                        Tabs\Tab::make(__('Store'))
                             ->icon('heroicon-o-building-storefront')
                             ->schema(self::getStoreTab()),
-                        Tabs\Tab::make('Product data')
+                        Tabs\Tab::make(__('Product data'))
                             ->icon('heroicon-o-document-magnifying-glass')
                             ->schema(self::getProductDataTab()),
-                        Tabs\Tab::make('Stock & variants')
+                        Tabs\Tab::make(__('Stock & variants'))
                             ->icon('heroicon-o-cube')
                             ->schema(self::getStockTab()),
-                        Tabs\Tab::make('Price adjustments')
+                        Tabs\Tab::make(__('Price adjustments'))
                             ->icon('heroicon-o-calculator')
                             ->schema(self::getPriceAdjustmentsTab()),
-                        Tabs\Tab::make('Advanced')
+                        Tabs\Tab::make(__('Advanced'))
                             ->icon('heroicon-o-wrench-screwdriver')
                             ->schema(self::getAdvancedTab()),
                     ]),
@@ -114,11 +115,11 @@ class StoreResource extends Resource
         return [
             self::makeSection('Details', __('Stores are shared by all users. A product URL uses the store that matches its domain.'), [
                 TextInput::make('name')
-                    ->label('Name')
+                    ->label(__('Name'))
                     ->required()
                     ->columnSpanFull(),
                 Forms\Components\Repeater::make('domains')
-                    ->label('Domains')
+                    ->label(__('Domains'))
                     ->helperText(__('Enter each domain without https://, for example example.com and www.example.com.'))
                     ->schema([
                         TextInput::make('domain')
@@ -174,18 +175,18 @@ class StoreResource extends Resource
             self::makeStrategySection('availability', 'Availability', __('Optional. Where the page shows if the product is in stock. Leave the value empty to treat every product as in stock.'), [
                 ...self::makeStrategyInput('availability', required: false),
                 Select::make('availability.match.default')
-                    ->label('Default status')
+                    ->label(__('Default status'))
                     ->options(StockStatus::class)
                     ->default(StockStatus::InStock->value)
                     ->afterStateHydrated(fn (Select $component, ?string $state) => $component->state($state ?? StockStatus::InStock->value))
                     ->required()
-                    ->hintIcon(Icons::Help->value, 'The status when the text on the page matches none of the stock status text')
+                    ->hintIcon(Icons::Help->value, __('The status when the text on the page matches none of the stock status text'))
                     ->visible(fn (Get $get): bool => $readsText($get))
                     ->dehydratedWhenHidden(),
             ], [
                 Toggle::make('settings.missing_price_out_of_stock')
-                    ->label('Treat a missing price as out of stock')
-                    ->helperText('For stores that remove the price when a product is out of stock, such as Amazon. A page with a title but no price is then out of stock, not a failed scrape. A broken price selector also looks like out of stock.')
+                    ->label(__('Treat a missing price as out of stock'))
+                    ->helperText(__('For stores that remove the price when a product is out of stock, such as Amazon. A page with a title but no price is then out of stock, not a failed scrape. A broken price selector also looks like out of stock.'))
                     ->columnSpanFull(),
             ]),
 
@@ -194,17 +195,17 @@ class StoreResource extends Resource
                     collect(StockStatus::nonInStockCases())->map(
                         fn (StockStatus $status) => Forms\Components\Group::make([
                             Select::make('availability.match.'.$status->value.'.type')
-                                ->label('Match')
+                                ->label(__('Match'))
                                 ->options([
-                                    'match' => 'Exact text',
-                                    'regex' => 'Regex',
+                                    'match' => __('Exact text'),
+                                    'regex' => __('Regex'),
                                 ])
                                 ->default('match')
                                 ->afterStateHydrated(fn (Select $component, ?string $state) => $component->state($state ?? 'match'))
                                 ->required(),
                             TextInput::make('availability.match.'.$status->value.'.value')
                                 ->label($status->getLabel())
-                                ->hintIcon($status->getIcon(), 'The product is "'.$status->getLabel().'" when the text matches this value'),
+                                ->hintIcon($status->getIcon(), __('The product is ":status" when the text matches this value', ['status' => $status->getLabel()])),
                         ])->columns(2)
                     )->toArray()
                 )
@@ -268,17 +269,17 @@ class StoreResource extends Resource
         return self::makeSection('Variants', __('Optional. Where the page lists sizes, colours and other variants. Only used by product URLs that track a variant. Leave the type empty to read Schema.org data.'), [
             Forms\Components\Group::make([
                 Select::make('variants.type')
-                    ->label('Type')
+                    ->label(__('Type'))
                     ->options(VariantSourceType::class)
-                    ->placeholder('Schema.org (automatic)')
+                    ->placeholder(__('Schema.org (automatic)'))
                     ->hintIcon(Icons::Help->value, fn (Get $get): string => $type($get)?->getDescription()
-                        ?? 'Read variants from Schema.org ProductGroup/hasVariant or a list of offers.')
+                        ?? __('Read variants from Schema.org ProductGroup/hasVariant or a list of offers.'))
                     ->live(),
                 TextInput::make('variants.value')
                     ->label(fn (Get $get): string => match ($type($get)) {
-                        VariantSourceType::Regex => 'Regex',
-                        VariantSourceType::Dom => 'Variant element selector',
-                        default => 'JSON selector',
+                        VariantSourceType::Regex => __('Regex'),
+                        VariantSourceType::Dom => __('Variant element selector'),
+                        default => __('JSON selector'),
                     })
                     ->placeholder(fn (Get $get): string => match ($type($get)) {
                         VariantSourceType::Regex => 'var product = (\{.*?\});',
@@ -286,49 +287,49 @@ class StoreResource extends Resource
                         default => 'script#__NEXT_DATA__',
                     })
                     ->hintIcon(Icons::Help->value, fn (Get $get): string => $isDom($get)
-                        ? 'CSS selector matching one element per variant'
-                        : 'Where the JSON is. A selector can use |attribute, eg form.variations_form|data-product_variations')
+                        ? __('CSS selector matching one element per variant')
+                        : __('Where the JSON is. A selector can use |attribute, eg form.variations_form|data-product_variations'))
                     ->required(fn (Get $get): bool => $isDom($get) || in_array($type($get), [VariantSourceType::Selector, VariantSourceType::Regex], true))
                     ->visible(fn (Get $get): bool => $isDom($get) || in_array($type($get), [VariantSourceType::Selector, VariantSourceType::Regex], true)),
                 TextInput::make('variants.path')
-                    ->label('Variants path')
+                    ->label(__('Variants path'))
                     ->placeholder('props.pageProps.product.variants')
-                    ->hintIcon(Icons::Help->value, 'Dot path to the list of variants in the JSON. Leave empty if the JSON is the list')
+                    ->hintIcon(Icons::Help->value, __('Dot path to the list of variants in the JSON. Leave empty if the JSON is the list'))
                     ->visible($isJson),
                 Forms\Components\TagsInput::make('variants.options')
-                    ->label(fn (Get $get): string => $isDom($get) ? 'Label selector' : 'Option paths')
+                    ->label(fn (Get $get): string => $isDom($get) ? __('Label selector') : __('Option paths'))
                     ->placeholder(fn (Get $get): string => $isDom($get) ? '|data-size' : 'options.*.value.*.label')
                     ->hintIcon(Icons::Help->value, fn (Get $get): string => $isDom($get)
-                        ? 'Optional selector or |attribute inside the variant element for its label. Empty uses the element text'
-                        : 'Dot paths inside each variant to its option values, eg size and colour. Use * for lists')
+                        ? __('Optional selector or |attribute inside the variant element for its label. Empty uses the element text')
+                        : __('Dot paths inside each variant to its option values, eg size and colour. Use * for lists'))
                     ->visible(fn (Get $get): bool => $isJson($get) || $isDom($get)),
                 TextInput::make('variants.availability')
-                    ->label('Availability path')
+                    ->label(__('Availability path'))
                     ->placeholder('inventory.isInStock')
-                    ->hintIcon(Icons::Help->value, 'Dot path inside each variant to its stock: true/false, a count, schema.org availability or text matched by the availability strategy')
+                    ->hintIcon(Icons::Help->value, __('Dot path inside each variant to its stock: true/false, a count, schema.org availability or text matched by the availability strategy'))
                     // The stock status text fields show when this has a value.
                     ->live(onBlur: true)
                     ->visible($isJson),
                 TextInput::make('variants.out_of_stock')
-                    ->label('Out of stock when')
+                    ->label(__('Out of stock when'))
                     ->placeholder('[disabled], .is-sold-out or |aria-disabled')
-                    ->hintIcon(Icons::Help->value, 'A selector the variant element (or a child) matches, or an |attribute it has, when it is out of stock')
+                    ->hintIcon(Icons::Help->value, __('A selector the variant element (or a child) matches, or an |attribute it has, when it is out of stock'))
                     ->visible($isDom),
                 TextInput::make('variants.price')
-                    ->label('Price')
+                    ->label(__('Price'))
                     ->placeholder(fn (Get $get): string => $isDom($get) ? '|data-price' : 'prices.price')
-                    ->hintIcon(Icons::Help->value, 'Optional. The variant price, when variants are priced differently')
+                    ->hintIcon(Icons::Help->value, __('Optional. The variant price, when variants are priced differently'))
                     ->visible(fn (Get $get): bool => $isJson($get) || $isDom($get)),
                 TextInput::make('variants.price_divisor')
-                    ->label('Price divisor')
+                    ->label(__('Price divisor'))
                     ->numeric()
                     ->placeholder('100')
-                    ->hintIcon(Icons::Help->value, 'Optional. Divide variant prices by this, eg 100 when prices are in cents')
+                    ->hintIcon(Icons::Help->value, __('Optional. Divide variant prices by this, eg 100 when prices are in cents'))
                     ->visible(fn (Get $get): bool => $isJson($get) || $isDom($get)),
                 TextInput::make('variants.id')
-                    ->label('ID')
+                    ->label(__('ID'))
                     ->placeholder(fn (Get $get): string => $isDom($get) ? '|data-sku' : 'sku')
-                    ->hintIcon(Icons::Help->value, 'Optional. A unique id per variant, eg SKU, so a picked variant can be pinned exactly')
+                    ->hintIcon(Icons::Help->value, __('Optional. A unique id per variant, eg SKU, so a picked variant can be pinned exactly'))
                     ->visible(fn (Get $get): bool => $isJson($get) || $isDom($get)),
             ])
                 ->statePath('scrape_strategy')
@@ -351,38 +352,38 @@ class StoreResource extends Resource
                 ? __('Optional. Add tax and shipping to the page price, to track the price you pay. Applies to the prices of all users.')
                 : __('Optional. Add tax and shipping to the page price, to track the price you pay. Only an admin can change these settings, because they apply to the prices of all users.'), [
                     TextInput::make('settings.price_adjustments.tax_included_percent')
-                        ->label('Page price includes tax (%)')
+                        ->label(__('Page price includes tax (%)'))
                         ->numeric()
                         ->minValue(0)
                         ->maxValue(100)
                         ->placeholder('0')
-                        ->hintIcon(Icons::Help->value, 'The tax that the page price already includes, e.g. 19 for a German store')
+                        ->hintIcon(Icons::Help->value, __('The tax that the page price already includes, e.g. 19 for a German store'))
                         ->live(onBlur: true),
                     TextInput::make('settings.price_adjustments.tax_percent')
-                        ->label('Tax you pay (%)')
+                        ->label(__('Tax you pay (%)'))
                         ->numeric()
                         ->minValue(0)
                         ->maxValue(100)
                         ->placeholder('0')
-                        ->hintIcon(Icons::Help->value, 'The tax you pay at checkout, e.g. 23 for delivery to Portugal. Leave both tax fields at 0 if the page price already has the tax you pay')
+                        ->hintIcon(Icons::Help->value, __('The tax you pay at checkout, e.g. 23 for delivery to Portugal. Leave both tax fields at 0 if the page price already has the tax you pay'))
                         ->live(onBlur: true),
                     TextInput::make('settings.price_adjustments.shipping_cost')
-                        ->label('Flat shipping fee')
+                        ->label(__('Flat shipping fee'))
                         ->numeric()
                         ->minValue(0)
                         ->placeholder('0')
-                        ->hintIcon(Icons::Help->value, 'The shipping cost in the store currency. Used when the shipping strategy is empty or finds no value')
+                        ->hintIcon(Icons::Help->value, __('The shipping cost in the store currency. Used when the shipping strategy is empty or finds no value'))
                         ->live(onBlur: true),
                     TextInput::make('settings.price_adjustments.free_shipping_from')
-                        ->label('Free shipping from')
+                        ->label(__('Free shipping from'))
                         ->numeric()
                         ->minValue(0)
                         ->placeholder('0')
-                        ->hintIcon(Icons::Help->value, 'Shipping is free when the price after tax reaches this amount. Leave at 0 for no threshold')
+                        ->hintIcon(Icons::Help->value, __('Shipping is free when the price after tax reaches this amount. Leave at 0 for no threshold'))
                         ->live(onBlur: true),
                     Toggle::make('settings.price_adjustments.tax_on_shipping')
-                        ->label('Apply tax to shipping')
-                        ->hintIcon(Icons::Help->value, 'Apply the same tax adjustment to the shipping cost as to the page price')
+                        ->label(__('Apply tax to shipping'))
+                        ->hintIcon(Icons::Help->value, __('Apply the same tax adjustment to the shipping cost as to the page price'))
                         ->live()
                         ->columnSpanFull(),
                     ...self::makePastPricesFields(
@@ -409,7 +410,7 @@ class StoreResource extends Resource
      */
     public static function pastPricesFormFields(): array
     {
-        return self::makePastPricesFields(fn (): bool => true, offerNewOnly: false, label: 'Recalculate');
+        return self::makePastPricesFields(fn (): bool => true, offerNewOnly: false, label: __('Recalculate'));
     }
 
     /**
@@ -419,12 +420,12 @@ class StoreResource extends Resource
     protected static function getRecalculatePricesAction(): FormAction
     {
         return FormAction::make('recalculatePrices')
-            ->label('Recalculate prices')
+            ->label(__('Recalculate prices'))
             ->color('gray')
             ->icon('heroicon-o-calculator')
-            ->modalHeading('Recalculate prices')
-            ->modalDescription('Work out saved prices from this store again, from their page price, with the saved price adjustments. Save any changes first.')
-            ->modalSubmitActionLabel('Recalculate')
+            ->modalHeading(__('Recalculate prices'))
+            ->modalDescription(__('Work out saved prices from this store again, from their page price, with the saved price adjustments. Save any changes first.'))
+            ->modalSubmitActionLabel(__('Recalculate'))
             ->form(self::pastPricesFormFields())
             ->action(function (array $data, Store $record): void {
                 if (! Store::canChangePriceAdjustments()) {
@@ -441,7 +442,7 @@ class StoreResource extends Resource
     public static function startPriceRecalculation(Store $store, ?CarbonInterface $since): void
     {
         if (! $store->queuePriceRecalculation($since)) {
-            Notification::make()->title('Prices not recalculated')->body($store->priceRecalculationStatus())->warning()->send();
+            Notification::make()->title(__('Prices not recalculated'))->body($store->priceRecalculationStatus())->warning()->send();
 
             return;
         }
@@ -484,12 +485,12 @@ class StoreResource extends Resource
                             ->label($url->product->title)
                             ->action(fn (Get $get, EditStore $livewire) => $livewire->runScrape($url->url, $get('test_scraper')))
                         )->all()
-                    )->label('Existing products')->key('product_shortcuts')
+                    )->label(__('Existing products'))->key('product_shortcuts')
                     : null,
 
                 TextInput::make('test_url')
-                    ->label($shortcutUrls->isNotEmpty() ? 'Or product URL' : 'Product URL')
-                    ->hintIcon(Icons::Help->value, 'The URL to scrape')
+                    ->label($shortcutUrls->isNotEmpty() ? __('Or product URL') : __('Product URL'))
+                    ->hintIcon(Icons::Help->value, __('The URL to scrape'))
                     ->placeholder(fn (): ?string => filled($host = data_get($store, 'domains.0.domain'))
                         ? 'https://'.$host.'/example-product'
                         : null)
@@ -498,7 +499,7 @@ class StoreResource extends Resource
                     ->rules([new StoreUrl])
                     ->suffixAction(
                         FormAction::make('scrape')
-                            ->label('Test url scrape')
+                            ->label(__('Test url scrape'))
                             ->icon(Icons::Search->value)
                             ->action(function (Get $get, EditStore $livewire): void {
                                 $url = (string) $get('test_url');
@@ -509,18 +510,18 @@ class StoreResource extends Resource
                             })
                     ),
 
-                Section::make('Results')
-                    ->description('What we could find')
+                Section::make(__('Results'))
+                    ->description(__('What we could find'))
                     ->extraAttributes(['class' => 'mt-4'])
                     ->visible(fn (EditStore $livewire): bool => filled($livewire->testScrapeResult))
                     ->headerActions([
                         FormAction::make('compareWithAi')
-                            ->label('Compare with AI')
+                            ->label(__('Compare with AI'))
                             ->icon('heroicon-m-sparkles')
                             ->visible(fn (): bool => IntegrationHelper::isAiEnabled())
                             ->action(fn (EditStore $livewire) => $livewire->compareWithAi()),
                         FormAction::make('healWithAi')
-                            ->label('Heal with AI')
+                            ->label(__('Heal with AI'))
                             ->icon('heroicon-m-wrench-screwdriver')
                             ->visible(fn (): bool => IntegrationHelper::isFeatureEnabled(AiFeature::Healing))
                             ->action(fn (EditStore $livewire) => $livewire->previewSelfHeal()),
@@ -534,7 +535,7 @@ class StoreResource extends Resource
                             ]),
 
                         Select::make('test_scraper')
-                            ->label('Change scraper')
+                            ->label(__('Change scraper'))
                             ->options(ScraperService::class)
                             ->selectablePlaceholder(false)
                             ->afterStateHydrated(fn (Select $component, EditStore $livewire) => $component->state(
@@ -551,17 +552,17 @@ class StoreResource extends Resource
                             }),
                     ]),
 
-                Section::make('AI healing proposal')
-                    ->description('Proposed selectors — review, then apply to the form')
+                Section::make(__('AI healing proposal'))
+                    ->description(__('Proposed selectors — review, then apply to the form'))
                     ->extraAttributes(['class' => 'mt-4'])
                     ->visible(fn (EditStore $livewire): bool => filled($livewire->healPreview))
                     ->headerActions([
                         FormAction::make('applySelfHeal')
-                            ->label('Apply to form')
+                            ->label(__('Apply to form'))
                             ->icon('heroicon-m-check')
                             ->action(fn (EditStore $livewire) => $livewire->applySelfHeal()),
                         FormAction::make('discardSelfHeal')
-                            ->label('Discard')
+                            ->label(__('Discard'))
                             ->color('gray')
                             ->action(fn (EditStore $livewire) => $livewire->discardSelfHeal()),
                     ])
@@ -607,7 +608,7 @@ class StoreResource extends Resource
             ->filters([
                 SelectFilter::make('settings->scraper_service')
                     ->options(ScraperService::class)
-                    ->label('Scraper'),
+                    ->label(__('Scraper')),
             ])
             ->actions([
                 RowActionMenu::make([
@@ -652,9 +653,9 @@ class StoreResource extends Resource
     protected static function makeSetLocaleBulkAction(): BulkAction
     {
         return BulkAction::make('setLocale')
-            ->label('Set locale and currency')
+            ->label(__('Set locale and currency'))
             ->icon('heroicon-o-currency-dollar')
-            ->modalDescription('The locale controls how prices are read from the page. The currency is used to display prices, including prices that are already saved. Saved prices keep their numbers and are not converted.')
+            ->modalDescription(__('The locale controls how prices are read from the page. The currency is used to display prices, including prices that are already saved. Saved prices keep their numbers and are not converted.'))
             ->form(AppSettingsPage::getLocaleFormFields('locale_settings'))
             ->action(function (Collection $records, array $data): void {
                 foreach ($records as $store) {
@@ -667,7 +668,7 @@ class StoreResource extends Resource
                     $store->update(['settings' => $settings]);
                 }
             })
-            ->successNotificationTitle('Locale and currency updated')
+            ->successNotificationTitle(__('Locale and currency updated'))
             ->deselectRecordsAfterCompletion();
     }
 

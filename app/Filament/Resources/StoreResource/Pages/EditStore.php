@@ -62,7 +62,7 @@ class EditStore extends EditRecord
         try {
             return parent::handleRecordUpdate($record, $data);
         } catch (PriceRecalculationRunningException $e) {
-            Notification::make()->title('Not saved')->body($e->getMessage())->warning()->send();
+            Notification::make()->title(__('Not saved'))->body($e->getMessage())->warning()->send();
 
             throw new Halt;
         }
@@ -128,7 +128,7 @@ class EditStore extends EditRecord
             $this->testScrapeResult = null;
             $this->testAiResult = null;
 
-            Notification::make()->title('Scrape failed')->body('Check the store settings and logs.')->danger()->send();
+            Notification::make()->title(__('Scrape failed'))->body(__('Check the store settings and logs.'))->danger()->send();
 
             return;
         }
@@ -144,7 +144,7 @@ class EditStore extends EditRecord
         $body = data_get($this->testScrapeResult, 'body');
 
         if (blank($body)) {
-            Notification::make()->title('No scraped HTML to analyse')->warning()->send();
+            Notification::make()->title(__('No scraped HTML to analyse'))->warning()->send();
 
             return;
         }
@@ -152,7 +152,7 @@ class EditStore extends EditRecord
         $provider = IntegrationHelper::getAiProvider($this->buildUnsavedStore()->ai_provider_id);
 
         if ($provider === null) {
-            Notification::make()->title('No AI provider configured')->warning()->send();
+            Notification::make()->title(__('No AI provider configured'))->warning()->send();
 
             return;
         }
@@ -161,8 +161,8 @@ class EditStore extends EditRecord
             $result = AiExtractionService::new()->extract((string) $body, provider: $provider);
         } catch (AiProviderException) {
             Notification::make()
-                ->title('AI provider error')
-                ->body('Check the AI provider settings and logs.')
+                ->title(__('AI provider error'))
+                ->body(__('Check the AI provider settings and logs.'))
                 ->danger()
                 ->send();
 
@@ -170,7 +170,7 @@ class EditStore extends EditRecord
         }
 
         if ($result === null) {
-            Notification::make()->title('AI found no data in the page')->warning()->send();
+            Notification::make()->title(__('AI found no data in the page'))->warning()->send();
 
             return;
         }
@@ -196,7 +196,7 @@ class EditStore extends EditRecord
         $url = filled($url) ? $url : (string) $this->testUrl;
 
         if (blank($url)) {
-            Notification::make()->title('Run a scrape first')->warning()->send();
+            Notification::make()->title(__('Run a scrape first'))->warning()->send();
 
             return;
         }
@@ -208,7 +208,7 @@ class EditStore extends EditRecord
         );
 
         if ($preview === null) {
-            Notification::make()->title('AI could not build a working config for this URL')->warning()->send();
+            Notification::make()->title(__('AI could not build a working config for this URL'))->warning()->send();
 
             return;
         }
@@ -234,7 +234,7 @@ class EditStore extends EditRecord
 
         $this->healPreview = null;
 
-        Notification::make()->title('Applied to the form — review the fields and Save')->success()->send();
+        Notification::make()->title(__('Applied to the form — review the fields and Save'))->success()->send();
     }
 
     public function discardSelfHeal(): void
@@ -263,11 +263,12 @@ class EditStore extends EditRecord
         return [
             StoreResource\Actions\ShareStoreAction::make(),
             Actions\Action::make('test')
-                ->label('Test')->color('gray')
+                ->label(__('Test'))->color('gray')
                 ->icon('heroicon-o-rocket-launch')
-                ->modalHeading('Test store')
-                ->modalDescription(fn (): string => 'Dry run the current store settings'
-                    .(IntegrationHelper::isAiEnabled() ? ' and compare with AI' : ''))
+                ->modalHeading(__('Test store'))
+                ->modalDescription(fn (): string => IntegrationHelper::isAiEnabled()
+                    ? __('Dry run the current store settings and compare with AI')
+                    : __('Dry run the current store settings'))
                 ->modalSubmitAction(false)
                 ->modalCancelAction(false)
                 ->modalWidth(MaxWidth::FiveExtraLarge)

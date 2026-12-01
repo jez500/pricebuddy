@@ -26,8 +26,8 @@ trait HasIgnoreShippingFields
 
         return [
             Toggle::make('ignore_shipping')
-                ->label('Ignore shipping')
-                ->helperText('Leave shipping out of this listing\'s price, e.g. when you combine orders at this store. Tax adjustments still apply.')
+                ->label(__('Ignore shipping'))
+                ->helperText(__('Leave shipping out of this listing\'s price, e.g. when you combine orders at this store. Tax adjustments still apply.'))
                 ->live(),
             ...self::makePastPricesFields(fn (Get $get): bool => (bool) $get('ignore_shipping') !== (bool) $url->ignore_shipping),
         ];

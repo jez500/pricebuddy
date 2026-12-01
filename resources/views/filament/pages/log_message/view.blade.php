@@ -10,8 +10,8 @@
                         icon="heroicon-m-clipboard-document"
                         color="gray"
                         size="sm"
-                        label="Copy"
-                        tooltip="Copy"
+                        :label="__('Copy')"
+                        :tooltip="__('Copy')"
                     />
                 </x-slot>
                 <code id="log-context-{{ $loop->index }}" class="block whitespace-pre overflow-x-auto">{{ is_string($val) ? $val : json_encode($val, JSON_PRETTY_PRINT) }}</code>

@@ -10,8 +10,8 @@ enum AiFeature: string
     public function label(): string
     {
         return match ($this) {
-            self::Extraction => 'Extraction',
-            self::Healing => 'Healing',
+            self::Extraction => __('Extraction'),
+            self::Healing => __('Healing'),
         };
     }
 }

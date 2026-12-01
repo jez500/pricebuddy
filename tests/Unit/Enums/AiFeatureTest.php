@@ -3,7 +3,7 @@
 namespace Tests\Unit\Enums;
 
 use App\Enums\AiFeature;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class AiFeatureTest extends TestCase
 {

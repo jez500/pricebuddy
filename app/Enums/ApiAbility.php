@@ -13,9 +13,9 @@ enum ApiAbility: string
     public function label(): string
     {
         return match ($this) {
-            self::MetaExtractionExtract => 'Extract metadata from a URL',
-            self::UserDetail => 'Read the authenticated account',
-            self::ClientConfigRead => 'Read client capability configuration',
+            self::MetaExtractionExtract => __('Extract metadata from a URL'),
+            self::UserDetail => __('Read the authenticated account'),
+            self::ClientConfigRead => __('Read client capability configuration'),
         };
     }
 

@@ -45,6 +45,7 @@ use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 use Filament\Pages\SettingsPage;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\HtmlString;
@@ -67,6 +68,21 @@ class AppSettingsPage extends SettingsPage
     protected static ?string $navigationGroup = 'System';
 
     protected static string $settings = AppSettings::class;
+
+    public function getTitle(): string|Htmlable
+    {
+        return __(static::$title);
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __(static::$title);
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __(static::$navigationGroup);
+    }
 
     protected static ?int $navigationSort = 100;
 
@@ -178,7 +194,7 @@ class AppSettingsPage extends SettingsPage
     public function refreshOllamaModelsFor(string $providerId, ?string $baseUrl): void
     {
         if (blank($baseUrl)) {
-            Notification::make()->title('Enter the Ollama base URL first.')->warning()->send();
+            Notification::make()->title(__('Enter the Ollama base URL first.'))->warning()->send();
 
             return;
         }
@@ -187,11 +203,11 @@ class AppSettingsPage extends SettingsPage
             $this->ollamaModels[$providerId] = OllamaService::new()->listModels($baseUrl);
 
             Notification::make()
-                ->title('Loaded '.count($this->ollamaModels[$providerId]).' Ollama model(s).')
+                ->title(trans_choice('Loaded :count Ollama model.|Loaded :count Ollama models.', count($this->ollamaModels[$providerId]), ['count' => count($this->ollamaModels[$providerId])]))
                 ->success()
                 ->send();
         } catch (\Throwable) {
-            Notification::make()->title('Could not reach Ollama')->body("No response from {$baseUrl}.")->danger()->send();
+            Notification::make()->title(__('Could not reach Ollama'))->body(__('No response from :url.', ['url' => $baseUrl]))->danger()->send();
         }
     }
 
@@ -204,7 +220,7 @@ class AppSettingsPage extends SettingsPage
             ->first(fn ($p): bool => $p->id === $providerId);
 
         if ($provider === null) {
-            Notification::make()->title('Save your settings before testing this provider.')->warning()->send();
+            Notification::make()->title(__('Save your settings before testing this provider.'))->warning()->send();
 
             return;
         }
@@ -212,12 +228,12 @@ class AppSettingsPage extends SettingsPage
         $result = AiService::new()->testProviderConfig($provider);
 
         if ($result === true) {
-            Notification::make()->title('Connection succeeded')->success()->send();
+            Notification::make()->title(__('Connection succeeded'))->success()->send();
 
             return;
         }
 
-        Notification::make()->title('Connection failed')->body($result)->danger()->send();
+        Notification::make()->title(__('Connection failed'))->body($result)->danger()->send();
     }
 
     /**
@@ -316,21 +332,21 @@ class AppSettingsPage extends SettingsPage
                 ->contained(false)
                 ->columnSpanFull()
                 ->tabs([
-                    Tabs\Tab::make('General')
+                    Tabs\Tab::make(__('General'))
                         ->icon('heroicon-o-cog-6-tooth')
                         ->schema([
                             $this->getLocaleSection(),
                             $this->getLoggingSection(),
                         ]),
 
-                    Tabs\Tab::make('Scraping')
+                    Tabs\Tab::make(__('Scraping'))
                         ->icon('heroicon-o-magnifying-glass')
                         ->schema([
                             $this->getScrapeSection(),
                             $this->getSearXngSettings(),
                         ]),
 
-                    Tabs\Tab::make('Notifications')
+                    Tabs\Tab::make(__('Notifications'))
                         ->icon('heroicon-o-bell')
                         ->schema([
                             $this->getEmailSettings(),
@@ -342,13 +358,13 @@ class AppSettingsPage extends SettingsPage
                             $this->getNtfySettings(),
                         ]),
 
-                    Tabs\Tab::make('Currency')
+                    Tabs\Tab::make(__('Currency'))
                         ->icon('heroicon-o-currency-dollar')
                         ->schema([
                             $this->getCurrencyConversionSection(),
                         ]),
 
-                    Tabs\Tab::make('AI')
+                    Tabs\Tab::make(__('AI'))
                         ->icon('heroicon-o-sparkles')
                         ->schema([
                             $this->getAiSettings(),
@@ -361,39 +377,39 @@ class AppSettingsPage extends SettingsPage
     {
         return self::makeSection('Scrape Settings', __('When product pages are fetched, and how failed fetches are retried.'), [
             TextInput::make('scrape_schedule')
-                ->label('Fetch schedule')
-                ->hintIcon(Icons::Help->value, 'Cron expression to control scraping. Use https://crontab.guru to build an expression.')
+                ->label(__('Fetch schedule'))
+                ->hintIcon(Icons::Help->value, __('Cron expression to control scraping. Use https://crontab.guru to build an expression.'))
                 ->rule(new ValidCron)
                 ->live()
                 ->helperText(fn (Get $get) => ScheduleHelper::parseCronExpression($get('scrape_schedule')))
                 ->required(),
             TextInput::make('scrape_cache_ttl')
-                ->label('Scrape cache ttl')
-                ->hintIcon(Icons::Help->value, 'After a page is scraped, how many minutes will be the page html be cached for')
+                ->label(__('Scrape cache ttl'))
+                ->hintIcon(Icons::Help->value, __('After a page is scraped, how many minutes will be the page html be cached for'))
                 ->numeric()
                 ->minValue(1)
                 ->required(),
             TextInput::make('sleep_seconds_between_scrape')
-                ->label('Seconds to wait before fetching next page')
-                ->hintIcon(Icons::Help->value, 'It is recommended to wait a few seconds between fetching pages to prevent being blocked')
+                ->label(__('Seconds to wait before fetching next page'))
+                ->hintIcon(Icons::Help->value, __('It is recommended to wait a few seconds between fetching pages to prevent being blocked'))
                 ->numeric()
                 ->minValue(1)
                 ->required(),
             TextInput::make('max_attempts_to_scrape')
-                ->label('Max scrape attempts')
-                ->hintIcon(Icons::Help->value, 'How many times to attempt to scrape a page before giving up')
+                ->label(__('Max scrape attempts'))
+                ->hintIcon(Icons::Help->value, __('How many times to attempt to scrape a page before giving up'))
                 ->numeric()
                 ->minValue(1)
                 ->required(),
             TextInput::make('scrape_retry_max_attempts')
-                ->label('Max scrape attempts (incl. retries)')
-                ->hintIcon(Icons::Help->value, 'Total scrape attempts for a failed URL, including the original. Set to 1 to disable delayed retries.')
+                ->label(__('Max scrape attempts (incl. retries)'))
+                ->hintIcon(Icons::Help->value, __('Total scrape attempts for a failed URL, including the original. Set to 1 to disable delayed retries.'))
                 ->integer()
                 ->minValue(1)
                 ->required(),
             TextInput::make('scrape_retry_delay_minutes')
-                ->label('Minutes between retry attempts')
-                ->hintIcon(Icons::Help->value, 'How long to wait before retrying a failed URL scrape')
+                ->label(__('Minutes between retry attempts'))
+                ->hintIcon(Icons::Help->value, __('How long to wait before retrying a failed URL scrape'))
                 ->integer()
                 ->minValue(1)
                 ->required(),
@@ -420,7 +436,7 @@ class AppSettingsPage extends SettingsPage
 
                 Group::make([
                     Radio::make('provider')
-                        ->label('Exchange rates')
+                        ->label(__('Exchange rates'))
                         ->options(collect(ExchangeRateProvider::cases())
                             ->mapWithKeys(fn (ExchangeRateProvider $provider): array => [$provider->value => $provider->getLabel()])
                             ->all())
@@ -432,15 +448,15 @@ class AppSettingsPage extends SettingsPage
                         ->live(),
 
                     Repeater::make('manual_rates')
-                        ->label('Manual rates')
-                        ->addActionLabel('Add rate')
+                        ->label(__('Manual rates'))
+                        ->addActionLabel(__('Add rate'))
                         ->helperText(fn (): string => ($stale = CurrencyConverter::new()->staleManualRates())
                             ? __('The rates for :list were entered for another default currency, so they are not used. Enter them again in :currency.', ['list' => implode(', ', array_keys($stale)), 'currency' => $target])
                             : __('How many :currency one unit of each currency is worth.', ['currency' => $target]))
                         ->visible(fn (Get $get): bool => $get('provider') === ExchangeRateProvider::Manual->value)
                         ->schema([
                             Select::make('currency')
-                                ->label('Currency')
+                                ->label(__('Currency'))
                                 ->searchable()
                                 ->options(LocaleHelper::getAllCurrencyLocalesAsOptions())
                                 ->required()
@@ -465,7 +481,7 @@ class AppSettingsPage extends SettingsPage
 
                             Actions::make([
                                 Action::make('fetchExchangeRates')
-                                    ->label('Fetch rates now')
+                                    ->label(__('Fetch rates now'))
                                     ->icon('heroicon-m-arrow-path')
                                     ->color('gray')
                                     ->action(fn (AppSettingsPage $livewire) => $livewire->fetchExchangeRates()),
@@ -480,7 +496,7 @@ class AppSettingsPage extends SettingsPage
     {
         return self::makeSection('Logging', __('How long log messages are kept.'), [
             Select::make('log_retention_days')
-                ->label('Log retention days')
+                ->label(__('Log retention days'))
                 ->options([
                     7 => '7 days',
                     14 => '14 days',
@@ -489,7 +505,7 @@ class AppSettingsPage extends SettingsPage
                     180 => '180 days',
                     365 => '365 days',
                 ])
-                ->hintIcon(Icons::Help->value, 'How many days to keep logs for')
+                ->hintIcon(Icons::Help->value, __('How many days to keep logs for'))
                 ->required(),
         ]);
     }
@@ -502,33 +518,33 @@ class AppSettingsPage extends SettingsPage
             NotificationMethods::Mail->value,
             [
                 TextInput::make('smtp_host')
-                    ->label('SMTP host')
-                    ->hintIcon(Icons::Help->value, 'Host domain or IP address of the SMTP server')
+                    ->label(__('SMTP host'))
+                    ->hintIcon(Icons::Help->value, __('Host domain or IP address of the SMTP server'))
                     ->required(),
                 TextInput::make('smtp_port')
-                    ->label('SMTP Port')
-                    ->hintIcon(Icons::Help->value, 'The port of the SMTP server')
+                    ->label(__('SMTP Port'))
+                    ->hintIcon(Icons::Help->value, __('The port of the SMTP server'))
                     ->required()
                     ->default('25'),
                 TextInput::make('smtp_user')
-                    ->label('SMTP Username')
-                    ->hintIcon(Icons::Help->value, 'The optional username for the SMTP server'),
+                    ->label(__('SMTP Username'))
+                    ->hintIcon(Icons::Help->value, __('The optional username for the SMTP server')),
                 TextInput::make('smtp_password')
                     ->password()
-                    ->label('SMTP Password')
-                    ->hintIcon(Icons::Help->value, 'The optional password for the SMTP server'),
+                    ->label(__('SMTP Password'))
+                    ->hintIcon(Icons::Help->value, __('The optional password for the SMTP server')),
                 TextInput::make('from_address')
                     ->required()
-                    ->label('From address')
-                    ->hintIcon(Icons::Help->value, 'The email address to send emails from'),
+                    ->label(__('From address'))
+                    ->hintIcon(Icons::Help->value, __('The email address to send emails from')),
                 Select::make('encryption')
-                    ->label('Encryption')
-                    ->placeholder('None')
+                    ->label(__('Encryption'))
+                    ->placeholder(__('None'))
                     ->options([
                         'tls' => 'TLS',
                         'ssl' => 'SSL',
                     ])
-                    ->hintIcon(Icons::Help->value, 'The encryption method to use when sending emails'),
+                    ->hintIcon(Icons::Help->value, __('The encryption method to use when sending emails')),
             ],
             __('SMTP settings for sending emails'),
         );
@@ -542,7 +558,7 @@ class AppSettingsPage extends SettingsPage
             NotificationMethods::Pushover->value,
             [
                 TextInput::make('token')
-                    ->label('Pushover token')
+                    ->label(__('Pushover token'))
                     ->hint(new HtmlString('<a href="https://pushover.net/apps/build" target="_blank">Create an application</a>'))
                     ->required(),
             ],
@@ -558,11 +574,11 @@ class AppSettingsPage extends SettingsPage
             NotificationMethods::Gotify->value,
             [
                 TextInput::make('url')
-                    ->label('Gotify server URL')
+                    ->label(__('Gotify server URL'))
                     ->placeholder('https://gotify.example.com')
                     ->required(),
                 TextInput::make('token')
-                    ->label('Application token')
+                    ->label(__('Application token'))
                     ->required()
                     ->password()
                     ->suffixAction(
@@ -582,11 +598,11 @@ class AppSettingsPage extends SettingsPage
             NotificationMethods::Apprise->value,
             [
                 TextInput::make('url')
-                    ->label('Apprise API server URL')
+                    ->label(__('Apprise API server URL'))
                     ->placeholder('https://apprise.example.com')
                     ->required(),
                 TextInput::make('token')
-                    ->label('Configuration token')
+                    ->label(__('Configuration token'))
                     ->required()
                     ->suffixAction(
                         TestAppriseAction::make()
@@ -605,7 +621,7 @@ class AppSettingsPage extends SettingsPage
             NotificationMethods::Telegram->value,
             [
                 TextInput::make('bot_token')
-                    ->label('Bot token')
+                    ->label(__('Bot token'))
                     ->password()
                     ->required()
                     ->hint(new HtmlString('<a href="https://t.me/botfather" target="_blank">Create a bot</a>'))
@@ -627,7 +643,7 @@ class AppSettingsPage extends SettingsPage
             NotificationMethods::Discord->value,
             [
                 TextInput::make('webhook_url')
-                    ->label('Default webhook URL')
+                    ->label(__('Default webhook URL'))
                     ->url()
                     ->password()
                     ->revealable()
@@ -650,15 +666,15 @@ class AppSettingsPage extends SettingsPage
             NotificationMethods::Ntfy->value,
             [
                 TextInput::make('server_url')
-                    ->label('Server URL')
+                    ->label(__('Server URL'))
                     ->url()
                     ->placeholder('https://ntfy.sh')
                     ->hintIcon(Icons::Help->value, __('Leave blank to use the public ntfy.sh server, or enter your self-hosted server URL.')),
                 TextInput::make('username')
-                    ->label('Username')
+                    ->label(__('Username'))
                     ->hintIcon(Icons::Help->value, __('Optional. Only needed for protected self-hosted servers.')),
                 TextInput::make('password')
-                    ->label('Password')
+                    ->label(__('Password'))
                     ->password()
                     ->hintIcon(Icons::Help->value, __('Optional. Only needed for protected self-hosted servers.')),
             ],
@@ -674,24 +690,24 @@ class AppSettingsPage extends SettingsPage
             IntegratedServices::SearXng->value,
             [
                 TextInput::make('url')
-                    ->label('SearXng url')
+                    ->label(__('SearXng url'))
                     ->placeholder('https://searxng.homelab.com/search')
                     ->hintIcon(Icons::Help->value, __('Url of your SearXng instance, including the search path'))
                     ->required(),
                 TextInput::make('search_prefix')
-                    ->label('Search prefix')
-                    ->placeholder('Buy')
+                    ->label(__('Search prefix'))
+                    ->placeholder(__('Buy'))
                     ->hintIcon(Icons::Help->value, __('Text to prepend to the product name when searching'))
                     ->nullable(),
                 TextInput::make('max_priced_results')
-                    ->label('Stop after this many priced results')
+                    ->label(__('Stop after this many priced results'))
                     ->hintIcon(Icons::Help->value, __('Search will stop once this many results with detected prices have been found'))
                     ->integer()
                     ->minValue(1)
                     ->required()
                     ->default(SearchService::DEFAULT_MAX_PRICED_RESULTS),
                 Select::make('prune_days')
-                    ->label('Cache duration')
+                    ->label(__('Cache duration'))
                     ->required()
                     ->hintIcon(Icons::Help->value, __('How long to keep the parsed search results in the cache'))
                     ->options([
@@ -705,7 +721,7 @@ class AppSettingsPage extends SettingsPage
                     ])
                     ->default(UrlResearch::DEFAULT_PRUNE_DAYS),
                 Select::make('max_pages')
-                    ->label('How many pages of results to fetch')
+                    ->label(__('How many pages of results to fetch'))
                     ->required()
                     ->hintIcon(Icons::Help->value, __('The more pages you fetch, the longer it will take to search'))
                     ->options(options: [
@@ -734,21 +750,21 @@ class AppSettingsPage extends SettingsPage
             [
                 ...self::aiFeatureProviderSelects(),
                 Select::make('default_provider_id')
-                    ->label('Default provider')
+                    ->label(__('Default provider'))
                     ->live()
                     ->options(fn (Get $get): array => collect($get('providers') ?? [])
                         ->filter(fn ($p): bool => filled($p['id'] ?? null))
-                        ->mapWithKeys(fn ($p): array => [$p['id'] => filled($p['name'] ?? null) ? $p['name'] : 'Provider'])
+                        ->mapWithKeys(fn ($p): array => [$p['id'] => filled($p['name'] ?? null) ? $p['name'] : __('Provider')])
                         ->all()),
                 Repeater::make('providers')
-                    ->label('Providers')
-                    ->addActionLabel('Add provider')
+                    ->label(__('Providers'))
+                    ->addActionLabel(__('Add provider'))
                     ->collapsible()
                     ->itemLabel(fn (array $state): string => $state['name'] ?? 'Provider')
                     ->extraItemActions([
                         Action::make('testProvider')
                             ->icon('heroicon-m-signal')
-                            ->tooltip('Test this provider (save first)')
+                            ->tooltip(__('Test this provider (save first)'))
                             ->action(function (array $arguments, Repeater $component, AppSettingsPage $livewire): void {
                                 $state = $component->getItemState($arguments['item']);
                                 $livewire->testProviderById($state['id'] ?? '');
@@ -758,7 +774,7 @@ class AppSettingsPage extends SettingsPage
                         Hidden::make('id')->default(fn (): string => (string) Str::ulid()),
                         TextInput::make('name')
                             ->required()
-                            ->placeholder('e.g. Local Ollama'),
+                            ->placeholder(__('e.g. Local Ollama')),
                         Select::make('type')
                             ->options([
                                 AiProvider::OpenAI->value => 'OpenAI',
@@ -769,18 +785,18 @@ class AppSettingsPage extends SettingsPage
                             ->required()
                             ->live(),
                         TextInput::make('base_url')
-                            ->label('Base URL')
+                            ->label(__('Base URL'))
                             ->url()
                             ->live(onBlur: true)
                             ->helperText(fn (Get $get): string => $get('type') === AiProvider::Ollama->value
-                                ? 'e.g. http://localhost:11434'
-                                : 'Leave empty to use default.')
+                                ? __('e.g. :example', ['example' => 'http://localhost:11434'])
+                                : __('Leave empty to use default.'))
                             ->required(fn (Get $get): bool => $get('type') === AiProvider::Ollama->value),
                         TextInput::make('api_key')
-                            ->label('API key')
+                            ->label(__('API key'))
                             ->password()
                             ->revealable()
-                            ->helperText('Leave blank to keep the current key.')
+                            ->helperText(__('Leave blank to keep the current key.'))
                             ->visible(fn (Get $get): bool => $get('type') !== AiProvider::Ollama->value),
                         // Two fields share the 'model' state key, disambiguated by ->key() and
                         // toggled by ->visible() on the provider type: a free-text input for cloud
@@ -791,15 +807,15 @@ class AppSettingsPage extends SettingsPage
                         // every row's refresh action against the first row.
                         TextInput::make('model')
                             ->key(fn (TextInput $component): string => $component->getStatePath().'_text')
-                            ->label('Model')
+                            ->label(__('Model'))
                             ->placeholder('gpt-4.1-mini')
                             ->visible(fn (Get $get): bool => $get('type') !== AiProvider::Ollama->value),
                         Select::make('model')
                             ->key(fn (Select $component): string => $component->getStatePath().'_select')
-                            ->label('Model')
+                            ->label(__('Model'))
                             ->native(false)
                             ->searchable()
-                            ->placeholder('Refresh to load models')
+                            ->placeholder(__('Refresh to load models'))
                             ->visible(fn (Get $get): bool => $get('type') === AiProvider::Ollama->value)
                             ->options(function (AppSettingsPage $livewire, Get $get): array {
                                 $models = $livewire->ollamaModels[$get('id')] ?? [];
@@ -814,20 +830,20 @@ class AppSettingsPage extends SettingsPage
                             ->suffixAction(
                                 Action::make('refreshOllamaModels')
                                     ->icon('heroicon-m-arrow-path')
-                                    ->tooltip('Refresh models from Ollama')
+                                    ->tooltip(__('Refresh models from Ollama'))
                                     ->action(function (AppSettingsPage $livewire, Get $get): void {
                                         $livewire->refreshOllamaModelsFor($get('id'), $get('base_url'));
                                     }),
                             ),
                         TextInput::make('timeout_seconds')
-                            ->label('Timeout seconds')
-                            ->helperText('Local models can take ~1 minute to cold-load.')
+                            ->label(__('Timeout seconds'))
+                            ->helperText(__('Local models can take ~1 minute to cold-load.'))
                             ->numeric()->minValue(1)->default(60),
                         TextInput::make('max_tokens')
-                            ->label('Max tokens')
+                            ->label(__('Max tokens'))
                             ->numeric()->minValue(1)->default(2000),
                         TextInput::make('temperature')
-                            ->label('Temperature')
+                            ->label(__('Temperature'))
                             ->numeric()->minValue(0)->maxValue(2)->default(0.2),
                     ])
                     ->columns(2),
@@ -848,12 +864,12 @@ class AppSettingsPage extends SettingsPage
     {
         return collect(AiFeature::cases())
             ->map(fn (AiFeature $feature): Select => Select::make('feature_providers.'.$feature->value)
-                ->label($feature->label().' provider')
-                ->helperText('Leave empty to use default model')
+                ->label(__(':feature provider', ['feature' => $feature->label()]))
+                ->helperText(__('Leave empty to use default model'))
                 ->options(fn (Get $get): array => collect($get('providers') ?? [])
                     ->filter(fn ($p): bool => filled($p['id'] ?? null))
                     ->mapWithKeys(fn ($p): array => [$p['id'] => filled($p['name'] ?? null) ? $p['name'] : 'Provider'])
-                    ->all() + [IntegrationHelper::FEATURE_DISABLED => 'Disable this feature']))
+                    ->all() + [IntegrationHelper::FEATURE_DISABLED => __('Disable this feature')]))
             ->all();
     }
 
@@ -861,17 +877,17 @@ class AppSettingsPage extends SettingsPage
     {
         return [
             Select::make($settingsKey.'.locale')
-                ->label('Locale')
+                ->label(__('Locale'))
                 ->searchable()
                 ->options(LocaleHelper::getAllLocalesAsOptions())
-                ->hintIcon(Icons::Help->value, 'Primarily used when extracting and displaying prices. Help translate this app on GitHub')
+                ->hintIcon(Icons::Help->value, __('Primarily used when extracting and displaying prices. Help translate this app on GitHub'))
                 ->required()
                 ->default(CurrencyHelper::getLocale()),
             Select::make($settingsKey.'.currency')
-                ->label('Currency')
+                ->label(__('Currency'))
                 ->searchable()
                 ->options(LocaleHelper::getAllCurrencyLocalesAsOptions())
-                ->hintIcon(Icons::Help->value, 'Default currency for extracting and displaying prices')
+                ->hintIcon(Icons::Help->value, __('Default currency for extracting and displaying prices'))
                 ->required()
                 ->default(CurrencyHelper::getCurrency()),
         ];

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\ProductListSegments;
 use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListProducts extends ListRecords
@@ -15,6 +16,11 @@ class ListProducts extends ListRecords
     protected static string $resource = ProductResource::class;
 
     protected static ?string $title = 'Products';
+
+    public function getTitle(): string|Htmlable
+    {
+        return __(static::$title);
+    }
 
     /**
      * Chip label and dot colour for each segment. A null dot shows no dot.

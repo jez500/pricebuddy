@@ -20,12 +20,12 @@ enum StockStatus: string implements HasColor, HasIcon, HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::InStock => 'In stock',
-            self::PreOrder => 'Pre-order',
-            self::BackOrder => 'Back order',
-            self::SpecialOrder => 'Special order',
-            self::OutOfStock => 'Out of stock',
-            self::Discontinued => 'Discontinued',
+            self::InStock => __('In stock'),
+            self::PreOrder => __('Pre-order'),
+            self::BackOrder => __('Back order'),
+            self::SpecialOrder => __('Special order'),
+            self::OutOfStock => __('Out of stock'),
+            self::Discontinued => __('Discontinued'),
         };
     }
 

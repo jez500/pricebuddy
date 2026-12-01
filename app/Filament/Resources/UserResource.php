@@ -8,6 +8,7 @@ use App\Enums\Role;
 use App\Filament\Actions\RowActionMenu;
 use App\Filament\Resources\UserResource\Pages;
 use App\Filament\Traits\FormHelperTrait;
+use App\Filament\Traits\HasTranslatedLabels;
 use App\Models\User;
 use App\Providers\Filament\AdminPanelProvider;
 use Filament\Forms;
@@ -23,7 +24,7 @@ use Illuminate\Support\HtmlString;
 
 class UserResource extends Resource
 {
-    use FormHelperTrait;
+    use FormHelperTrait, HasTranslatedLabels;
 
     protected static ?string $model = User::class;
 
@@ -65,26 +66,26 @@ class UserResource extends Resource
     {
         return $form
             ->schema([
-                Section::make('Account')
-                    ->description('Manage account details.')
+                Section::make(__('Account'))
+                    ->description(__('Manage account details.'))
                     ->columns(2)
                     ->schema([
                         Forms\Components\TextInput::make('name')
-                            ->label('Name')
+                            ->label(__('Name'))
                             ->required(),
                         Forms\Components\TextInput::make('email')
-                            ->label('Email')
+                            ->label(__('Email'))
                             ->email()
                             ->unique(ignoreRecord: true)
                             ->required(),
                         Forms\Components\TextInput::make('password')
-                            ->label('Password')
+                            ->label(__('Password'))
                             ->password()
                             ->dehydrateStateUsing(fn ($state) => Hash::make($state))
                             ->dehydrated(fn ($state) => filled($state))
                             ->required(fn (string $context): bool => $context === 'create'),
                         Select::make('role')
-                            ->label('Role')
+                            ->label(__('Role'))
                             ->options(Role::class)
                             ->default(Role::User)
                             ->required()

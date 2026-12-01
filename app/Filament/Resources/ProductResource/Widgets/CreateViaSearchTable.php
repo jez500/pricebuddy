@@ -62,14 +62,16 @@ class CreateViaSearchTable extends BaseWidget
             ->orderByDesc('id');
 
         return $table
-            ->heading('Search results for "'.e(($prefix ? $prefix.' ' : '').$this->searchQuery).'"')
-            ->description('Select the results you want to add to '.($this->product ? '"'.$this->product->title.'"' : 'a new product'))
+            ->heading(__('Search results for ":query"', ['query' => e(($prefix ? $prefix.' ' : '').$this->searchQuery)]))
+            ->description($this->product
+                ? __('Select the results you want to add to ":title"', ['title' => $this->product->title])
+                : __('Select the results you want to add to a new product'))
             ->query($query)
             ->columns(self::tableColumns())
             ->recordClasses(fn (UrlResearch $record) => empty($record->price) ? 'opacity-50' : '')
             ->filters([
                 Filter::make('min')
-                    ->label('Min price')
+                    ->label(__('Min price'))
                     ->form([
                         TextInput::make('min_price')->numeric()->nullable()->placeholder('0')->default('0'),
                     ])
@@ -77,9 +79,9 @@ class CreateViaSearchTable extends BaseWidget
                         $query->setFilters($data);
                     }),
                 Filter::make('max')
-                    ->label('Max price')
+                    ->label(__('Max price'))
                     ->form([
-                        TextInput::make('max_price')->numeric()->nullable()->placeholder('No limit'),
+                        TextInput::make('max_price')->numeric()->nullable()->placeholder(__('No limit')),
                     ])
                     ->query(function (Builder $query, array $data): void {
                         $query->setFilters($data);
@@ -91,8 +93,8 @@ class CreateViaSearchTable extends BaseWidget
                 AddSearchResultUrlBulkAction::make()->withSearchQuery($this->searchQuery)
                     ->withProduct($this->product),
             ])
-            ->emptyStateHeading(fn () => 'No results found for "'.$this->searchQuery.'"')
-            ->emptyStateDescription(fn () => 'Unable to parse any prices from results')
+            ->emptyStateHeading(fn () => __('No results found for ":query"', ['query' => $this->searchQuery]))
+            ->emptyStateDescription(fn () => __('Unable to parse any prices from results'))
             ->checkIfRecordIsSelectableUsing(fn (UrlResearch $record): bool => ! empty($record->price));
     }
 
@@ -117,11 +119,11 @@ class CreateViaSearchTable extends BaseWidget
 
                 Tables\Columns\Layout\Stack::make([
                     Tables\Columns\TextColumn::make('title')
-                        ->label('Title')
+                        ->label(__('Title'))
                         ->weight(FontWeight::Bold)
                         ->url(fn (UrlResearch $record) => $record->url),
                     Tables\Columns\TextColumn::make('url')
-                        ->label('Url')
+                        ->label(__('Url'))
                         ->color('gray')
                         ->formatStateUsing(fn (string $state): HtmlString => new HtmlString('<a href="'.$state.'" title="'.$state.'" target="_blank">'.Str::limit($state, 80).'</a>')
                         ),
@@ -130,18 +132,18 @@ class CreateViaSearchTable extends BaseWidget
                 Tables\Columns\Layout\Stack::make([
 
                     Tables\Columns\TextColumn::make('price')
-                        ->label('Price')
+                        ->label(__('Price'))
                         ->weight(FontWeight::Bold)
                         ->formatStateUsing(fn (?float $state, UrlResearch $record): HtmlString => new HtmlString(
-                            empty($state) ? 'No price' : CurrencyHelper::toString($state, locale: $record->store?->locale, iso: $record->store?->currency)
+                            empty($state) ? e(__('No price')) : CurrencyHelper::toString($state, locale: $record->store?->locale, iso: $record->store?->currency)
                         ))
                         ->extraAttributes(['class' => 'md:text-right md:justify-end']),
 
                     Tables\Columns\TextColumn::make('store.name')
-                        ->label('Store')
+                        ->label(__('Store'))
                         ->color('gray')
                         ->formatStateUsing(fn (string $state): HtmlString => new HtmlString(
-                            $state ?: 'Add store'
+                            $state ?: e(__('Add store'))
                         ))
                         ->extraAttributes(['class' => 'md:text-right md:justify-end']),
 

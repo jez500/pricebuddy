@@ -157,7 +157,7 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
                     }
                 } catch (Exception $e) {
                     Notification::make('festch_url_failed')
-                        ->title('Couldn\'t fetch the product, refer to logs')
+                        ->title(__('Couldn\'t fetch the product, refer to logs'))
                         ->danger()->send();
                 }
 
@@ -204,7 +204,7 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
             })
             ->form(fn (array $arguments): array => [
                 TextInput::make('url')
-                    ->label('URL')
+                    ->label(__('URL'))
                     ->required()
                     ->rules(fn (Get $get): array => [StoreUrl::forVariant((array) $get('variant'))])
                     ->live(onBlur: true)
@@ -220,7 +220,7 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
 
                 if (! $url) {
                     Notification::make('url_not_found')
-                        ->title('URL not found on this product')
+                        ->title(__('URL not found on this product'))
                         ->danger()
                         ->send();
 
@@ -238,7 +238,7 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
 
                     if (! $url->changeUrl($data['url'], silentStockChange: $variantChanged)) {
                         Notification::make('url_update_failed')
-                            ->title('Unable to resolve a store or price for this URL')
+                            ->title(__('Unable to resolve a store or price for this URL'))
                             ->danger()
                             ->send();
 
@@ -256,7 +256,7 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
                 self::saveIgnoreShipping($url, $data, $wasIgnoringShipping);
 
                 Notification::make('url_updated')
-                    ->title('URL updated')
+                    ->title(__('URL updated'))
                     ->success()
                     ->send();
 

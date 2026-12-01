@@ -13,7 +13,7 @@ class ListApiKeys extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()->label('Create API key'),
+            CreateAction::make()->label(__('Create API key')),
         ];
     }
 }
