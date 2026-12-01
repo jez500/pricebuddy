@@ -7,7 +7,7 @@
     $showBuyNow = in_array('buy_now', $visible, true);
     $showAttention = in_array('needs_attention', $visible, true);
     $showAlerts = in_array('alerts', $visible, true);
-    $chipDots = ['good' => 'good', 'pricey' => 'bad', 'alerts' => 'alert', 'attention' => 'warn'];
+    $viewIcons = ['cards' => 'heroicon-m-squares-2x2', 'list' => 'heroicon-m-list-bullet', 'gallery' => 'heroicon-m-photo'];
 @endphp
 <x-filament-widgets::widget>
     <div class="pb-dash">
@@ -47,48 +47,113 @@
             <section class="pb-dash-watch" aria-labelledby="pb-watchlist">
                 <div class="pb-dash-watch__head">
                     <h2 id="pb-watchlist" class="pb-dash-watch__title">{{ __('Watchlist') }}</h2>
-                    <div class="pb-dash-watch__controls">
-                        <label for="pb-group-by" class="pb-dash-watch__label">{{ __('Group by') }}</label>
-                        <select id="pb-group-by" class="pb-dash-select" wire:model.live="groupBy">
-                            @foreach (ProductStats::GROUP_OPTIONS as $value => $label)
-                                <option value="{{ $value }}">{{ __($label) }}</option>
-                            @endforeach
-                        </select>
-                        <select aria-label="{{ __('Sort') }}" class="pb-dash-select" wire:model.live="sortBy">
-                            @foreach (ProductStats::SORT_OPTIONS as $value => $label)
-                                <option value="{{ $value }}">{{ __($label) }}</option>
-                            @endforeach
-                        </select>
-                        {{-- The label stays next to its select when the controls wrap. --}}
-                        <span class="pb-dash-watch__field">
-                            <label for="pb-view-mode" class="pb-dash-watch__label">{{ __('Show as') }}</label>
-                            <select id="pb-view-mode" class="pb-dash-select" wire:model.live="viewMode">
-                                @foreach (ProductStats::VIEW_OPTIONS as $value => $label)
-                                    <option value="{{ $value }}">{{ __($label) }}</option>
-                                @endforeach
-                            </select>
-                        </span>
-                        {{-- One group has its own toggle, so these two show for two groups or more. --}}
-                        @if (count($groups) > 1)
-                            <div class="pb-dash-watch__fold">
-                                <button type="button" wire:click="expandAllCategories" class="pb-dash-icon-btn" title="{{ __('Expand all') }}" aria-label="{{ __('Expand all') }}">
-                                    <x-filament::icon icon="heroicon-m-chevron-double-down" class="h-4 w-4" />
-                                </button>
-                                <button type="button" wire:click="collapseAllCategories" class="pb-dash-icon-btn" title="{{ __('Collapse all') }}" aria-label="{{ __('Collapse all') }}">
-                                    <x-filament::icon icon="heroicon-m-chevron-double-up" class="h-4 w-4" />
-                                </button>
-                            </div>
-                        @endif
-                    </div>
-                </div>
 
-                <div class="pb-dash-chips" role="group" aria-label="{{ __('Filter the watchlist') }}">
-                    @foreach (ProductStats::WATCHLIST_SEGMENTS as $key => $label)
-                        <button type="button" wire:click="setSegment('{{ $key }}')" aria-pressed="{{ $segment === $key ? 'true' : 'false' }}"
-                            @class(['pb-dash-chip', 'is-active' => $segment === $key, 'pb-dash-chip--'.($chipDots[$key] ?? '') => isset($chipDots[$key])])>
-                            {{ __($label) }} <b>{{ $segmentCounts[$key] }}</b>
-                        </button>
-                    @endforeach
+                    <div class="pb-dash-watch__actions">
+                        {{-- The filter. A filter with no products is hidden, unless it is the active one. "All" always shows. --}}
+                        <x-filament::dropdown placement="bottom-end" class="pb-dash-filter" wire:key="pb-dash-filter">
+                            <x-slot name="trigger">
+                                <button
+                                    type="button"
+                                    class="pb-btn-neutral pb-dash-filter__trigger"
+                                    aria-haspopup="menu"
+                                    aria-expanded="false"
+                                    aria-label="{{ __('Filter the watchlist: :filter', ['filter' => __(ProductStats::WATCHLIST_SEGMENTS[$segment])]) }}"
+                                    x-init="const button = $el; const panel = $el.closest('.fi-dropdown')?.querySelector('.fi-dropdown-panel'); if (panel) { new MutationObserver(() => button.setAttribute('aria-expanded', panel.style.display !== 'none' ? 'true' : 'false')).observe(panel, { attributes: true, attributeFilter: ['style'] }) }"
+                                >
+                                    <x-filament::icon icon="heroicon-m-funnel" class="h-4 w-4" />{{ __(ProductStats::WATCHLIST_SEGMENTS[$segment]) }}<x-filament::icon icon="heroicon-m-chevron-down" class="h-4 w-4" />
+                                </button>
+                            </x-slot>
+
+                            <div class="pb-dash-filter__list" role="menu" aria-label="{{ __('Filter the watchlist') }}">
+                                @foreach (ProductStats::WATCHLIST_SEGMENTS as $key => $label)
+                                    @if ($key === 'all' || $segment === $key || $segmentCounts[$key] > 0)
+                                        <button
+                                            type="button"
+                                            role="menuitemradio"
+                                            aria-checked="{{ $segment === $key ? 'true' : 'false' }}"
+                                            wire:click="setSegment('{{ $key }}')"
+                                            x-on:click="close()"
+                                            @class(['pb-dash-filter__item', 'is-active' => $segment === $key])
+                                        >
+                                            <span class="pb-dash-filter__check" aria-hidden="true">
+                                                @if ($segment === $key)
+                                                    <x-filament::icon icon="heroicon-m-check" class="h-4 w-4" />
+                                                @endif
+                                            </span>
+                                            <span class="pb-dash-filter__label">{{ __($label) }}</span>
+                                            <b>{{ $segmentCounts[$key] }}</b>
+                                        </button>
+                                    @endif
+                                @endforeach
+                            </div>
+                        </x-filament::dropdown>
+
+                        {{-- One menu holds every view setting, so the header stays one quiet button.
+                             The wire:key keeps the menu open while Livewire updates its options. --}}
+                        <x-filament::dropdown placement="bottom-end" width="xs" class="pb-dash-view" wire:key="pb-dash-view">
+                            <x-slot name="trigger">
+                                {{-- The panel shows and hides through its style attribute, so the trigger watches it for aria-expanded. --}}
+                                <button
+                                    type="button"
+                                    class="pb-btn-neutral pb-dash-view__trigger"
+                                    aria-haspopup="dialog"
+                                    aria-expanded="false"
+                                    x-init="const button = $el; const panel = $el.closest('.fi-dropdown')?.querySelector('.fi-dropdown-panel'); if (panel) { new MutationObserver(() => button.setAttribute('aria-expanded', panel.style.display !== 'none' ? 'true' : 'false')).observe(panel, { attributes: true, attributeFilter: ['style'] }) }"
+                                >
+                                    <x-filament::icon icon="heroicon-m-adjustments-horizontal" class="h-4 w-4" />{{ __('View') }}<x-filament::icon icon="heroicon-m-chevron-down" class="h-4 w-4" />
+                                </button>
+                            </x-slot>
+
+                            <div class="pb-dash-view__panel">
+                                <fieldset class="pb-dash-view__row">
+                                    <legend class="pb-dash-view__label">{{ __('Group by') }}</legend>
+                                    <div class="pb-dash-view__options">
+                                        @foreach (ProductStats::GROUP_OPTIONS as $value => $label)
+                                            <label class="pb-dash-view__option">
+                                                <input type="radio" name="pb-group-by" wire:model.live="groupBy" value="{{ $value }}" class="sr-only" />
+                                                <span>{{ __($label) }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </fieldset>
+
+                                <div class="pb-dash-view__row">
+                                    <label for="pb-sort-by" class="pb-dash-view__label">{{ __('Sort') }}</label>
+                                    <select id="pb-sort-by" class="pb-dash-select" wire:model.live="sortBy">
+                                        @foreach (ProductStats::SORT_OPTIONS as $value => $label)
+                                            <option value="{{ $value }}">{{ __($label) }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <fieldset class="pb-dash-view__row">
+                                    <legend class="pb-dash-view__label">{{ __('Show as') }}</legend>
+                                    <div class="pb-dash-view__options">
+                                        @foreach (ProductStats::VIEW_OPTIONS as $value => $label)
+                                            <label class="pb-dash-view__option">
+                                                <input type="radio" name="pb-view-mode" wire:model.live="viewMode" value="{{ $value }}" class="sr-only" />
+                                                <span>
+                                                    <x-filament::icon :icon="$viewIcons[$value]" class="h-4 w-4" />{{ __($label) }}
+                                                </span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </fieldset>
+
+                                {{-- One group has its own toggle, so these show for two groups or more. --}}
+                                @if (count($groups) > 1)
+                                    <div class="pb-dash-view__fold">
+                                        <button type="button" wire:click="expandAllCategories" class="pb-btn-neutral">
+                                            <x-filament::icon icon="heroicon-m-chevron-double-down" class="h-4 w-4" />{{ __('Expand all') }}
+                                        </button>
+                                        <button type="button" wire:click="collapseAllCategories" class="pb-btn-neutral">
+                                            <x-filament::icon icon="heroicon-m-chevron-double-up" class="h-4 w-4" />{{ __('Collapse all') }}
+                                        </button>
+                                    </div>
+                                @endif
+                            </div>
+                        </x-filament::dropdown>
+                    </div>
                 </div>
 
                 @if ($groups === [])
