@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\NotificationMethods;
+use App\Filament\Resources\ProductResource;
 use App\Models\Product;
 use App\Models\ProductSource;
 use App\Models\Store;
@@ -50,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
         $this->registerFilamentSettings();
         $this->setConfigFromAppSettings();
         $this->registerAbout();
+        $this->configureTopbarSearch();
         $this->authorizePackages();
     }
 
@@ -78,7 +80,14 @@ class AppServiceProvider extends ServiceProvider
             PanelsRenderHook::SIDEBAR_FOOTER,
             fn (): string => view('components.sidebar-footer', [
                 'content' => config('app.version', 'development'),
-            ]),
+            ])->render(),
+        );
+
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::GLOBAL_SEARCH_AFTER,
+            fn (): string => view('components.topbar-add-product', [
+                'url' => ProductResource::getUrl('create'),
+            ])->render(),
         );
 
         Filament::registerUserMenuItems([
@@ -144,5 +153,26 @@ class AppServiceProvider extends ServiceProvider
             $account->setAttribute('token', '');
             $account->setAttribute('refresh_token', null);
         });
+    }
+
+    /**
+     * Cmd/Ctrl + K focuses the topbar search, so Spotlight keeps only Cmd/Ctrl + /.
+     * The placeholder names what the search finds. addLines() marks the
+     * translation group as loaded, so Filament's own file for it is never read.
+     * Every line of the group is set here for that reason.
+     */
+    protected function configureTopbarSearch(): void
+    {
+        config()->set('livewire-ui-spotlight.shortcuts', ['slash']);
+
+        app('translator')->addLines(
+            [
+                'global-search.field.label' => 'Search products, stores and URLs',
+                'global-search.field.placeholder' => 'Search products, stores, URLs',
+                'global-search.no_results_message' => 'No search results found.',
+            ],
+            'en',
+            'filament-panels',
+        );
     }
 }

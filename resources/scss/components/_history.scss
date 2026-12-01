@@ -1,0 +1,77 @@
+// "Price history" tab on the product page.
+
+.pb-history {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    &__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    &__filters {
+        padding: 16px 20px;
+    }
+
+    // The date range buttons fill their column, with equal widths.
+    &__filters &__range {
+        width: 100%;
+        grid-auto-columns: minmax(0, 1fr);
+
+        .fi-btn {
+            justify-content: center;
+        }
+    }
+
+    // Amber is for system health. A suspect price comes from a failed check.
+    &__suspect {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 12px;
+        padding: 12px 16px;
+        border-radius: var(--pb-radius-card);
+        background: var(--pb-warn-bg);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pb-warn) 30%, transparent);
+        color: var(--pb-warn-text);
+        font-size: 14px;
+    }
+
+    &__suspect-text {
+        flex: 1 1 280px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 8px;
+
+        span { color: var(--pb-text-2); }
+    }
+
+    // Day group headers: quiet, like the "Where to buy" table header.
+    &__table .fi-ta-group-header {
+        background: var(--pb-surface-2);
+
+        .fi-ta-group-header-label,
+        h4 {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--pb-sub);
+        }
+    }
+
+    // Keep the bulk bar quiet: neutral, not brand colour.
+    &__table .fi-ta-selection-indicator {
+        background: var(--pb-surface-2);
+    }
+}
+
+// Price change from the previous reading. Down is good, up is bad.
+.pb-change {
+    color: var(--pb-muted);
+
+    &--down { color: var(--pb-good-text); font-weight: 600; }
+    &--up { color: var(--pb-bad-text); font-weight: 600; }
+}

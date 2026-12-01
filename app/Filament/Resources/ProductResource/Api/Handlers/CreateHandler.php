@@ -8,6 +8,7 @@ use App\Filament\Resources\ProductResource\Api\Transformers\ProductTransformer;
 use App\Models\Url;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Arr;
 use Rupadana\ApiService\Http\Handlers;
 
 #[Group(ProductResource::API_GROUP)]
@@ -45,6 +46,14 @@ class CreateHandler extends Handlers
         );
 
         if ($urlModel) {
+            // A new product only. The request checks the range only against limits in the
+            // same request, so it must not change the range of an existing product.
+            // The range applies to the checks after this one.
+            $range = Arr::only($values, ['ignore_price_below', 'ignore_price_above']);
+            if ($range !== [] && blank(data_get($values, 'product_id'))) {
+                $urlModel->product->update($range);
+            }
+
             return response()->json([
                 'data' => new ProductTransformer($urlModel->product),
                 'message' => 'Product created',

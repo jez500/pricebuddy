@@ -1,0 +1,112 @@
+// PriceBuddy design tokens.
+//
+// One colour has one meaning:
+// - brand (teal): brand and actions
+// - good (teal): a good price. It uses the brand colour, so the UI has no second green.
+// - bad (rose): a bad price
+// - alert (violet): user alerts
+// - warn (amber): system health, such as scrape errors and stale data
+// - gray: neutral, fair, out of stock
+//
+// Filament toggles dark mode with the `.dark` class on <html>.
+
+:root {
+    --pb-bg: #F6F7F9;
+    --pb-surface: #FFFFFF;
+    --pb-surface-2: #F9FAFB;
+    --pb-hover: #F2F4F7;
+    --pb-border: #E4E7EC;
+    --pb-border-strong: #D0D5DD;
+    --pb-text: #101828;
+    --pb-text-2: #344054;
+    --pb-sub: #475467;
+    --pb-muted: #667085;
+
+    --pb-brand: #0F766E;
+    --pb-brand-text: #0F766E;
+    --pb-on-brand: #FFFFFF;
+
+    --pb-nav-hover: #F2F4F7;
+    --pb-nav-tint: rgb(255 255 255 / 30%);
+    --pb-nav-active: #EEF1F4;
+
+    --pb-card-foot: rgb(0 0 0 / 1%);
+    --pb-tile-tint: rgb(16 24 40 / 2%);
+
+    --pb-good: #0F766E;
+    --pb-good-solid: #0F766E;
+    --pb-good-bg: #CCFBF1;
+    --pb-good-text: #115E59;
+
+    --pb-bad: #BE123C;
+    --pb-bad-bg: #FFE4E6;
+    --pb-bad-text: #9F1239;
+
+    --pb-alert: #7C3AED;
+    --pb-alert-bg: #EDE9FE;
+    --pb-alert-text: #5B21B6;
+
+    --pb-warn: #D97706;
+    --pb-warn-bg: #FEF3C7;
+    --pb-warn-text: #92400E;
+
+    --pb-store-1: #2563EB;
+    --pb-store-2: #EA580C;
+
+    --pb-radius-control: 8px;
+    --pb-radius-tile: 10px;
+    --pb-radius-card: 14px;
+}
+
+.dark {
+    --pb-bg: #09090B;
+    --pb-surface: #18181B;
+    --pb-surface-2: #141416;
+    --pb-hover: #27272A;
+    --pb-border: #27272A;
+    --pb-border-strong: #3F3F46;
+    --pb-text: #FAFAFA;
+    --pb-text-2: #D4D4D8;
+    --pb-sub: #A1A1AA;
+    --pb-muted: #A1A1AA;
+
+    --pb-brand: #2DD4BF;
+    --pb-brand-text: #2DD4BF;
+    --pb-on-brand: #042F2E;
+
+    --pb-nav-hover: #18181B;
+    --pb-nav-tint: rgb(255 255 255 / 3%);
+    --pb-nav-active: #1C1C1F;
+
+    --pb-card-foot: rgb(0 0 0 / 20%);
+    --pb-tile-tint: rgb(255 255 255 / 2%);
+
+    --pb-good: #2DD4BF;
+    --pb-good-solid: #14B8A6;
+    --pb-good-bg: #042F2E;
+    --pb-good-text: #5EEAD4;
+
+    --pb-bad: #FB7185;
+    --pb-bad-bg: #4C0519;
+    --pb-bad-text: #FDA4AF;
+
+    --pb-alert: #A78BFA;
+    --pb-alert-bg: #2E1065;
+    --pb-alert-text: #C4B5FD;
+
+    --pb-warn: #FBBF24;
+    --pb-warn-bg: #451A03;
+    --pb-warn-text: #FCD34D;
+
+    --pb-store-1: #60A5FA;
+    --pb-store-2: #FB923C;
+}
+
+// Prices line up in columns when every digit has the same width.
+.fi-body {
+    font-feature-settings: "tnum" 1, "cv11" 1;
+}
+
+.fi-body.fi-panel-admin {
+    background-color: var(--pb-bg);
+}

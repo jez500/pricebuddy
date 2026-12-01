@@ -22,3 +22,36 @@ window.copyToClipboard = function (id) {
     document.getElementById(id).select();
     document.execCommand('copy');
 }
+
+/**
+ * On a touch screen a drag starts only after a long press.
+ *
+ * Without the delay, a finger that scrolls the dashboard over a card drags
+ * the card. Filament's `x-sortable` directive takes no options, so this sets
+ * defaults on `Sortable.create`, which the directive calls. Mouse drags start
+ * at once, as before. If the finger moves during the long press, Sortable
+ * cancels the drag and the page scrolls.
+ */
+const TOUCH_DRAG_DELAY_MS = 300;
+
+function delaySortableTouchDrags() {
+    const Sortable = window.Sortable;
+
+    if (! Sortable || Sortable.pbTouchDelay) {
+        return;
+    }
+
+    const create = Sortable.create;
+
+    Sortable.create = (el, options = {}) => create.call(Sortable, el, {
+        delay: TOUCH_DRAG_DELAY_MS,
+        delayOnTouchOnly: true,
+        ...options,
+    });
+    Sortable.pbTouchDelay = true;
+}
+
+// Patch now if Filament has set `window.Sortable`. Otherwise patch at
+// `alpine:init`, before Alpine runs the `x-sortable` directives.
+delaySortableTouchDrags();
+document.addEventListener('alpine:init', delaySortableTouchDrags);

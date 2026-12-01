@@ -2,41 +2,41 @@
 
 namespace App\Filament\Resources;
 
+use App\Dto\ProductCardDto;
+use App\Dto\ProductPageDto;
 use App\Enums\Icons;
 use App\Enums\Statuses;
+use App\Filament\Actions\RowActionMenu;
 use App\Filament\Forms\UrlSettingsFields;
 use App\Filament\Forms\VariantFilterFields;
 use App\Filament\Resources\ProductResource\Actions\FetchBulkAction;
 use App\Filament\Resources\ProductResource\Actions\PauseBulkAction;
 use App\Filament\Resources\ProductResource\Actions\ResumeBulkAction;
 use App\Filament\Resources\ProductResource\Api\Transformers\ProductTransformer;
-use App\Filament\Resources\ProductResource\Columns\ProductCardColumn;
 use App\Filament\Resources\ProductResource\Pages;
 use App\Filament\Resources\ProductResource\Widgets\UrlsTableWidget;
 use App\Filament\Traits\FormHelperTrait;
+use App\Jobs\UpdateAllPricesJob;
 use App\Models\Product;
 use App\Models\Tag;
 use App\Providers\Filament\AdminPanelProvider;
 use App\Rules\StoreUrl;
 use App\Services\Helpers\CurrencyHelper;
+use Closure;
 use Filament\Forms;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Support\Colors\Color;
-use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
-use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\HtmlString;
-use Illuminate\Support\Str;
-use Illuminate\View\ComponentAttributeBag;
 
 class ProductResource extends Resource
 {
@@ -175,13 +175,13 @@ class ProductResource extends Resource
         return [
             Forms\Components\Tabs::make('Product')
                 ->persistTabInQueryString()
+                ->contained(false)
                 ->columnSpanFull()
                 ->tabs([
                     Forms\Components\Tabs\Tab::make('Product')
                         ->icon('heroicon-o-shopping-bag')
                         ->schema([
-                            self::makeFormDescription('product', __('The name and image shown for this product.')),
-                            Forms\Components\Group::make([
+                            self::makeSection('Details', __('The name and image shown for this product.'), [
                                 TextInput::make('title')
                                     ->label('Title')
                                     ->columnSpanFull(),
@@ -236,7 +236,21 @@ class ProductResource extends Resource
                                     ->placeholder('e.g. tablets, bags, 100g')
                                     ->maxLength(50)
                                     ->hintIcon(Icons::Help->value, 'The unit of the price factor, shown after it, for example "(2 tablets)"'),
-                            ])->columns(2),
+                            ]),
+
+                            self::makeSection('Dashboard', __('How this product shows on the dashboard.'), [
+                                Forms\Components\Toggle::make('favourite')
+                                    ->label('Favourite')
+                                    ->inline(false)
+                                    ->helperText('Show this product in the product groups on the dashboard.')
+                                    ->default(true),
+
+                                Select::make('weight')
+                                    ->label('Sort order')
+                                    ->hintIcon(Icons::Help->value, 'Lower numbers show first')
+                                    ->default('0')
+                                    ->options(collect(range(-50, 50))->mapWithKeys(fn ($value) => [strval($value) => strval($value)])->all()),
+                            ]),
                         ]),
 
                     Forms\Components\Tabs\Tab::make('URLs')
@@ -249,10 +263,16 @@ class ProductResource extends Resource
                     Forms\Components\Tabs\Tab::make('Alerts')
                         ->icon('heroicon-o-bell')
                         ->schema([
-                            self::makeFormDescription('alerts', __('When to send you a notification. Choose how you get notifications in your account settings.')),
-                            Forms\Components\Group::make([
+                            self::makeSection('Alerts', __('When to send you a notification. Choose how you get notifications in your account settings.'), [
+                                Forms\Components\Placeholder::make('price_context')
+                                    ->label(__('Prices to compare with'))
+                                    ->content(fn (?Product $record): ?string => $record ? ProductPageDto::alertPriceContext($record) : null)
+                                    ->visible(fn (?Product $record): bool => $record !== null && ProductPageDto::alertPriceContext($record) !== null)
+                                    ->columnSpanFull(),
+
                                 TextInput::make('notify_price')
                                     ->label('Target price')
+                                    ->helperText(__('Compares the price you pay, not the unit price.'))
                                     ->nullable()
                                     ->numeric()
                                     ->minValue(0)
@@ -277,13 +297,13 @@ class ProductResource extends Resource
                                     ->label('Any price change')
                                     ->helperText('Notify you each time a price goes up or down, also when the target price and price drop are not reached.')
                                     ->columnSpanFull(),
-                            ])->columns(2),
+                            ]),
                         ]),
 
                     Forms\Components\Tabs\Tab::make('Tracking')
                         ->icon('heroicon-o-clock')
                         ->schema([
-                            self::makeFieldset('Price checks', __('When this product is checked for new prices.'), [
+                            self::makeSection('Price checks', __('When this product is checked for new prices.'), [
                                 Select::make('status')
                                     ->options(Statuses::class)
                                     ->default(Statuses::Published)
@@ -304,18 +324,28 @@ class ProductResource extends Resource
                                     ->columnSpanFull(),
                             ]),
 
-                            self::makeFieldset('Dashboard', __('How this product shows on the dashboard.'), [
-                                Forms\Components\Toggle::make('favourite')
-                                    ->label('Favourite')
-                                    ->helperText('Show this product in the product groups on the dashboard.')
-                                    ->default(true)
-                                    ->columnSpanFull(),
+                            self::makeSection('Price range validation', __('Ignore scraped prices outside this range. A check that finds one saves no price and shows as failed. Saved prices do not change. To remove them, filter the price history by price and delete them.'), [
+                                TextInput::make('ignore_price_below')
+                                    ->label('Ignore if under')
+                                    ->nullable()
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->prefix(CurrencyHelper::getSymbol())
+                                    ->hintIcon(Icons::Help->value, 'Leave empty for no lower limit. Compares the price you pay for the pack'),
 
-                                Select::make('weight')
-                                    ->label('Sort order')
-                                    ->hintIcon(Icons::Help->value, 'Lower numbers show first')
-                                    ->default('0')
-                                    ->options(collect(range(-50, 50))->mapWithKeys(fn ($value) => [strval($value) => strval($value)])->all()),
+                                TextInput::make('ignore_price_above')
+                                    ->label('Ignore if over')
+                                    ->nullable()
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->prefix(CurrencyHelper::getSymbol())
+                                    ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                                        $below = $get('ignore_price_below');
+                                        if (filled($value) && filled($below) && (float) $value <= (float) $below) {
+                                            $fail(__('Must be more than the "Ignore if under" amount.'));
+                                        }
+                                    })
+                                    ->hintIcon(Icons::Help->value, 'Leave empty for no upper limit. Compares the price you pay for the pack'),
                             ]),
                         ]),
                 ]),
@@ -326,45 +356,30 @@ class ProductResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\Layout\Split::make([
-                    Tables\Columns\Layout\Split::make([
-                        Tables\Columns\ImageColumn::make('primary_image')
-                            ->width(60)
-                            ->height(60)
-                            ->extraImgAttributes([
-                                'class' => 'rounded-md p-1 bg-white mr-2',
-                                'onerror' => "this.onerror=null;this.src='/images/placeholder.png';",
-                            ])
-                            ->label('Image')
-                            ->url(fn ($record): string => $record->action_urls['view'])
-                            ->grow(false),
-
-                        Tables\Columns\Layout\Stack::make([
-                            TextColumn::make('title')
-                                ->searchable()
-                                ->formatStateUsing(fn ($state): HtmlString => new HtmlString('<span title="'.$state.'">'.Str::limit($state, 50).'</span>'))
-                                ->sortable()
-                                ->weight(FontWeight::Bold)
-                                ->extraAttributes(['class' => 'pr-4 min-w-40'])
-                                ->url(fn (Product $record): string => $record->action_urls['view']),
-
-                            Tables\Columns\ViewColumn::make('badges')
-                                ->view('components.product-badges')
-                                ->viewData(['attributes' => new ComponentAttributeBag(['class' => 'flex md:gap-3 flex-col md:flex-row'])]),
-
-                            TextColumn::make('tags')
-                                ->color(Color::Gray)
-                                ->formatStateUsing(fn ($record): string => $record->tags->pluck('name')->join(', '))
-                                ->label('Tags')
-                                ->url(null)
-                                ->grow(false)
-                                ->extraAttributes(['class' => 'mt-2 text-xs']),
-                        ]),
-                    ])->extraAttributes(['class' => 'max-w-md mb-2']),
-
-                    ProductCardColumn::make('product_card')
-                        ->label('Detail'),
-                ])->extraAttributes(['class' => 'w-full'])->from('sm'),
+                ViewColumn::make('product')
+                    ->label(__('Product'))
+                    ->view('filament.resources.product-resource.columns.list-product')
+                    ->searchable(['title'])
+                    ->sortable(['title']),
+                ViewColumn::make('verdict')
+                    ->label(__('Verdict'))
+                    ->view('filament.resources.product-resource.columns.list-verdict')
+                    ->visibleFrom('md'),
+                ViewColumn::make('best_price')
+                    ->label(__('Best price'))
+                    ->view('filament.resources.product-resource.columns.list-best-price')
+                    ->alignEnd()
+                    ->sortable(['current_price'])
+                    ->visibleFrom('md'),
+                ViewColumn::make('vs_average')
+                    ->label(__('vs average'))
+                    ->view('filament.resources.product-resource.columns.list-vs-average')
+                    ->alignEnd()
+                    ->visibleFrom('md'),
+                ViewColumn::make('trend_90')
+                    ->label(__('Last 90 days'))
+                    ->view('filament.resources.product-resource.columns.list-sparkline')
+                    ->visibleFrom('lg'),
             ])
             ->filters([
                 SelectFilter::make('status')
@@ -399,7 +414,27 @@ class ProductResource extends Resource
             ->paginated(AdminPanelProvider::DEFAULT_PAGINATION)
             ->defaultSort('created_at', 'desc')
             ->actions([
-                Tables\Actions\EditAction::make(),
+                RowActionMenu::make([
+                    Tables\Actions\Action::make('buy')
+                        ->label(__('Buy at best store'))
+                        ->icon('heroicon-o-arrow-top-right-on-square')
+                        ->url(fn (Product $record): ?string => ProductCardDto::for($record)->latestPrice?->getUrl())
+                        ->openUrlInNewTab()
+                        ->hidden(fn (Product $record): bool => ProductCardDto::for($record)->latestPrice?->getUrl() === null),
+                    Tables\Actions\Action::make('fetch')
+                        ->label(__('Check now'))
+                        ->icon('heroicon-o-arrow-path')
+                        ->action(function (Product $record): void {
+                            UpdateAllPricesJob::dispatch([$record->id]);
+
+                            Notification::make()
+                                ->title(__('Prices updating in the background'))
+                                ->success()
+                                ->send();
+                        }),
+                    Tables\Actions\EditAction::make(),
+                    Tables\Actions\DeleteAction::make(),
+                ]),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
@@ -412,7 +447,7 @@ class ProductResource extends Resource
             ->modifyQueryUsing(function (Builder $query) {
                 $query->currentUser()->with(['tags']);
             })
-            ->recordUrl(null);
+            ->recordUrl(fn (Product $record): string => static::getUrl('view', ['record' => $record]));
     }
 
     public static function getRelations(): array
@@ -432,6 +467,16 @@ class ProductResource extends Resource
         ];
     }
 
+    /**
+     * The topbar search finds a product by its title or by one of its URLs.
+     *
+     * @return array<int, string>
+     */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['title', 'urls.url'];
+    }
+
     public static function getGlobalSearchEloquentQuery(): Builder
     {
         return parent::getGlobalSearchEloquentQuery()->where('user_id', auth()->id());
@@ -444,13 +489,5 @@ class ProductResource extends Resource
     public static function getGlobalSearchResultUrl(Model $record): ?string
     {
         return static::getUrl('view', ['record' => $record]);
-    }
-
-    protected static function getAggregateTableColumn(string $method): TextColumn
-    {
-        return TextColumn::make($method.'_price')
-            ->label(ucfirst($method))
-            ->color(Color::Gray)
-            ->formatStateUsing(fn (Product $record): string => strtoupper($method).' '.CurrencyHelper::toString($record->getPriceCacheAggregate($method)));
     }
 }

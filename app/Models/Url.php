@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Dto\PriceAdjustmentsDto;
 use App\Dto\VariantFilterDto;
+use App\Enums\CheckFailureReason;
 use App\Enums\StockStatus;
 use App\Events\AvailabilityChangedEvent;
 use App\Services\AiConfigHealer;
@@ -35,6 +36,9 @@ use Illuminate\Support\Uri;
  * @property ?string $url_normalized
  * @property float $price_factor
  * @property bool $ignore_shipping
+ * @property ?Carbon $last_checked_at
+ * @property ?bool $last_check_failed
+ * @property ?CheckFailureReason $last_check_reason
  * @property string $product_name_short
  * @property string $store_name
  * @property string $buy_url
@@ -87,6 +91,9 @@ class Url extends Model
             'availability' => StockStatus::class,
             'variant' => 'array',
             'ignore_shipping' => 'boolean',
+            'last_checked_at' => 'datetime',
+            'last_check_failed' => 'boolean',
+            'last_check_reason' => CheckFailureReason::class,
         ];
     }
 
@@ -603,12 +610,10 @@ class Url extends Model
             return self::VARIANT_SCRAPE_OK;
         }
 
-        if (data_get($scrapeResult, ScrapeUrl::VARIANT_ERROR_KEY)) {
-            return self::VARIANT_SCRAPE_FAILED;
-        }
+        $variantError = (bool) data_get($scrapeResult, ScrapeUrl::VARIANT_ERROR_KEY);
 
         if (! array_key_exists(ScrapeUrl::VARIANT_FILTER_KEY, $scrapeResult)) {
-            return self::VARIANT_SCRAPE_OK;
+            return $variantError ? self::VARIANT_SCRAPE_FAILED : self::VARIANT_SCRAPE_OK;
         }
 
         $scrapedFor = VariantFilterDto::fromArray($scrapeResult[ScrapeUrl::VARIANT_FILTER_KEY]);
@@ -618,11 +623,12 @@ class Url extends Model
         $stored = $this->exists ? static::query()->whereKey($this->getKey())->value('variant') : $this->variant;
         $tracked = VariantFilterDto::fromArray(is_array($stored) ? $stored : null);
 
+        // A result for another variant is stale, even when it is an error.
         if ($scrapedFor?->key() !== $tracked?->key()) {
             return self::VARIANT_SCRAPE_STALE;
         }
 
-        return $scrapedFor && ! ScrapeUrl::hasVariantResult($scrapeResult)
+        return $variantError || ($scrapedFor && ! ScrapeUrl::hasVariantResult($scrapeResult))
             ? self::VARIANT_SCRAPE_FAILED
             : self::VARIANT_SCRAPE_OK;
     }
@@ -639,6 +645,8 @@ class Url extends Model
     public function updatePrice(int|float|string|null $price = null, ?array $scrapeResult = null, bool $rebuildInsights = true): Price|Model|true|null
     {
         if (! $this->store_id) {
+            $this->recordCheck(failed: true);
+
             return null;
         }
 
@@ -654,6 +662,11 @@ class Url extends Model
         // A tracked variant that can't be resolved fails closed: no price, no stock change
         // and no alerts. Healing is skipped because the price selector isn't the problem.
         if ($variantState === self::VARIANT_SCRAPE_FAILED) {
+            // A standalone check refreshes the cache, so "checked X ago" moves on.
+            if ($this->recordCheck(failed: true) || $rebuildInsights) {
+                $this->product?->updatePriceCache();
+            }
+
             return null;
         }
 
@@ -705,11 +718,18 @@ class Url extends Model
 
             if ($priceFloat === null) {
                 $unavailableWithoutPrice = $missingPrice && $stockStatus?->isUnavailable();
+                $checkChanged = $url->recordCheck(failed: ! $unavailableWithoutPrice);
+                $this->syncCheckFrom($url);
+
                 if ($availabilityChanged || ($unavailableWithoutPrice && $rebuildInsights)) {
                     $product->updatePriceCache();
                     if ($rebuildInsights) {
                         $product->updateInsightsCache();
                     }
+                } elseif ($checkChanged || $rebuildInsights) {
+                    // A standalone check refreshes the cache, so "checked X ago" moves on.
+                    // A product-wide refresh rebuilds it at the end.
+                    $product->updatePriceCache();
                 }
 
                 // An unavailable listing without a price is not a failed scrape.
@@ -726,6 +746,33 @@ class Url extends Model
             // adjustments may have changed meanwhile.
             $adjusted = $url->store?->adjustPrice($priceFloat, $url->getPageShipping($scrapeResult), (bool) $url->ignore_shipping);
             $finalPrice = $adjusted->total ?? $priceFloat;
+
+            // A price outside the product's price range is treated as a bad scrape.
+            // No price is saved, so averages, alerts and the tracker never see it.
+            $outsideRange = $product->priceOutsideRange($finalPrice, $url->store?->currency);
+            if ($outsideRange) {
+                $checkChanged = $url->recordCheck(failed: true, reason: $outsideRange);
+                $this->syncCheckFrom($url);
+
+                // @phpstan-ignore-next-line - withContext is valid.
+                Log::channel('db')->withContext(['url' => $url->url])->warning(
+                    'Price outside the product\'s price range, the price was not saved',
+                    ['price' => $finalPrice, 'currency' => $url->store?->currency, 'below' => $product->ignore_price_below, 'above' => $product->ignore_price_above],
+                );
+
+                if ($availabilityChanged || $checkChanged || $rebuildInsights) {
+                    $product->updatePriceCache();
+                }
+                if ($availabilityChanged && $rebuildInsights) {
+                    $product->updateInsightsCache();
+                }
+
+                return null;
+            }
+
+            // Record the check before the price: a new price rebuilds the price cache.
+            $url->recordCheck(failed: false);
+            $this->syncCheckFrom($url);
 
             $record = $url->prices()->create([
                 'price' => $finalPrice,
@@ -744,6 +791,43 @@ class Url extends Model
 
             return $record;
         });
+    }
+
+    /**
+     * Save when this listing was checked, if the check failed, and why. It writes
+     * the columns directly, so no model events fire and updated_at stays the same.
+     * Returns true when the failed state or the reason changed.
+     */
+    protected function recordCheck(bool $failed, ?CheckFailureReason $reason = null): bool
+    {
+        if (! $this->exists) {
+            return false;
+        }
+
+        $changed = $this->last_check_failed !== $failed || $this->last_check_reason !== $reason;
+
+        static::query()->whereKey($this->getKey())->toBase()->update([
+            'last_checked_at' => now(),
+            'last_check_failed' => $failed,
+            'last_check_reason' => $reason?->value,
+        ]);
+        $values = ['last_checked_at' => now(), 'last_check_failed' => $failed, 'last_check_reason' => $reason];
+        $this->forceFill($values)->syncOriginalAttributes(array_keys($values));
+
+        return $changed;
+    }
+
+    /**
+     * Copy the check result from the locked copy of this listing.
+     */
+    protected function syncCheckFrom(self $url): void
+    {
+        if ($url === $this) {
+            return;
+        }
+
+        $this->forceFill($url->only(['last_checked_at', 'last_check_failed', 'last_check_reason']))
+            ->syncOriginalAttributes(['last_checked_at', 'last_check_failed', 'last_check_reason']);
     }
 
     /**

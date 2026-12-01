@@ -1,0 +1,268 @@
+// Sidebar and topbar shell.
+//
+// Teal marks only the active item. Hover is neutral.
+// Filament's own CSS loads after this file, so the selectors start at `.fi-body`.
+
+.fi-body {
+    .fi-topbar > nav {
+        background-color: var(--pb-surface);
+        box-shadow: 0 1px 0 0 var(--pb-border);
+    }
+
+    .fi-sidebar {
+        @media (min-width: 1024px) {
+            background-color: var(--pb-bg);
+            box-shadow: 1px 0 0 0 var(--pb-border);
+        }
+    }
+
+    .fi-sidebar-header {
+        background-color: var(--pb-surface);
+        box-shadow: 0 1px 0 0 var(--pb-border);
+    }
+
+    // A slight tint sets the navigation apart from the sidebar background.
+    .fi-sidebar-nav {
+        row-gap: 1.5rem;
+        background-color: var(--pb-nav-tint);
+    }
+
+    .fi-sidebar-group-button {
+        padding: 0 .75rem;
+        margin-bottom: .375rem;
+    }
+
+    .fi-sidebar-group-label {
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1rem;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+        color: var(--pb-muted);
+    }
+
+    .fi-sidebar-group-items {
+        row-gap: 2px;
+    }
+
+    .fi-sidebar-item-button {
+        min-height: 40px;
+        padding: 0 .75rem;
+        border-radius: var(--pb-radius-control);
+        column-gap: .75rem;
+
+        &:hover,
+        &:focus-visible {
+            background-color: var(--pb-nav-hover);
+
+            .fi-sidebar-item-label {
+                color: var(--pb-text);
+            }
+        }
+    }
+
+    .fi-sidebar-item-icon {
+        width: 20px;
+        height: 20px;
+    }
+
+    .fi-sidebar-item-label {
+        color: var(--pb-text-2);
+    }
+
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-button {
+        background-color: var(--pb-nav-active);
+
+        .fi-sidebar-item-label {
+            color: var(--pb-brand-text);
+            font-weight: 600;
+        }
+
+        .fi-sidebar-item-icon {
+            color: var(--pb-brand-text);
+        }
+    }
+}
+
+// The unread count on the bell is a user alert, so it uses the alert violet,
+// not the brand teal. Filament gives the badge no colour option, so this
+// overrides its classes.
+.fi-body .fi-topbar-database-notifications-btn .fi-badge {
+    background-color: var(--pb-alert-bg);
+    color: var(--pb-alert-text);
+    --tw-ring-color: color-mix(in srgb, var(--pb-alert) 20%, transparent);
+}
+
+// A neutral outline button. Alert and status boxes use it in place of a link.
+.pb-btn-neutral {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .375rem;
+    height: 2rem;
+    padding: 0 .75rem;
+    border-radius: var(--pb-radius-control);
+    background-color: var(--pb-surface);
+    box-shadow: inset 0 0 0 1px var(--pb-border-strong);
+    color: var(--pb-text-2);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background-color 75ms;
+
+    &:hover,
+    &:focus-visible {
+        background-color: var(--pb-hover);
+        color: var(--pb-text);
+    }
+
+    // The same 2px brand ring as the dashboard toggles. The filled Buy button
+    // shares this class, so it gets the ring too.
+    &:focus-visible {
+        outline: 2px solid var(--pb-brand);
+        outline-offset: 2px;
+    }
+}
+
+.pb-topbar-add {
+    margin-inline-start: .75rem;
+
+    @media (max-width: 640px) {
+        width: 2rem;
+        padding: 0;
+
+        .pb-topbar-add__label {
+            display: none;
+        }
+    }
+}
+
+// Topbar search, from the "Topbar component" board: a filled 40px field, up to
+// 520px wide, at the start of the topbar. "Add product" and the user menu sit at the end.
+.fi-body .fi-topbar > nav > .ms-auto {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-inline-start: 0;
+}
+
+.fi-body .fi-topbar .fi-global-search {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 520px;
+    margin-inline-end: auto;
+
+    // Filament wraps the field in a plain div. Without a width, it shrinks to the input.
+    > div,
+    .fi-global-search-field {
+        flex: 1 1 auto;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .fi-input-wrp {
+        height: 40px;
+        align-items: center;
+        border-radius: 8px;
+        background-color: var(--pb-hover);
+        box-shadow: none;
+        --tw-ring-shadow: 0 0 #0000;
+
+        &:focus-within {
+            background-color: var(--pb-surface);
+            box-shadow: inset 0 0 0 1px var(--pb-brand);
+        }
+    }
+
+    .fi-input-wrp-prefix {
+        color: var(--pb-muted);
+
+        .fi-input-wrp-icon { color: var(--pb-muted); }
+    }
+
+    .fi-input {
+        font-size: 14px;
+        color: var(--pb-text);
+
+        &::placeholder { color: var(--pb-muted); }
+    }
+
+    // The key binding, shown as a small key badge.
+    .fi-input-wrp-suffix {
+        padding-inline: 0 10px;
+        border: 0;
+
+        > * {
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: var(--pb-surface);
+            box-shadow: inset 0 0 0 1px var(--pb-border-strong);
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.3;
+            color: var(--pb-text-2);
+        }
+    }
+
+    @media (max-width: 640px) {
+        .fi-input-wrp-suffix { display: none; }
+    }
+
+    // The results dropdown has the same width as the field. Below 640px, Filament
+    // keeps it full width with a 16px margin.
+    @media (min-width: 640px) {
+        .fi-global-search-results-ctn {
+            inset-inline: 0;
+            width: auto;
+            max-width: none;
+            border-radius: 8px;
+        }
+    }
+}
+
+// The placeholder of a lazy widget: a spinner above a message (HasLoadingMessage).
+.pb-widget-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .75rem;
+    min-height: 4rem;
+    font-size: 1.125rem; // Tailwind text-lg.
+    line-height: 1.75rem;
+    color: var(--pb-muted);
+
+    .pb-loader {
+        margin-top: 1rem;
+    }
+
+    &__text {
+        margin-bottom: .5rem;
+    }
+}
+
+// A spinning ring. Set --size to scale it: 0.7px gives a 33.6px ring.
+.pb-loader {
+    --color-1: var(--pb-sub);
+    --color-2: var(--pb-brand-text);
+    --size: 0.7px;
+
+    width: calc(48 * var(--size));
+    height: calc(48 * var(--size));
+    border: calc(5 * var(--size)) solid var(--color-1);
+    border-bottom-color: var(--color-2);
+    border-radius: 50%;
+    display: inline-block;
+    box-sizing: border-box;
+    animation: pb-loader-rotation 1s linear infinite;
+}
+
+@keyframes pb-loader-rotation {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}

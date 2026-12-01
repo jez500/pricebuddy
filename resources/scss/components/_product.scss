@@ -1,0 +1,652 @@
+// Product page: header, tabs, verdict panel, "Where to buy" and details.
+
+// A white card with the design radius. Panels on the product page use it.
+.pb-panel {
+    background: var(--pb-surface);
+    border-radius: var(--pb-radius-card);
+    box-shadow: 0 0 0 1px var(--pb-border), 0 1px 2px rgba(16, 24, 40, .04);
+    color: var(--pb-text);
+    overflow: hidden;
+
+    &__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 20px;
+    }
+
+    &__title {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 800;
+    }
+
+    // "pretty" stops one word sitting alone on the last line.
+    &__sub {
+        margin: 2px 0 0;
+        font-size: 13px;
+        color: var(--pb-sub);
+        text-wrap: pretty;
+    }
+
+    &__empty {
+        padding: 0 20px 20px;
+        font-size: 14px;
+        color: var(--pb-sub);
+    }
+}
+
+.pb-btn-neutral.pb-btn-lg {
+    height: 40px;
+    padding: 0 16px;
+    font-size: 14px;
+}
+
+// Header.
+.pb-product-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.pb-product-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--pb-sub);
+}
+
+// The thumbnail spans both rows. The title and the subline sit next to it, with
+// the subline right under the title. `display: contents` lets the thumbnail and
+// the title inside the <h1> take part in the grid.
+.fi-body .product-view .fi-header > div:first-child {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    column-gap: 16px;
+    row-gap: 4px;
+    align-items: center;
+
+    > .fi-header-heading,
+    > .fi-header-heading > .pb-product-head {
+        display: contents;
+    }
+
+    .pb-product-head__thumb {
+        grid-row: 1 / span 2;
+        grid-column: 1;
+    }
+
+    .pb-product-head__thumb ~ span {
+        grid-row: 1;
+        grid-column: 2;
+        align-self: end;
+    }
+
+    > .fi-header-subheading {
+        grid-row: 2;
+        grid-column: 2;
+        align-self: start;
+        margin: 0;
+    }
+}
+
+// Underlined tabs: the product page tabs, and the tabs of the edit and settings
+// forms. Form tabs are not contained, so the sections below them are the cards.
+.fi-body .product-view .pb-product-tabs.fi-tabs,
+.fi-body .fi-fo-tabs:not(.fi-contained) > .fi-tabs {
+    margin-inline: 0;
+    padding: 0;
+    gap: 0;
+    max-width: none;
+    overflow-x: auto;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: inset 0 -1px 0 var(--pb-border);
+
+    .fi-tabs-item {
+        position: relative;
+        flex: none;
+        border-radius: 0;
+        padding: 12px 16px;
+        background: transparent;
+
+        // The same 2px brand ring as the other controls. Filament draws none here.
+        &:focus-visible {
+            outline: 2px solid var(--pb-brand);
+            outline-offset: -2px;
+        }
+
+        .fi-tabs-item-label {
+            color: var(--pb-sub);
+            font-weight: 500;
+        }
+
+        .fi-tabs-item-icon {
+            color: var(--pb-muted);
+        }
+
+        &:hover .fi-tabs-item-label,
+        &:hover .fi-tabs-item-icon {
+            color: var(--pb-text);
+        }
+
+        &.fi-active {
+            .fi-tabs-item-label {
+                color: var(--pb-text);
+                font-weight: 600;
+            }
+
+            .fi-tabs-item-icon {
+                color: var(--pb-brand);
+            }
+
+            &::after {
+                content: "";
+                position: absolute;
+                left: 12px;
+                right: 12px;
+                bottom: 0;
+                height: 2px;
+                border-radius: 2px;
+                background: var(--pb-brand);
+            }
+        }
+
+        .fi-badge {
+            background: var(--pb-hover);
+            box-shadow: none;
+            color: var(--pb-text-2);
+        }
+    }
+}
+
+.pb-product__overview {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.pb-product__grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+.pb-product__main {
+    flex: 999 1 600px;
+    min-width: 0;
+}
+
+.pb-product__aside {
+    flex: 1 1 300px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+// Verdict panel.
+.pb-verdict {
+    display: flex;
+    flex-wrap: wrap;
+
+    &__main {
+        flex: 1 1 420px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 24px;
+        border-right: 1px solid var(--pb-border);
+
+        &--good {
+            --pb-verdict-muted: color-mix(in srgb, var(--pb-good-text) 55%, var(--pb-sub));
+            background: color-mix(in srgb, var(--pb-good-bg) 45%, var(--pb-surface));
+        }
+
+        &--bad {
+            --pb-verdict-muted: color-mix(in srgb, var(--pb-bad-text) 55%, var(--pb-sub));
+            background: color-mix(in srgb, var(--pb-bad-bg) 45%, var(--pb-surface));
+        }
+
+        &--flat { background: var(--pb-surface-2); }
+
+        // On a tinted panel, gray text looks dirty. Muted text takes a tint of
+        // the verdict colour. A panel without a verdict stays gray.
+        &--good,
+        &--bad {
+            .pb-tone-flat,
+            .pb-verdict__per,
+            .pb-verdict__sub,
+            .pb-verdict__meta {
+                color: var(--pb-verdict-muted);
+            }
+        }
+    }
+
+    // On a phone the bottom bar holds Buy.
+    &__buy-link {
+        @media screen and (max-width: 639.98px) {
+            display: none !important;
+        }
+    }
+
+    &__warn {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        margin: 8px 0 0;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--pb-warn-text);
+
+        svg {
+            flex: none;
+            margin-top: 2px;
+        }
+    }
+
+    &__label {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__percent {
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    &__headline {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -.01em;
+    }
+
+    &__price-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px;
+    }
+
+    &__price {
+        font-size: 44px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -.03em;
+    }
+
+    &__per {
+        font-size: 16px;
+        color: var(--pb-text-2);
+    }
+
+    &__sub {
+        margin: 6px 0 0;
+        font-size: 14px;
+        color: var(--pb-text-2);
+    }
+
+    &__buy {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+    }
+
+    &__meta {
+        font-size: 13px;
+        color: var(--pb-sub);
+    }
+
+    &__side {
+        flex: 1 1 360px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding: 24px;
+    }
+
+    &__side-title {
+        margin: 0 0 14px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--pb-sub);
+    }
+
+    &__tiles {
+        display: grid;
+        // A tile fills the row when it is alone, so its note does not wrap.
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 12px;
+
+        &:empty { display: none; }
+
+        .pb-tile { background: var(--pb-tile-tint); }
+    }
+}
+
+.pb-meter--lg {
+    height: 8px;
+
+    .pb-meter__dot {
+        top: -6px;
+        width: 20px;
+        height: 20px;
+        margin-left: -10px;
+    }
+
+    .pb-meter__avg {
+        top: -5px;
+        height: 18px;
+    }
+}
+
+.pb-meter__target {
+    position: absolute;
+    top: -5px;
+    width: 2px;
+    height: 18px;
+    margin-left: -1px;
+    border-radius: 2px;
+    background: var(--pb-alert);
+}
+
+.pb-tile {
+    padding: 12px 14px;
+    border-radius: var(--pb-radius-tile);
+    box-shadow: inset 0 0 0 1px var(--pb-border);
+
+    &__label {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--pb-sub);
+    }
+
+    &__value {
+        margin-top: 2px;
+        font-size: 18px;
+        font-weight: 700;
+    }
+
+    &__note {
+        font-size: 12px;
+        color: var(--pb-muted);
+    }
+
+    // A low that the meter leaves out. Amber, because a bad reading is a
+    // system-health problem, not a price verdict.
+    &__note--warn {
+        display: flex;
+        align-items: flex-start;
+        gap: 4px;
+        margin-top: 4px;
+        color: var(--pb-warn-text);
+
+        // The icon keeps its size and sits on the first line when the text wraps.
+        svg {
+            flex: none;
+            margin-top: 2px;
+        }
+    }
+
+    &--alert {
+        background: color-mix(in srgb, var(--pb-alert-bg) 50%, var(--pb-surface));
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pb-alert) 30%, transparent);
+
+        .pb-tile__label,
+        .pb-tile__note {
+            color: var(--pb-alert-text);
+        }
+    }
+}
+
+// "Where to buy" table.
+.pb-where {
+    &__scroll {
+        overflow-x: auto;
+    }
+
+    &__table {
+        width: 100%;
+        min-width: 640px;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: 14px;
+
+        th {
+            padding: 10px 12px;
+            background: var(--pb-surface-2);
+            border-top: 1px solid var(--pb-border);
+            border-bottom: 1px solid var(--pb-border);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--pb-sub);
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--pb-border);
+            vertical-align: middle;
+        }
+
+        th:first-child,
+        td:first-child {
+            padding-left: 20px;
+        }
+
+        th:last-child,
+        td:last-child {
+            padding-right: 16px;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+        tbody tr:hover td {
+            background: var(--pb-surface-2);
+        }
+
+        tr.is-best td {
+            background: color-mix(in srgb, var(--pb-good-bg) 30%, var(--pb-surface));
+        }
+
+        .pb-num {
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        &.is-oos td {
+            color: var(--pb-sub);
+        }
+    }
+
+    &__store {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+    }
+
+    &__pack {
+        font-size: 12px;
+        color: var(--pb-muted);
+    }
+
+    // The currency code, shown only when listings use different currencies.
+    &__currency {
+        margin-inline-start: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--pb-sub);
+    }
+
+    &__price {
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    &__checked {
+        font-size: 13px;
+        color: var(--pb-sub);
+        white-space: nowrap;
+    }
+
+    &__spark-col {
+        @media (max-width: 1023px) {
+            display: none;
+        }
+    }
+
+    &__actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+    // Gray-400 is 2.6:1 on white. An icon button needs 3:1, so it uses the sub ink.
+    .fi-icon-btn.pb-where__menu-trigger {
+        color: var(--pb-sub);
+
+        &:hover { color: var(--pb-text); }
+
+        // A 44px touch target on phones.
+        @media screen and (max-width: 639.98px) {
+            width: 44px;
+            height: 44px;
+        }
+    }
+
+    &__oos {
+        border-top: 1px solid var(--pb-border);
+
+        summary {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 20px;
+            cursor: pointer;
+            list-style: none;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--pb-text-2);
+
+            &::-webkit-details-marker { display: none; }
+        }
+
+        &[open] .pb-where__oos-chevron {
+            transform: rotate(90deg);
+        }
+
+        .pb-where__table td {
+            border-top: 1px solid var(--pb-border);
+            border-bottom: 0;
+        }
+    }
+
+    // Phones: each listing is a block, not a table row. Line 1 is the store
+    // and the unit price. Line 2 is the pack price, the 30-day change and the
+    // last check. Line 3 is the buttons.
+    @media (max-width: 639px) {
+        &__table {
+            min-width: 0;
+
+            thead { display: none; }
+
+            tbody { display: block; }
+
+            tbody tr {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto auto;
+                grid-template-areas:
+                    "store store unit"
+                    "pack delta checked"
+                    "actions actions actions";
+                align-items: center;
+                gap: 6px 12px;
+                padding: 14px 16px;
+                border-top: 1px solid var(--pb-border);
+            }
+
+            tr.is-best { background: color-mix(in srgb, var(--pb-good-bg) 30%, var(--pb-surface)); }
+
+            // The row draws the line and the background, not each cell.
+            td,
+            td:first-child,
+            td:last-child,
+            tr.is-best td,
+            tbody tr:hover td {
+                padding: 0;
+                border: 0;
+                background: none;
+            }
+        }
+
+        .pb-where__table .pb-where__c-store { grid-area: store; min-width: 0; }
+        .pb-where__table .pb-where__c-unit { grid-area: unit; }
+        .pb-where__table .pb-where__c-pack { grid-area: pack; text-align: left; }
+        .pb-where__table .pb-where__c-delta { grid-area: delta; }
+        .pb-where__table .pb-where__c-checked { grid-area: checked; text-align: right; }
+        .pb-where__table .pb-where__c-actions { grid-area: actions; padding-top: 4px; }
+
+        .pb-where__c-pack[data-label],
+        .pb-where__c-delta[data-label] {
+            font-size: 13px;
+
+            &::before {
+                content: attr(data-label) " ";
+                color: var(--pb-muted);
+            }
+        }
+
+        &__actions {
+            justify-content: flex-start;
+
+            > a:first-child { flex: 1; justify-content: center; }
+        }
+    }
+}
+
+// Details card.
+.pb-details {
+    padding: 18px 20px;
+
+    .pb-panel__title {
+        margin-bottom: 14px;
+    }
+
+    &__list {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 10px 16px;
+        font-size: 14px;
+
+        dt { color: var(--pb-sub); }
+        dd { margin: 0; font-weight: 500; }
+    }
+
+    &__tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    &__find {
+        width: 100%;
+        margin-top: 16px;
+    }
+}

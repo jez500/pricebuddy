@@ -4,15 +4,17 @@ namespace Tests\Feature\Services\Dashboard;
 
 use App\Enums\StockStatus;
 use App\Models\Product;
+use App\Models\Store;
 use App\Models\Url;
 use App\Models\User;
 use App\Services\Dashboard\DashboardSections;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Tests\Traits\DealScoreTrait;
 
 class DashboardSectionsTest extends TestCase
 {
-    use RefreshDatabase;
+    use DealScoreTrait, RefreshDatabase;
 
     private User $user;
 
@@ -35,17 +37,13 @@ class DashboardSectionsTest extends TestCase
             'price_cache' => [['price' => 100.0, 'date' => now()->toDateString(), 'history' => []]],
         ]);
 
-        $insights = $product->insights_cache ?? [];
-        $insights['dealScore'] = [
+        return $this->setDealScore($product, [
             'score' => $score,
             'verdictKey' => $score >= 8 ? 'great' : ($score >= 6 ? 'good' : 'average'),
             'verdict' => 'test',
             'isAllTimeLow' => $isAllTimeLow,
             'lowConfidence' => false,
-        ];
-        $product->forceFill(['insights_cache' => $insights])->saveQuietly();
-
-        return $product->fresh();
+        ]);
     }
 
     public function test_buy_now_includes_only_score_six_and_above(): void
@@ -57,6 +55,20 @@ class DashboardSectionsTest extends TestCase
 
         $this->assertTrue($ids->contains($good->id));
         $this->assertCount(1, $ids);
+    }
+
+    public function test_buy_now_savings_compare_unit_prices_for_multi_packs(): void
+    {
+        // A 10-pack at $60 then $50: $6 then $5 per unit, so the saving is $0.50.
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/pack', [60, 50], priceFactor: 10)
+            ->create(['user_id' => $this->user->id, 'status' => 'p']);
+        $this->setDealScore($product, ['score' => 9.0, 'verdictKey' => 'great']);
+
+        $summary = (new DashboardSections($this->user))->buyNowSummary();
+
+        $this->assertSame(1, $summary['count']);
+        $this->assertSame(0.5, $summary['savings']);
     }
 
     public function test_buy_now_pins_all_time_low_first(): void
@@ -83,58 +95,6 @@ class DashboardSectionsTest extends TestCase
         $this->assertCount(6, $ids);
         $this->assertFalse($ids->contains($lowestScored->id));
         $products->skip(1)->each(fn (Product $p) => $this->assertTrue($ids->contains($p->id)));
-    }
-
-    public function test_needs_attention_relaxes_favourite_filter(): void
-    {
-        // A non-favourite product with a failed last scrape must still surface.
-        // `Product::is_last_scrape_successful` is driven by
-        // `PriceCacheDto::isLastScrapeSuccessful()`, which checks the `last_scrape`
-        // timestamp recency (must be < 24h old) -- there is no boolean
-        // "last_scrape_success" key in the cached array. We force staleness by
-        // backdating `last_scrape` on the cached row instead.
-        $product = Product::factory()
-            ->addUrlWithPrices('https://example.com/x', [100.0])
-            ->create([
-                'user_id' => $this->user->id,
-                'status' => 'p',
-                'favourite' => false,
-                'paused' => false,
-            ]);
-
-        $cache = $product->price_cache;
-        $cache[0]['last_scrape'] = now()->subDays(2)->toDateTimeString();
-        $product->forceFill(['price_cache' => $cache])->saveQuietly();
-
-        $this->assertFalse($product->fresh()->is_last_scrape_successful);
-
-        $ids = (new DashboardSections($this->user))->needsAttention()->pluck('id');
-
-        $this->assertTrue($ids->contains($product->id));
-    }
-
-    public function test_needs_attention_caps_to_fifteen(): void
-    {
-        // Sixteen qualifying (non-favourite, failed-scrape) products; only
-        // NEEDS_ATTENTION_LIMIT (15) should be returned.
-        collect(range(1, 16))->each(function (int $i): void {
-            $product = Product::factory()
-                ->addUrlWithPrices('https://example.com/needs-attention-'.$i, [100.0])
-                ->create([
-                    'user_id' => $this->user->id,
-                    'status' => 'p',
-                    'favourite' => false,
-                    'paused' => false,
-                ]);
-
-            $cache = $product->price_cache;
-            $cache[0]['last_scrape'] = now()->subDays(2)->toDateTimeString();
-            $product->forceFill(['price_cache' => $cache])->saveQuietly();
-        });
-
-        $ids = (new DashboardSections($this->user))->needsAttention()->pluck('id');
-
-        $this->assertCount(15, $ids);
     }
 
     /**
@@ -192,7 +152,7 @@ class DashboardSectionsTest extends TestCase
 
         $stats = (new DashboardSections($this->user))->statBar();
 
-        $this->assertSame(5.0, $stats['potentialSavings']);
+        $this->assertSame('$5.00', $stats['potentialSavings']);
     }
 
     public function test_stat_bar_at_lowest_and_below_average_counts(): void
@@ -241,6 +201,39 @@ class DashboardSectionsTest extends TestCase
         $stats = (new DashboardSections($this->user))->statBar();
 
         $this->assertSame(1, $stats['outOfStock']);
+    }
+
+    public function test_stat_bar_out_of_stock_counts_products_without_a_current_price(): void
+    {
+        // A product whose only URL is out of stock has no current price, so it is
+        // not tracked, but it still has to show up in the out-of-stock count.
+        Product::factory()->create([
+            'user_id' => $this->user->id,
+            'status' => 'p',
+            'current_price' => 0,
+            'price_cache' => [['price' => null, 'availability' => StockStatus::OutOfStock->value, 'history' => []]],
+        ]);
+
+        $stats = (new DashboardSections($this->user))->statBar();
+
+        $this->assertSame(0, $stats['tracked']);
+        $this->assertSame(1, $stats['outOfStock']);
+    }
+
+    public function test_stat_bar_out_of_stock_ignores_products_that_are_not_favourites(): void
+    {
+        // The dashboard shows favourites only, so the tile counts favourites only.
+        Product::factory()->create([
+            'user_id' => $this->user->id,
+            'status' => 'p',
+            'favourite' => false,
+            'current_price' => 0,
+            'price_cache' => [['price' => null, 'availability' => StockStatus::OutOfStock->value, 'history' => []]],
+        ]);
+
+        $stats = (new DashboardSections($this->user))->statBar();
+
+        $this->assertSame(0, $stats['outOfStock']);
     }
 
     public function test_recently_dropped_includes_products_with_a_recent_drop_and_excludes_others(): void
@@ -302,5 +295,85 @@ class DashboardSectionsTest extends TestCase
         $ids = (new DashboardSections($this->user))->recentlyDropped()->pluck('id');
 
         $this->assertFalse($ids->contains($product->id));
+    }
+
+    public function test_failed_listing_count_counts_stale_listings_of_active_products(): void
+    {
+        $stale = Product::factory()
+            ->addUrlWithPrices('https://example.com/failed-a', [100.0])
+            ->addUrlWithPrices('https://example.org/failed-b', [90.0])
+            ->create(['user_id' => $this->user->id, 'status' => 'p', 'paused' => false]);
+
+        $cache = $stale->price_cache;
+        $cache[0]['last_scrape'] = now()->subDays(2)->toDateTimeString();
+        $cache[1]['last_scrape'] = now()->subDays(3)->toDateTimeString();
+        $stale->forceFill(['price_cache' => $cache])->saveQuietly();
+
+        $paused = Product::factory()
+            ->addUrlWithPrices('https://example.net/paused', [100.0])
+            ->create(['user_id' => $this->user->id, 'status' => 'p', 'paused' => true]);
+
+        $pausedCache = $paused->price_cache;
+        $pausedCache[0]['last_scrape'] = now()->subDays(2)->toDateTimeString();
+        $paused->forceFill(['price_cache' => $pausedCache])->saveQuietly();
+
+        $fresh = Product::factory()
+            ->addUrlWithPrices('https://example.com/fresh', [100.0])
+            ->create(['user_id' => $this->user->id, 'status' => 'p', 'paused' => false]);
+
+        // The factory dates prices at 06:00 yesterday, which is only fresh before 06:00 today.
+        $freshCache = $fresh->price_cache;
+        $freshCache[0]['last_scrape'] = now()->subHour()->toDateTimeString();
+        $fresh->forceFill(['price_cache' => $freshCache])->saveQuietly();
+
+        $this->assertSame(2, (new DashboardSections($this->user))->failedListingCount());
+    }
+
+    /**
+     * A listing whose first check failed has no price, so it has no price
+     * cache row. The attention panel still lists and counts it.
+     */
+    public function test_a_listing_without_any_price_needs_attention(): void
+    {
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example.com/fine', [100.0])
+            ->create(['user_id' => $this->user->id, 'status' => 'p', 'paused' => false, 'title' => 'Kettle']);
+        $cache = $product->price_cache;
+        $cache[0]['last_scrape'] = now()->subHour()->toDateTimeString();
+        $product->forceFill(['price_cache' => $cache])->saveQuietly();
+        Url::factory()->for($product)->create(['url' => 'https://example.org/never']);
+
+        $sections = new DashboardSections($this->user);
+        $rows = $sections->failedListings();
+
+        $this->assertSame(1, $sections->failedListingCount());
+        $this->assertCount(1, $rows);
+        $this->assertSame('Kettle', $rows[0]['title']);
+        $this->assertSame('no price found yet', $rows[0]['detail']);
+    }
+
+    /**
+     * Without currency conversion, savings in two currencies cannot be added,
+     * so the summary has no total.
+     */
+    public function test_buy_now_savings_are_not_added_across_currencies(): void
+    {
+        $usd = Product::factory()
+            ->addUrlWithPrices('https://example.com/usd', [60, 50])
+            ->create(['user_id' => $this->user->id, 'status' => 'p']);
+        $jpy = Product::factory()
+            ->addUrlWithPrices('https://example.jp/jpy', [6000, 5000])
+            ->create(['user_id' => $this->user->id, 'status' => 'p']);
+        /** @var Store $store */
+        $store = $jpy->urls()->firstOrFail()->store;
+        $store->update(['settings' => ['locale_settings' => ['locale' => 'ja_JP', 'currency' => 'JPY']]]);
+        $jpy->updatePriceCache();
+        $this->setDealScore($usd, ['score' => 9.0, 'verdictKey' => 'great']);
+        $this->setDealScore($jpy->fresh(), ['score' => 9.0, 'verdictKey' => 'great']);
+
+        $summary = (new DashboardSections($this->user))->buyNowSummary();
+
+        $this->assertSame(2, $summary['count']);
+        $this->assertSame(0.0, $summary['savings']);
     }
 }

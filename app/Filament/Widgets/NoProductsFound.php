@@ -2,11 +2,14 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Traits\HasLoadingMessage;
 use Filament\Widgets\Widget;
 use Illuminate\Database\Eloquent\Collection;
 
 class NoProductsFound extends Widget
 {
+    use HasLoadingMessage;
+
     protected static string $view = 'filament.widgets.no-products-found';
 
     protected static ?int $sort = -10;

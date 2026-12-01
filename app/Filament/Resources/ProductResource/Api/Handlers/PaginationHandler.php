@@ -6,6 +6,8 @@ use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProductResource\Api\Transformers\ProductTransformer;
 use App\Filament\Traits\ApiHelperTrait;
 use App\Models\Url;
+use App\Models\User;
+use App\Services\ProductListSegments;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,6 +38,8 @@ class PaginationHandler extends Handlers
             'status',
             'notify_price',
             'notify_percent',
+            'ignore_price_below',
+            'ignore_price_above',
             'favourite',
             'only_official',
             'weight',
@@ -87,6 +91,26 @@ class PaginationHandler extends Handlers
                 // without this the empty-string case would silently fall through to an
                 // unfiltered query instead of reaching the "0 = 1" guard above.
                 ->nullable(),
+            // The tabs of the products list. Uses the same cached IDs as the tabs.
+            AllowedFilter::callback('segment', function (Builder $query, $value): void {
+                $segment = $this->filterValueToString($value);
+
+                if (! in_array($segment, ProductListSegments::SEGMENTS, true)) {
+                    throw ValidationException::withMessages([
+                        'filter.segment' => __('The segment must be one of: :segments.', ['segments' => implode(', ', ProductListSegments::SEGMENTS)]),
+                    ]);
+                }
+
+                /** @var User $user */
+                $user = auth()->user();
+
+                if ($segment !== 'all') {
+                    $query->whereKey((new ProductListSegments($user))->ids($segment));
+                }
+            })
+                // An empty filter[segment]= arrives as null. Nullable, so it reaches the
+                // check above and returns 422, as the docs say.
+                ->nullable(),
             // Not nullable: an empty filter[search]= arrives as null and is skipped,
             // so it returns every product (unlike filter[url]).
             AllowedFilter::callback('search', function (Builder $query, $value): void {
@@ -134,6 +158,7 @@ class PaginationHandler extends Handlers
      */
     #[QueryParameter('filter[url]', description: 'Return products tracking this page URL. Matching is normalised: scheme, port, "www.", trailing slashes, casing and tracking parameters are ignored.', type: 'string')]
     #[QueryParameter('filter[search]', description: 'Return products whose title contains every whitespace-separated term, in any order. Matching is case-insensitive and partial. `%` and `_` are literal. An empty value returns every product. More than 10 terms is a 422.', type: 'string')]
+    #[QueryParameter('filter[segment]', description: 'Return the products of one tab of the products list: `all`, `good` (good to buy), `lowest` (at the lowest price), `pricey`, `alerts` (has an alert), `attention` (needs attention) or `paused`. Another value is a 422.', type: 'string')]
     #[QueryParameter('current_url', description: 'Raw URL of the page being viewed. When supplied, each price_cache entry gains an `is_current` boolean.', type: 'string')]
     public function handler(Request $request)
     {

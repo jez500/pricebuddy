@@ -1,116 +1,227 @@
 @php
     /** @var App\Models\Product $record */
+    use App\Dto\ProductPageDto;
     use App\Services\SearchService;
+
     $searchEnabled = SearchService::canSearch();
     $canManageHistory = auth()->user()?->can('update', $record) ?? false;
-    $activeTab = ($searchEnabled && request()->get('searchQuery')) ? 'search' : 'overview';
-    //dd($record->getPriceCache());
+    // The open tab comes from ?tab=, so a reload or a shared link keeps it.
+    $tabs = array_keys(array_filter(['overview' => true, 'insights' => true, 'history' => $canManageHistory, 'search' => $searchEnabled]));
+    $requestedTab = (string) request()->query('tab', '');
+    $activeTab = match (true) {
+        $searchEnabled && (bool) request()->get('searchQuery') => 'search',
+        in_array($requestedTab, $tabs, true) => $requestedTab,
+        default => 'overview',
+    };
+    $page = ProductPageDto::fromProduct($record);
+    $card = $page->card;
+    $latest = $card->latestPrice;
+    $historyCount = $canManageHistory ? $record->prices()->count() : 0;
+    $nextCheck = $record->nextCheckShortLabel();
+    $verdictPanelTone = $card->verdictColour;
 @endphp
 <x-filament-panels::page class="fi-dashboard-page product-view" xmlns:x-filament="http://www.w3.org/1999/html">
 
-    <div x-data="{ tab: '{{ $activeTab }}' }">
-        {{-- Tabs--}}
-        <x-filament::tabs label="Content tabs" class="justify-stretch sm:justify-start">
-            <x-filament::tabs.item @click="tab = 'overview'" :alpine-active="'tab === \'overview\''"
-                                   class="w-full sm:w-auto">
-                <div class="flex align-center gap-2">
-                    <x-filament::icon icon="heroicon-m-rectangle-stack" class="w-4"/>
-                    {{ __('Overview') }}
-                </div>
+    <div
+        x-data="{ tab: '{{ $activeTab }}' }"
+        x-init="$watch('tab', (value) => { const url = new URL(window.location); url.searchParams.set('tab', value); if (value !== 'search') { url.searchParams.delete('searchQuery') } history.replaceState(history.state, '', url) })"
+        class="pb-product"
+    >
+        {{-- Tabs --}}
+        <x-filament::tabs label="Product sections" class="pb-product-tabs">
+            <x-filament::tabs.item icon="heroicon-o-squares-2x2" @click="tab = 'overview'" :alpine-active="'tab === \'overview\''" id="pb-tab-overview-button" aria-controls="pb-tab-overview" x-bind:aria-selected="tab === 'overview' ? 'true' : 'false'">
+                {{ __('Overview') }}
             </x-filament::tabs.item>
 
-            <x-filament::tabs.item @click="tab = 'insights'" :alpine-active="'tab === \'insights\''"
-                                   class="w-full sm:w-auto">
-                <div class="flex align-center gap-2">
-                    <x-filament::icon icon="heroicon-m-sparkles" class="w-4"/>
-                    {{ __('Insights') }}
-                </div>
+            <x-filament::tabs.item icon="heroicon-o-light-bulb" @click="tab = 'insights'" :alpine-active="'tab === \'insights\''" id="pb-tab-insights-button" aria-controls="pb-tab-insights" x-bind:aria-selected="tab === 'insights' ? 'true' : 'false'">
+                {{ __('Insights') }}
             </x-filament::tabs.item>
 
             @if ($canManageHistory)
-                <x-filament::tabs.item @click="tab = 'history'" :alpine-active="'tab === \'history\''"
-                                       class="w-full sm:w-auto">
-                    <div class="flex align-center gap-2">
-                        <x-filament::icon icon="heroicon-m-clock" class="w-4"/>
-                        {{ __('History') }}
-                    </div>
+                <x-filament::tabs.item icon="heroicon-o-table-cells" @click="tab = 'history'" :alpine-active="'tab === \'history\''" :badge="$historyCount ?: null" id="pb-tab-history-button" aria-controls="pb-tab-history" x-bind:aria-selected="tab === 'history' ? 'true' : 'false'">
+                    {{ __('Price history') }}
                 </x-filament::tabs.item>
             @endif
 
             @if ($searchEnabled)
-                <x-filament::tabs.item @click="tab = 'search'" :alpine-active="'tab === \'search\''"
-                                       class="w-full sm:w-auto">
-                    <div class="flex align-center gap-2">
-                        <x-filament::icon icon="heroicon-m-magnifying-glass" class="w-4"/>
-                        {{ __('Search') }}
-                    </div>
-                </x-filament::tabs.item>
+                {{-- No visible tab: the "Find more stores" button opens this panel. --}}
+                <span x-show="tab === 'search'" x-cloak>
+                    <x-filament::tabs.item icon="heroicon-o-magnifying-glass" @click="tab = 'search'" :alpine-active="'tab === \'search\''" id="pb-tab-search-button" aria-controls="pb-tab-search" x-bind:aria-selected="tab === 'search' ? 'true' : 'false'">
+                        {{ __('Find more stores') }}
+                    </x-filament::tabs.item>
+                </span>
             @endif
         </x-filament::tabs>
 
         {{-- Tab content --}}
-        <div class="mt-8">
-            <div x-show="tab === 'overview'">
-                <div class="flex gap-3 md:gap-8 flex-col md:flex-row">
-                    <div class="md:w-1/3 flex flex-col">
-                        <div class="bg-white rounded-lg p-4 mb-4 h-auto w-full flex justify-center shadow-sm ring-1 ring-gray-950/5 dark:ring-white/10">
-                            <div class="">
-                                <x-product-image :product="$record" class="rounded-lg h-auto w-full block max-h-72 md:max-h-96" />
-                            </div>
-                        </div>
+        <div class="mt-6">
+            <div x-show="tab === 'overview'" @if ($activeTab !== 'overview') x-cloak @endif class="pb-product__overview" id="pb-tab-overview" role="tabpanel" aria-labelledby="pb-tab-overview-button">
 
-                        @if ($record->price_aggregates->isNotEmpty())
-                            <div class="product-price-summary bg-white dark:bg-gray-900 rounded-lg mb-4 shadow-sm ring-1 ring-gray-950/5 dark:ring-white/10 overflow-hidden">
-                                @include('components.price-aggregates', ['aggregates' => $record->price_aggregates, 'trend' => $record->trend])
+                {{-- Verdict panel --}}
+                <section class="pb-panel pb-verdict" aria-labelledby="pb-verdict-heading">
+                    <div class="pb-verdict__main pb-verdict__main--{{ $verdictPanelTone }}">
+                        <div class="pb-verdict__label">
+                            <x-verdict-pill :card="$card" />
+                            {{-- The same reason as the dashboard card, so the two never disagree. --}}
+                            @if ($card->verdictReason)
+                                <span class="pb-verdict__percent pb-tone-flat">{{ $card->verdictReason }}</span>
+                            @endif
+                        </div>
+                        <h2 id="pb-verdict-heading" class="pb-verdict__headline">{{ $page->headline }}</h2>
+
+                        @if ($latest?->hasVisiblePrice())
+                            <div>
+                                <div class="pb-verdict__price-line">
+                                    <span class="pb-verdict__price">{{ $latest->getUnitPriceFormatted() }}<x-price-breakdown-marker :text="$latest->getPriceBreakdownText()" /></span>
+                                    @if ($latest->hasPriceFactor())
+                                        <span class="pb-verdict__per">{{ __('per :unit', ['unit' => $latest->getUnitOfMeasure()]) }}</span>
+                                    @endif
+                                </div>
+                                <p class="pb-verdict__sub">
+                                    @if ($latest->hasPriceFactor())
+                                        <x-price-factor-price :cache="$latest" /> ·
+                                    @endif
+                                    @if ($card->deltaText && $card->hasRange)
+                                        <strong class="pb-tone-flat">{{ $card->deltaText }}</strong>
+                                    @endif
+                                    @if ($card->avg && $card->hasRange)
+                                        · {{ __('average :avg', ['avg' => $card->avg]) }}
+                                    @endif
+                                </p>
+                                <x-original-price :cache="$latest" class="pb-verdict__sub" />
+                                @if ($card->unusualToday)
+                                    <p class="pb-verdict__warn">
+                                        <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-4 w-4" />{{ $card->unusualToday === 'low' ? __('Unusually low. Check the store page before you buy.') : __('Unusually high. Check the store page before you buy.') }}
+                                    </p>
+                                @endif
+                            </div>
+                        @else
+                            <div class="pb-verdict__price pb-tone-flat">{{ __('Unavailable') }}</div>
+                        @endif
+
+                        <div class="pb-verdict__buy">
+                            @if ($latest?->getUrl())
+                                <a href="{{ $latest->getUrl() }}" target="_blank" rel="noopener noreferrer" @class(['pb-btn-neutral pb-btn-lg pb-verdict__buy-link', 'pb-btn-buy' => $card->isGoodToBuy])>
+                                    {{ __('Buy at :store', ['store' => $latest->getStoreName()]) }}
+                                    <x-filament::icon icon="heroicon-m-arrow-top-right-on-square" class="h-4 w-4" />
+                                </a>
+                            @endif
+                            <span class="pb-verdict__meta">
+                                {{ $latest ? __($latest->getStockStatusLabel()) : '' }}@if ($card->checkedAgo) · {{ __('checked :ago', ['ago' => $card->checkedAgo]) }}@endif
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="pb-verdict__side">
+                        @if ($card->hasRange)
+                            <div class="product-price-summary">
+                                <p class="pb-verdict__side-title">{{ __('Where today\'s price sits') }}</p>
+                                <div
+                                    class="pb-meter pb-meter--lg"
+                                    role="img"
+                                    aria-label="{{ __('Today :price. Low :low, average :avg, high :high.', ['price' => $latest?->getUnitPriceFormatted(), 'low' => $card->low, 'avg' => $card->avg, 'high' => $card->high]) }}"
+                                >
+                                    <span class="pb-meter__avg" style="left: {{ $card->avgPosition }}%"></span>
+                                    @if ($page->target && $page->target['position'] !== null)
+                                        <span class="pb-meter__target" style="left: {{ $page->target['position'] }}%"></span>
+                                    @endif
+                                    <span class="pb-meter__dot pb-meter__dot--{{ $card->verdictColour }}" style="left: {{ $card->pricePosition }}%"></span>
+                                </div>
+                                <div class="pb-meter__labels">
+                                    <span>{{ __('Low') }} {{ $card->low }}</span>
+                                    <span>{{ __('Avg') }} {{ $card->avg }}</span>
+                                    <span>{{ __('High') }} {{ $card->high }}</span>
+                                </div>
+                                @if ($card->outlierCount > 0)
+                                    <p class="pb-meter__note">
+                                        <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ trans_choice(':count unusual price left out of the range|:count unusual prices left out of the range', $card->outlierCount, ['count' => $card->outlierCount]) }}
+                                    </p>
+                                @endif
+                            </div>
+                        @elseif ($card->low)
+                            {{-- With one price, or the same price every day, a meter would show nothing. --}}
+                            <div class="product-price-summary">
+                                <p class="pb-verdict__side-title">{{ __('Where today\'s price sits') }}</p>
+                                <p class="pb-meter__flat">{{ __('Always :price so far', ['price' => $card->low]) }}</p>
                             </div>
                         @endif
 
-                        <div class="mb-4">
-                            @livewire(\App\Filament\Resources\ProductResource\Widgets\ProductNotifications::class, ['record' => $record])
+                        <div class="pb-verdict__tiles">
+                            @if ($page->lowestEver)
+                                <div class="pb-tile">
+                                    <div class="pb-tile__label">{{ __('12-month low') }}</div>
+                                    <div class="pb-tile__value">{{ $page->lowestEverPrice }}</div>
+                                    <div class="pb-tile__note">{{ $page->lowestEver['store'] }} · {{ \Illuminate\Support\Carbon::parse($page->lowestEver['date'])->isoFormat('D MMM YYYY') }}</div>
+                                    @if ($page->lowestIsUnusual)
+                                        <div class="pb-tile__note pb-tile__note--warn">
+                                            <x-filament::icon icon="heroicon-m-exclamation-triangle" class="h-3.5 w-3.5" />{{ __('Unusual reading, left out of the meter') }}
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+                            @if ($page->target)
+                                <div class="pb-tile pb-tile--alert">
+                                    <div class="pb-tile__label">
+                                        <x-filament::icon icon="heroicon-m-bell" class="h-3.5 w-3.5" />{{ __('Your target') }}
+                                    </div>
+                                    <div class="pb-tile__value">{{ $page->target['price'] }}</div>
+                                    <div class="pb-tile__note">{{ $page->target['note'] }}</div>
+                                </div>
+                            @endif
                         </div>
                     </div>
+                </section>
 
-                    <div class="flex-1 flex flex-col md:h-full mb-2">
-                        <div>
-                            @livewire(\App\Filament\Resources\ProductResource\Widgets\ProductUrlStats::class, ['record'
-                            => $record])
-                        </div>
-
-                        <div class="mt-6 md:mt-8">
-                            <div class="pb-2 gap-4 md:flex-row flex flex-col md:items-start">
-                                <div class="text-sm text-gray-500 dark:text-gray-400">
-                                    {{ __('Created :date', ['date' => $record->created_at->diffForHumans()]) }}
-                                    {{ $record->tags->count() > 0 ? __('in').':' : '' }}
-                                </div>
-                                <div class="flex gap-2 flex-wrap items-center">
-                                    @foreach($record->tags as $tag)
-                                        <x-filament::badge
-                                            tag="a"
-                                            color="gray"
-                                            class="mb-1"
-                                            icon="heroicon-s-tag"
-                                            href="/admin/products?tableFilters[tags][values][0]={{ $tag->id }}"
-                                        >{{ $tag->name }}</x-filament::badge>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
+                <div class="pb-product__grid">
+                    <div class="pb-product__main">
+                        @livewire(\App\Filament\Resources\ProductResource\Widgets\ProductUrlStats::class, ['record' => $record])
                     </div>
+
+                    <aside class="pb-product__aside">
+                        @livewire(\App\Filament\Resources\ProductResource\Widgets\ProductNotifications::class, ['record' => $record])
+
+                        <section class="pb-panel pb-details" aria-labelledby="pb-details-heading">
+                            <h2 id="pb-details-heading" class="pb-panel__title">{{ __('Details') }}</h2>
+                            <dl class="pb-details__list">
+                                @if ($record->tags->isNotEmpty())
+                                    <dt>{{ __('Tags') }}</dt>
+                                    <dd class="pb-details__tags">
+                                        @foreach ($record->tags as $tag)
+                                            <a href="/admin/products?tableFilters[tags][values][0]={{ $tag->id }}" class="pb-pill pb-pill--tag">{{ $tag->name }}</a>
+                                        @endforeach
+                                    </dd>
+                                @endif
+                                @if ($latest?->hasPriceFactor())
+                                    <dt>{{ __('Sold as') }}</dt>
+                                    <dd>{{ $latest->getUnitOfMeasurePlural() }}</dd>
+                                @endif
+                                <dt>{{ __('Next check') }}</dt>
+                                <dd>{{ $nextCheck ?? ($record->paused ? __('Paused') : '—') }}</dd>
+                                <dt>{{ __('Tracking since') }}</dt>
+                                <dd>{{ $record->created_at->isoFormat('D MMM YYYY') }}</dd>
+                            </dl>
+                            @if ($searchEnabled)
+                                <button type="button" class="pb-btn-neutral pb-details__find" @click="tab = 'search'; window.scrollTo({ top: 0, behavior: 'smooth' })">
+                                    <x-filament::icon icon="heroicon-m-magnifying-glass" class="h-4 w-4" />{{ __('Find more stores') }}
+                                </button>
+                            @endif
+                        </section>
+                    </aside>
                 </div>
             </div>
 
-            <div x-show="tab === 'insights'">
+            <div x-show="tab === 'insights'" @if ($activeTab !== 'insights') x-cloak @endif id="pb-tab-insights" role="tabpanel" aria-labelledby="pb-tab-insights-button">
                 @include('filament.pages.product.insights.index', ['record' => $record])
             </div>
 
             @if ($canManageHistory)
-                <div x-show="tab === 'history'">
+                <div x-show="tab === 'history'" @if ($activeTab !== 'history') x-cloak @endif id="pb-tab-history" role="tabpanel" aria-labelledby="pb-tab-history-button">
                     @livewire(\App\Filament\Resources\ProductResource\Widgets\PriceHistoryTable::class, ['record' => $record, 'lazy' => true])
                 </div>
             @endif
 
             @if ($searchEnabled)
-                <div x-show="tab === 'search'">
+                <div x-show="tab === 'search'" @if ($activeTab !== 'search') x-cloak @endif id="pb-tab-search" role="tabpanel" aria-labelledby="pb-tab-search-button">
                     @livewire(\App\Filament\Resources\ProductResource\Widgets\CreateViaSearchForm::class, ['product' => $record, 'lazy' => true])
                 </div>
             @endif

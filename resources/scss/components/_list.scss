@@ -1,0 +1,207 @@
+// List pages: the products filter chips, the shared table style, and the
+// products table cells and sparklines.
+
+.fi-body .fi-resource-list-records-page.fi-resource-products {
+    // Filter chips. Filament renders the tabs. These rules restyle them as chips.
+    .fi-tabs {
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-inline: 0;
+        padding: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .fi-tabs-item {
+        height: 36px;
+        padding: 0 12px;
+        gap: 8px;
+        border-radius: 999px;
+        background: var(--pb-surface);
+        box-shadow: inset 0 0 0 1px var(--pb-border-strong);
+
+        .fi-tabs-item-label {
+            color: var(--pb-text-2);
+            font-weight: 500;
+        }
+
+        .fi-badge {
+            padding: 0;
+            background: transparent;
+            box-shadow: none;
+            color: var(--pb-sub);
+            font-weight: 600;
+        }
+
+        &:hover {
+            background: var(--pb-hover);
+        }
+
+        &.fi-active {
+            background: var(--pb-text);
+            box-shadow: none;
+
+            .fi-tabs-item-label {
+                color: var(--pb-surface);
+            }
+
+            .fi-badge {
+                color: var(--pb-border-strong);
+            }
+        }
+    }
+
+    .pb-chip--good,
+    .pb-chip--bad,
+    .pb-chip--alert,
+    .pb-chip--warn {
+        &::before {
+            content: "";
+            flex: none;
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+        }
+    }
+
+    .pb-chip--good::before { background: var(--pb-good); }
+    .pb-chip--bad::before { background: var(--pb-bad); }
+    .pb-chip--alert::before { background: var(--pb-alert); }
+    .pb-chip--warn::before { background: var(--pb-warn); }
+}
+
+// Every list page table: the products table sets the style for all of them.
+.fi-body .fi-resource-list-records-page {
+    .fi-ta-ctn {
+        border-radius: var(--pb-radius-card);
+    }
+
+    // Every header cell, including the selection checkbox and the actions cells.
+    .fi-ta-table > thead > tr > th {
+        background: var(--pb-surface-2);
+    }
+
+    .fi-ta-header-cell-label {
+        font-size: 12px;
+        color: var(--pb-sub);
+    }
+
+    .fi-ta-row:hover {
+        background: var(--pb-surface-2);
+    }
+}
+
+.pb-pill--tag {
+    height: 20px;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--pb-border-strong);
+    color: var(--pb-sub);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.pb-list-product {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 16rem;
+    max-width: 26rem;
+    padding: 12px;
+
+    // On a phone the product cell is the only wide column. Keep it inside the
+    // screen, so the row menu stays visible without a sideways scroll.
+    @media (max-width: 767px) {
+        min-width: 0;
+        max-width: calc(100vw - 9rem);
+    }
+
+    &__title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--pb-text);
+    }
+
+    &__meta {
+        margin-top: 2px;
+        font-size: 12px;
+        color: var(--pb-sub);
+    }
+
+    // The price, the delta and the verdict, for phones only. The table hides
+    // the matching columns below the md breakpoint.
+    &__mobile {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 6px;
+
+        @media (min-width: 768px) {
+            display: none;
+        }
+    }
+
+    &__pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 5px;
+
+        &:empty { display: none; }
+
+        .pb-pill {
+            height: 20px;
+            font-size: 11px;
+        }
+    }
+}
+
+.fi-ta-row:hover .pb-list-product__title {
+    color: var(--pb-brand-text);
+}
+
+.pb-list-cell {
+    padding: 12px;
+}
+
+.pb-list-num {
+    padding: 12px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.pb-list-price {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--pb-text);
+}
+
+.pb-list-unit {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--pb-sub);
+}
+
+.pb-list-delta {
+    font-weight: 600;
+}
+
+.pb-list-muted {
+    font-size: 12px;
+    color: var(--pb-muted);
+}
+
+.pb-spark {
+    display: block;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+    &--good { stroke: var(--pb-good); }
+    &--bad { stroke: var(--pb-bad); }
+    &--flat { stroke: var(--pb-muted); }
+}

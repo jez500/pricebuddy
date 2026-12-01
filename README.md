@@ -8,7 +8,7 @@ It works across different stores, keeps price history, compares listings, handle
 
 [Read the docs](https://pricebuddy.jez.me?ref=pb-gh) · [Install with Docker](#installation) · [Explore features](#features) · [CLI](https://github.com/jez500/pricebuddy-cli) · [Browser extension](https://chromewebstore.google.com/detail/pricebuddy-companion/khmeibbaaegidkjlkbckgnhfgpgfgnoe)
 
-![Dashboard](docs/docs/.vuepress/public/screenshots/dashboard.png)
+![Dashboard](docs/docs/.vuepress/public/screenshots/product.png)
 
 ## Why PriceBuddy?
 
@@ -77,9 +77,9 @@ PriceBuddy is designed to be useful from more than the web UI. The tool ecosyste
 
 ## Screenshots
 
-| Product overview | Price history |
+| Dashboard | Product insights |
 | --- | --- |
-| ![Product](docs/docs/.vuepress/public/screenshots/product.png) | ![History](docs/docs/.vuepress/public/screenshots/history.png) |
+| ![Product](docs/docs/.vuepress/public/screenshots/dashboard.png) | ![History](docs/docs/.vuepress/public/screenshots/history.png) |
 
 ## Installation
 

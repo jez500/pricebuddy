@@ -13,9 +13,12 @@ use App\Services\Helpers\SettingsHelper;
 use App\Settings\AppSettings;
 use Exception;
 use Filament\Notifications\Notification;
+use GuzzleHttp\Psr7\Uri as Psr7Uri;
+use GuzzleHttp\Psr7\UriResolver;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
+use InvalidArgumentException;
 use Jez500\WebScraperForLaravel\Exceptions\DomSelectorException;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
 use Jez500\WebScraperForLaravel\WebScraperApi;
@@ -32,6 +35,12 @@ class ScrapeUrl
      * For the title and image, limit the length.
      */
     public const int MAX_STR_LENGTH = 1000;
+
+    /**
+     * The number of page characters that a failed scrape logs. This is enough to
+     * see a captcha or a block page. A whole page can be over 1 MB.
+     */
+    public const int LOGGED_HTML_LENGTH = 4000;
 
     /**
      * Splits a title on its last separator, eg the ":" in "Wireless Mouse: Amazon.com.au".
@@ -65,6 +74,12 @@ class ScrapeUrl
      * response or a timeout. Such a result says nothing about the product.
      */
     public const string SCRAPE_FAILED_KEY = 'scrape_failed';
+
+    /**
+     * Marks a scrape result whose page was a block or captcha page sent with a success
+     * status. The result also has SCRAPE_FAILED_KEY. Healing treats it like a 403.
+     */
+    public const string BLOCKED_PAGE_KEY = 'blocked_page';
 
     /**
      * The stock status and matched variants for a URL that tracks a variant. Read via
@@ -125,6 +140,19 @@ class ScrapeUrl
      * "Peugeot 404"), so it only counts alongside error wording or as the whole title.
      */
     protected const string NOT_FOUND_TITLE_PATTERN = '/\bnot\s+found\b|\bdoes\s+not\s+exist\b|\b(?:error|page)\s*[-–—:|]?\s*404\b|\b404\s*[-–—:|]?\s*(?:error|page|not)\b|^\s*404\s*$/i';
+
+    /**
+     * Whole-title matches for block and captcha pages. The match is anchored, so a
+     * product such as "Access Denied (Blu-ray)" does not match.
+     */
+    protected const string BLOCKED_TITLE_PATTERN = '/^\s*(?:just a moment\.*|attention required!?(?:\s*\|\s*cloudflare)?|access denied|access to this page has been denied\.?|sorry, you have been blocked|robot check|are you a robot\??|pardon our interruption\.*|please verify you are a human\.?)\s*$/i';
+
+    /**
+     * Markup that only block and captcha pages carry: Cloudflare's error panel, the
+     * Amazon captcha form, the DataDome captcha frame and the PerimeterX captcha.
+     * Cloudflare's challenge script is not on this list, because normal pages load it too.
+     */
+    protected const string BLOCKED_BODY_PATTERN = '/id=["\']cf-error-details["\']|action=["\'][^"\']*\/errors\/validateCaptcha|captcha-delivery\.com|id=["\']px-captcha["\']/i';
 
     /**
      * Body markers for a soft 404. Each is anchored to the attribute or key it belongs
@@ -254,7 +282,7 @@ class ScrapeUrl
                     'attempts' => $attempt,
                     'error' => __('Missing :field when scraping', ['field' => $required]),
                     'scrape_errors' => $output['errors'] ?? [],
-                    'scraped_html' => $output['body'] ?? '',
+                    'scraped_html' => self::truncateForLog((string) ($output['body'] ?? '')),
                 ]);
                 $this->errorNotification('Missing required field: '.$required);
 
@@ -318,9 +346,28 @@ class ScrapeUrl
                     : null;
             }
 
+            $imageSlot = $strategy->image ?? null;
+
+            if (filled($output['image'] ?? null) && $imageSlot instanceof StandardStrategyDto && blank($imageSlot->prepend)) {
+                $output['image'] = self::resolveAgainstPage(self::stripInvisibleCharacters($output['image']), $this->url);
+            }
+
             $output['body'] = $page->getBody();
             $output['errors'] = $scraper->getErrors();
             $output = $this->applyNotFoundPageGuards($output);
+
+            if ($this->looksLikeBlockedPage($output)) {
+                $this->errorLog('Store sent a block or captcha page', [
+                    'store_id' => $store->getKey(),
+                    'scraped_html' => self::truncateForLog((string) $output['body']),
+                ]);
+
+                $output[self::SCRAPE_FAILED_KEY] = true;
+                $output[self::BLOCKED_PAGE_KEY] = true;
+
+                return $output;
+            }
+
             $output = $this->applyVariant($output, $store, $options);
         } catch (Exception $e) {
             $this->errorLog('Error scraping URL', [
@@ -412,6 +459,34 @@ class ScrapeUrl
         }
 
         return $output;
+    }
+
+    /**
+     * Whether the page is a block or captcha page in place of the product page. A
+     * page with a price is a product page, so only a page without a price is checked.
+     *
+     * @param  array<string, mixed>  $output
+     */
+    protected function looksLikeBlockedPage(array $output): bool
+    {
+        if (filled($output['price'] ?? null) || data_get($output, self::NOT_FOUND_KEY)) {
+            return false;
+        }
+
+        $body = (string) ($output['body'] ?? '');
+
+        // The title strategy can read another element, so read the page's own <title>.
+        $pageTitle = preg_match('/<title[^>]*>(.*?)<\/title>/is', $body, $matches) === 1
+            ? html_entity_decode(trim($matches[1]), ENT_QUOTES | ENT_HTML5)
+            : '';
+
+        foreach (array_filter([$pageTitle, (string) ($output['title'] ?? '')]) as $title) {
+            if (preg_match(self::BLOCKED_TITLE_PATTERN, $title) === 1) {
+                return true;
+            }
+        }
+
+        return $body !== '' && preg_match(self::BLOCKED_BODY_PATTERN, $body) === 1;
     }
 
     protected function looksLikeNotFoundPage(string $title, string $body): bool
@@ -513,6 +588,32 @@ class ScrapeUrl
         }
 
         return null;
+    }
+
+    /**
+     * Remove control and invisible characters, such as a newline, a tab or a zero width
+     * space, and trim the value. Joiners stay, because emoji and some scripts need them.
+     */
+    public static function stripInvisibleCharacters(string $value): string
+    {
+        return trim((string) preg_replace('/[^\P{C}\x{200C}\x{200D}]+/u', '', $value));
+    }
+
+    /**
+     * Resolve a relative URL from a page against the URL of that page. An absolute
+     * or protocol-relative URL stays as it is.
+     */
+    public static function resolveAgainstPage(string $value, string $pageUrl): string
+    {
+        if ($value === '' || str_starts_with($value, '//') || preg_match('/^[a-z][a-z0-9+.-]*:/i', $value)) {
+            return $value;
+        }
+
+        try {
+            return (string) UriResolver::resolve(new Psr7Uri($pageUrl), new Psr7Uri($value));
+        } catch (InvalidArgumentException) {
+            return $value;
+        }
     }
 
     public static function getMethodFromType(string $type): string
@@ -625,6 +726,21 @@ class ScrapeUrl
             ->send();
     }
 
+    /**
+     * The start of a page, with a note that gives the number of characters left out.
+     */
+    public static function truncateForLog(string $html): string
+    {
+        $length = mb_strlen($html);
+
+        if ($length <= self::LOGGED_HTML_LENGTH) {
+            return $html;
+        }
+
+        return mb_substr($html, 0, self::LOGGED_HTML_LENGTH)
+            ."\n… [".($length - self::LOGGED_HTML_LENGTH).' characters not logged]';
+    }
+
     protected function errorLog(string $message, array $data = []): void
     {
         if (! $this->logErrors) {
@@ -687,7 +803,7 @@ class ScrapeUrl
             return null;
         }
 
-        $title = trim((string) preg_replace('/\s+/u', ' ', $value));
+        $title = trim((string) preg_replace('/\s+/u', ' ', html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
         $storeName = $storeName === null ? null : mb_strtolower(trim($storeName));
 
         for ($i = 0; $i < self::TITLE_MAX_NOISE_SEGMENTS; $i++) {
