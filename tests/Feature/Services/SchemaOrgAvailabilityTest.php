@@ -77,6 +77,28 @@ class SchemaOrgAvailabilityTest extends TestCase
         $this->assertSame('https://schema.org/OutOfStock', data_get($scrape, 'availability'));
     }
 
+    public function test_schema_org_scrape_uses_product_group_variant_for_url(): void
+    {
+        $this->schemaOrgStore();
+
+        $json = json_encode([
+            '@context' => 'https://schema.org/',
+            '@type' => 'ProductGroup',
+            'name' => 'Frame Kit',
+            'hasVariant' => [
+                ['@type' => 'Product', 'sku' => 'KIT-BLUE', 'offers' => ['@type' => 'Offer', 'price' => 250, 'priceCurrency' => 'AUD', 'availability' => 'https://schema.org/InStock']],
+                ['@type' => 'Product', 'sku' => 'KIT-BLACK', 'offers' => ['@type' => 'Offer', 'price' => 270, 'priceCurrency' => 'AUD', 'availability' => 'https://schema.org/OutOfStock']],
+            ],
+        ]);
+        Http::fake(['*' => Http::response("<html><head><script type=\"application/ld+json\">{$json}</script></head><body></body></html>")]);
+
+        $scrape = ScrapeUrl::new('https://example.com/products/frame-kit?sku=KIT-BLACK')->scrape();
+
+        $this->assertSame('Frame Kit', data_get($scrape, 'title'));
+        $this->assertEquals(270, data_get($scrape, 'price'));
+        $this->assertSame('https://schema.org/OutOfStock', data_get($scrape, 'availability'));
+    }
+
     public function test_schema_org_in_stock_resolves_in_stock_without_match_config(): void
     {
         $store = $this->schemaOrgStore();

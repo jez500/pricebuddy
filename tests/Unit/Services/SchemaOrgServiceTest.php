@@ -352,4 +352,108 @@ HTML;
         $this->assertSame('250', SchemaOrgService::parseSchemaOrg($jsonLd, 'price', 'https://store.example.com/products/frame-kit'));
         $this->assertSame('250', SchemaOrgService::parseSchemaOrg($jsonLd, 'price', 'https://store.example.com/products/frame-kit?variant=999'));
     }
+
+    public function test_parse_schema_org_matches_offer_by_any_query_parameters(): void
+    {
+        $jsonLd = collect([[
+            '@type' => 'Product',
+            'name' => 'Hoodie',
+            'offers' => [
+                ['@type' => 'Offer', 'price' => '40', 'url' => 'https://shop.example.com/hoodie/?attribute_pa_colour=red&attribute_pa_size=m'],
+                ['@type' => 'Offer', 'price' => '45', 'url' => 'https://shop.example.com/hoodie/?attribute_pa_colour=black&attribute_pa_size=m'],
+                ['@type' => 'Offer', 'price' => '50', 'url' => 'https://shop.example.com/hoodie/?attribute_pa_colour=black&attribute_pa_size=xl'],
+            ],
+        ]]);
+
+        $url = 'https://shop.example.com/hoodie/?utm_source=x&attribute_pa_size=XL&attribute_pa_colour=black';
+
+        $this->assertSame('50', SchemaOrgService::parseSchemaOrg($jsonLd, 'price', $url));
+    }
+
+    public function test_parse_schema_org_ignores_offer_urls_without_query_parameters(): void
+    {
+        $jsonLd = collect([[
+            '@type' => 'Product',
+            'offers' => [
+                ['@type' => 'Offer', 'price' => '10', 'url' => 'https://shop.example.com/widget'],
+                ['@type' => 'Offer', 'price' => '20', 'url' => 'https://shop.example.com/widget'],
+            ],
+        ]]);
+
+        $this->assertSame('10', SchemaOrgService::parseSchemaOrg($jsonLd, 'price', 'https://shop.example.com/widget?ref=abc'));
+    }
+
+    public function test_parse_schema_org_matches_offer_by_product_code_in_url(): void
+    {
+        $jsonLd = collect([[
+            '@type' => 'Product',
+            'offers' => [
+                ['@type' => 'Offer', 'price' => '250', 'sku' => 'LDO-300-BLUE'],
+                ['@type' => 'Offer', 'price' => '270', 'sku' => 'LDO-350-BLACK'],
+                ['@type' => 'Offer', 'price' => '280', 'gtin13' => 9312345678901],
+            ],
+        ]]);
+
+        $this->assertSame('270', SchemaOrgService::parseSchemaOrg($jsonLd, 'price', 'https://shop.example.com/p?sku=ldo-350-black'));
+        $this->assertSame('280', SchemaOrgService::parseSchemaOrg($jsonLd, 'price', 'https://shop.example.com/p?code=9312345678901'));
+    }
+
+    public function test_parse_schema_org_falls_back_when_match_is_ambiguous(): void
+    {
+        $jsonLd = collect([[
+            '@type' => 'Product',
+            'offers' => [
+                ['@type' => 'Offer', 'price' => '10', 'sku' => 'OTHER', 'url' => '/p?colour=blue'],
+                ['@type' => 'Offer', 'price' => '20', 'sku' => 'SHARED', 'url' => '/p?colour=red'],
+                ['@type' => 'Offer', 'price' => '30', 'sku' => 'SHARED', 'url' => '/p?colour=red'],
+            ],
+        ]]);
+
+        $this->assertSame('10', SchemaOrgService::parseSchemaOrg($jsonLd, 'price', 'https://shop.example.com/p?colour=red'));
+        $this->assertSame('10', SchemaOrgService::parseSchemaOrg($jsonLd, 'price', 'https://shop.example.com/p?sku=SHARED'));
+    }
+
+    /**
+     * Google's recommended variant markup: a ProductGroup whose hasVariant lists each variant Product.
+     */
+    private function productGroupJsonLd(): array
+    {
+        return [[
+            '@type' => 'ProductGroup',
+            'name' => 'Frame Kit',
+            'description' => 'A frame kit.',
+            'image' => 'https://shop.example.com/kit.jpg',
+            'productGroupID' => 'KIT',
+            'hasVariant' => [
+                [
+                    '@type' => 'Product',
+                    'name' => 'Frame Kit Blue',
+                    'sku' => 'KIT-BLUE',
+                    'url' => 'https://shop.example.com/kit?variant=111',
+                    'offers' => ['@type' => 'Offer', 'price' => '250', 'priceCurrency' => 'AUD', 'availability' => 'https://schema.org/InStock'],
+                ],
+                [
+                    '@type' => 'Product',
+                    'name' => 'Frame Kit Black',
+                    'sku' => 'KIT-BLACK',
+                    'url' => 'https://shop.example.com/kit?variant=222',
+                    'offers' => ['@type' => 'Offer', 'price' => '270', 'priceCurrency' => 'AUD', 'availability' => 'https://schema.org/OutOfStock'],
+                ],
+            ],
+        ]];
+    }
+
+    public function test_parse_schema_org_reads_product_group_variants(): void
+    {
+        $jsonLd = collect($this->productGroupJsonLd());
+
+        $this->assertSame('Frame Kit', SchemaOrgService::parseSchemaOrg($jsonLd, 'title'));
+        $this->assertSame('https://shop.example.com/kit.jpg', SchemaOrgService::parseSchemaOrg($jsonLd, 'image'));
+        $this->assertSame('250', SchemaOrgService::parseSchemaOrg($jsonLd, 'price'));
+        $this->assertSame('AUD', SchemaOrgService::parseSchemaOrg($jsonLd, 'price_currency'));
+
+        $this->assertSame('270', SchemaOrgService::parseSchemaOrg($jsonLd, 'price', 'https://shop.example.com/kit?variant=222'));
+        $this->assertSame('https://schema.org/OutOfStock', SchemaOrgService::parseSchemaOrg($jsonLd, 'availability', 'https://shop.example.com/kit?variant=222'));
+        $this->assertSame('270', SchemaOrgService::parseSchemaOrg($jsonLd, 'price', 'https://shop.example.com/kit?sku=KIT-BLACK'));
+    }
 }

@@ -9,14 +9,27 @@ use Throwable;
 class SchemaOrgService
 {
     /**
+     * Schema.org identifier properties an Offer (or variant Product) may carry, matched
+     * against values in the page URL's query string.
+     */
+    private const array IDENTIFIER_KEYS = ['sku', 'gtin', 'gtin8', 'gtin12', 'gtin13', 'gtin14', 'mpn', 'productID'];
+
+    /**
+     * Shortest URL query value that may be matched against a product code, so values such
+     * as `?page=1` cannot select an offer.
+     */
+    private const int MIN_IDENTIFIER_LENGTH = 3;
+
+    /**
      * Parse product data from schema.org JSON-LD.
      *
      * Assumes $collection is a collection of schema.org JSON-LD. The one we need has
      *
-     * @type = Product. From there, extract out data for the field we want.
+     * @type = Product or ProductGroup. From there, extract out data for the field we want.
      *
-     * When $url is given and the product lists one Offer per variant, the price and
-     * availability come from the Offer whose url matches it (e.g. Shopify's ?variant=).
+     * When $url is given and the product lists several offers (or a ProductGroup lists
+     * several variants), the price and availability come from the one that $url selects.
+     * See matchOfferForUrl() for the rules; without a single match the first offer is used.
      */
     public static function parseSchemaOrg(Collection $collection, string $field, ?string $url = null): ?string
     {
@@ -28,16 +41,14 @@ class SchemaOrgService
                 (array) data_get($item, '@type'),
             );
 
-            return in_array('product', $types, true);
+            return in_array('product', $types, true) || in_array('productgroup', $types, true);
         });
 
-        if (! $schema) {
+        if (! is_array($schema)) {
             return null;
         }
 
-        if ($offer = self::matchOfferForUrl(data_get($schema, 'offers'), $url)) {
-            data_set($schema, 'offers', $offer);
-        }
+        $schema = self::resolveOffers($schema, $url);
 
         $value = match ($field) {
             // Get title from name.
@@ -69,8 +80,90 @@ class SchemaOrgService
     }
 
     /**
-     * Find the Offer in a list of offers that corresponds to the given page URL. Matches on
-     * the `variant` query parameter (Shopify and similar). Returns null when there is no list of offers, no URL, or no unambiguous match.
+     * Narrow the node's offers to the one the URL selects. For a ProductGroup (or any node
+     * with hasVariant) each variant becomes a candidate offer, carrying the variant's url and
+     * identifiers, and the first variant stands in when nothing matches. Missing name, image
+     * and description are taken from that variant too.
+     *
+     * @param  array<string, mixed>  $schema
+     * @return array<string, mixed>
+     */
+    private static function resolveOffers(array $schema, ?string $url): array
+    {
+        $variantOffers = self::variantOffers(data_get($schema, 'hasVariant'));
+
+        $candidates = $variantOffers !== []
+            ? $variantOffers
+            : data_get($schema, 'offers');
+
+        if ($offer = self::matchOfferForUrl($candidates, $url)) {
+            $schema['offers'] = $offer;
+        } elseif ($variantOffers !== [] && empty($schema['offers'])) {
+            $schema['offers'] = $variantOffers[0];
+        }
+
+        if ($variantOffers !== []) {
+            $firstVariant = data_get($schema, 'hasVariant.0');
+
+            foreach (['name', 'image', 'description'] as $key) {
+                if (empty($schema[$key]) && is_array($firstVariant) && ! empty($firstVariant[$key])) {
+                    $schema[$key] = $firstVariant[$key];
+                }
+            }
+        }
+
+        return $schema;
+    }
+
+    /**
+     * Turn a hasVariant list into one candidate offer per variant: the variant's own offer
+     * (or its first offer), with the variant's url and identifiers filled in where the
+     * offer lacks them. Variants without an offer are skipped.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function variantOffers(mixed $variants): array
+    {
+        if (! is_array($variants) || ! array_is_list($variants)) {
+            return [];
+        }
+
+        $offers = [];
+
+        foreach ($variants as $variant) {
+            if (! is_array($variant)) {
+                continue;
+            }
+
+            $offer = data_get($variant, 'offers');
+
+            if (is_array($offer) && array_is_list($offer)) {
+                $offer = $offer[0] ?? null;
+            }
+
+            if (! is_array($offer)) {
+                continue;
+            }
+
+            $inherited = array_intersect_key($variant, array_flip([...self::IDENTIFIER_KEYS, 'url']));
+
+            $offers[] = array_filter($offer, static fn ($value): bool => $value !== null && $value !== '') + $inherited;
+        }
+
+        return $offers;
+    }
+
+    /**
+     * Find the single offer the page URL selects, trying in order:
+     *
+     * 1. Offer url: every query parameter on the offer's url appears in the page URL with
+     *    the same value (case-insensitive). Offer urls without a query are ignored, so a
+     *    store that links every variant to the same page cannot match them all.
+     * 2. Product code: a query value in the page URL equals the offer's sku, gtin, mpn or
+     *    productID (case-insensitive).
+     *
+     * A rule only counts when exactly one offer matches. Returns null when there are fewer
+     * than two offers, no URL, or no unambiguous match.
      *
      * @return array<string, mixed>|null
      */
@@ -80,34 +173,63 @@ class SchemaOrgService
             return null;
         }
 
-        $target = self::offerUrlKey($url);
+        $offers = array_values(array_filter($offers, 'is_array'));
+        $pageQuery = self::queryParameters($url);
 
-        if ($target === null) {
+        if ($pageQuery === []) {
             return null;
         }
 
-        foreach ($offers as $offer) {
+        $byUrl = array_filter($offers, static function (array $offer) use ($pageQuery): bool {
             $offerUrl = data_get($offer, 'url');
+            $offerQuery = is_string($offerUrl) ? self::queryParameters($offerUrl) : [];
 
-            if (is_array($offer) && is_string($offerUrl) && self::offerUrlKey($offerUrl) === $target) {
-                return $offer;
-            }
+            return $offerQuery !== [] && array_intersect_assoc($offerQuery, $pageQuery) === $offerQuery;
+        });
+
+        if (count($byUrl) === 1) {
+            return reset($byUrl);
         }
 
-        return null;
+        $pageValues = array_filter(
+            $pageQuery,
+            static fn (string $value): bool => mb_strlen($value) >= self::MIN_IDENTIFIER_LENGTH,
+        );
+
+        $byIdentifier = array_filter($offers, static function (array $offer) use ($pageValues): bool {
+            foreach (self::IDENTIFIER_KEYS as $key) {
+                $identifier = data_get($offer, $key);
+
+                if (is_scalar($identifier) && in_array(mb_strtolower((string) $identifier), $pageValues, true)) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
+
+        return count($byIdentifier) === 1 ? reset($byIdentifier) : null;
     }
 
     /**
-     * Reduce a URL to the part that identifies a variant: its `variant` query parameter when
-     * present, otherwise null (a bare product URL does not single out an offer).
+     * A URL's query parameters as a lowercased name => value map, keeping only scalar,
+     * non-empty values (array parameters such as `a[]=` are dropped).
+     *
+     * @return array<string, string>
      */
-    private static function offerUrlKey(string $url): ?string
+    private static function queryParameters(string $url): array
     {
-        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        parse_str((string) parse_url(html_entity_decode($url), PHP_URL_QUERY), $query);
 
-        $variant = $query['variant'] ?? null;
+        $parameters = [];
 
-        return is_string($variant) && $variant !== '' ? 'variant:'.$variant : null;
+        foreach ($query as $name => $value) {
+            if (is_string($value) && trim($value) !== '') {
+                $parameters[mb_strtolower((string) $name)] = mb_strtolower(trim($value));
+            }
+        }
+
+        return $parameters;
     }
 
     /**
