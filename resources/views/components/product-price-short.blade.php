@@ -5,7 +5,7 @@
 @endphp
 @if ($price?->hasVisiblePrice())
     <span class="pb-dash-price">
-        <span class="pb-dash-price__amount">{{ $price->getUnitPriceFormatted() }}</span>
+        <span class="pb-dash-price__amount">{{ $price->getUnitPriceFormatted() }}<x-price-breakdown-marker :text="$price->getPriceBreakdownText()" /></span>
         @if ($price->hasPriceFactor())
             <span class="pb-dash-price__per">{{ __('per :unit', ['unit' => $price->getUnitOfMeasure()]) }}</span>
         @endif
