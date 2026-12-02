@@ -56,6 +56,27 @@ class SchemaOrgAvailabilityTest extends TestCase
         ));
     }
 
+    public function test_schema_org_scrape_uses_offer_for_url_variant(): void
+    {
+        $this->schemaOrgStore();
+
+        $json = json_encode([
+            '@context' => 'https://schema.org/',
+            '@type' => 'Product',
+            'name' => 'Frame Kit',
+            'offers' => [
+                ['@type' => 'Offer', 'price' => 250, 'priceCurrency' => 'AUD', 'availability' => 'https://schema.org/InStock', 'url' => '/products/frame-kit?variant=111'],
+                ['@type' => 'Offer', 'price' => 270, 'priceCurrency' => 'AUD', 'availability' => 'https://schema.org/OutOfStock', 'url' => '/products/frame-kit?variant=222'],
+            ],
+        ]);
+        Http::fake(['*' => Http::response("<html><head><script type=\"application/ld+json\">{$json}</script></head><body></body></html>")]);
+
+        $scrape = ScrapeUrl::new('https://example.com/products/frame-kit?variant=222')->scrape();
+
+        $this->assertEquals(270, data_get($scrape, 'price'));
+        $this->assertSame('https://schema.org/OutOfStock', data_get($scrape, 'availability'));
+    }
+
     public function test_schema_org_in_stock_resolves_in_stock_without_match_config(): void
     {
         $store = $this->schemaOrgStore();

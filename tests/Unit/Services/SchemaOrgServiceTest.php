@@ -291,4 +291,65 @@ HTML;
         // We want it to return null if it's not a string or first element is not a string.
         $this->assertNull(SchemaOrgService::parseSchemaOrg(collect($jsonLd), 'availability'));
     }
+
+    /**
+     * Shopify-style product with one Offer per variant, each linking to its own ?variant= URL.
+     */
+    private function multiVariantJsonLd(): array
+    {
+        return [
+            [
+                '@type' => 'Product',
+                'name' => 'Frame Kit',
+                'offers' => [
+                    [
+                        '@type' => 'Offer',
+                        'name' => 'Blue / 300mm',
+                        'price' => 250,
+                        'priceCurrency' => 'AUD',
+                        'availability' => 'https://schema.org/InStock',
+                        'url' => '/products/frame-kit?variant=111',
+                    ],
+                    [
+                        '@type' => 'Offer',
+                        'name' => 'Black / 350mm',
+                        'price' => 270,
+                        'priceCurrency' => 'AUD',
+                        'availability' => 'https://schema.org/OutOfStock',
+                        'url' => '/products/frame-kit?variant=222',
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    public function test_parse_schema_org_selects_offer_matching_url_variant(): void
+    {
+        $jsonLd = collect($this->multiVariantJsonLd());
+        $url = 'https://store.example.com/products/frame-kit?_pos=1&variant=222';
+
+        $this->assertSame('270', SchemaOrgService::parseSchemaOrg($jsonLd, 'price', $url));
+        $this->assertSame('https://schema.org/OutOfStock', SchemaOrgService::parseSchemaOrg($jsonLd, 'availability', $url));
+    }
+
+    public function test_parse_schema_org_selects_offer_matching_absolute_offer_url(): void
+    {
+        $jsonLd = $this->multiVariantJsonLd();
+        data_set($jsonLd, '0.offers.1.url', 'https://store.example.com/products/frame-kit?variant=222');
+
+        $this->assertSame('270', SchemaOrgService::parseSchemaOrg(
+            collect($jsonLd),
+            'price',
+            'https://store.example.com/products/frame-kit?variant=222',
+        ));
+    }
+
+    public function test_parse_schema_org_falls_back_to_first_offer_without_matching_variant(): void
+    {
+        $jsonLd = collect($this->multiVariantJsonLd());
+
+        $this->assertSame('250', SchemaOrgService::parseSchemaOrg($jsonLd, 'price'));
+        $this->assertSame('250', SchemaOrgService::parseSchemaOrg($jsonLd, 'price', 'https://store.example.com/products/frame-kit'));
+        $this->assertSame('250', SchemaOrgService::parseSchemaOrg($jsonLd, 'price', 'https://store.example.com/products/frame-kit?variant=999'));
+    }
 }

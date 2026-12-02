@@ -233,7 +233,7 @@ class AutoCreateStore
 
     protected function attemptSchemaOrg(string $field, ?Closure $validateValue = null): ?array
     {
-        $extracted = SchemaOrgService::parseSchemaOrg($this->scraperService->getSchemaOrg(), $field)
+        $extracted = SchemaOrgService::parseSchemaOrg($this->scraperService->getSchemaOrg(), $field, $this->url)
             ?? SchemaOrgService::parseMicrodata($this->html, $field);
 
         $value = is_null($validateValue)

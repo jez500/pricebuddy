@@ -14,8 +14,11 @@ class SchemaOrgService
      * Assumes $collection is a collection of schema.org JSON-LD. The one we need has
      *
      * @type = Product. From there, extract out data for the field we want.
+     *
+     * When $url is given and the product lists one Offer per variant, the price and
+     * availability come from the Offer whose url matches it (e.g. Shopify's ?variant=).
      */
-    public static function parseSchemaOrg(Collection $collection, string $field): ?string
+    public static function parseSchemaOrg(Collection $collection, string $field, ?string $url = null): ?string
     {
         // Match the Product node case-insensitively, and tolerate an array @type
         // (e.g. ["Product", "Thing"]). Some sites use a lowercase "product" type.
@@ -30,6 +33,10 @@ class SchemaOrgService
 
         if (! $schema) {
             return null;
+        }
+
+        if ($offer = self::matchOfferForUrl(data_get($schema, 'offers'), $url)) {
+            data_set($schema, 'offers', $offer);
         }
 
         $value = match ($field) {
@@ -59,6 +66,48 @@ class SchemaOrgService
         }
 
         return $value === null ? null : (string) $value;
+    }
+
+    /**
+     * Find the Offer in a list of offers that corresponds to the given page URL. Matches on
+     * the `variant` query parameter (Shopify and similar). Returns null when there is no list of offers, no URL, or no unambiguous match.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function matchOfferForUrl(mixed $offers, ?string $url): ?array
+    {
+        if (blank($url) || ! is_array($offers) || ! array_is_list($offers) || count($offers) < 2) {
+            return null;
+        }
+
+        $target = self::offerUrlKey($url);
+
+        if ($target === null) {
+            return null;
+        }
+
+        foreach ($offers as $offer) {
+            $offerUrl = data_get($offer, 'url');
+
+            if (is_array($offer) && is_string($offerUrl) && self::offerUrlKey($offerUrl) === $target) {
+                return $offer;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Reduce a URL to the part that identifies a variant: its `variant` query parameter when
+     * present, otherwise null (a bare product URL does not single out an offer).
+     */
+    private static function offerUrlKey(string $url): ?string
+    {
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+        $variant = $query['variant'] ?? null;
+
+        return is_string($variant) && $variant !== '' ? 'variant:'.$variant : null;
     }
 
     /**

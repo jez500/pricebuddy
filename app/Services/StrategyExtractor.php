@@ -15,13 +15,15 @@ class StrategyExtractor
      *
      * May throw Jez500\WebScraperForLaravel\Exceptions\DomSelectorException on an
      * invalid selector/xpath; callers decide whether to swallow or surface it.
+     *
+     * $url is the product page URL, used to pick the matching variant offer from schema.org.
      */
-    public static function extract(WebScraperInterface $scraper, StandardStrategyDto $slot, string $field): ?string
+    public static function extract(WebScraperInterface $scraper, StandardStrategyDto $slot, string $field, ?string $url = null): ?string
     {
         $type = $slot->type;
 
         if ($type === ScraperStrategyType::SchemaOrg) {
-            return SchemaOrgService::parseSchemaOrg($scraper->getSchemaOrg(), $field)
+            return SchemaOrgService::parseSchemaOrg($scraper->getSchemaOrg(), $field, $url)
                 ?? SchemaOrgService::parseMicrodata($scraper->getBody(), $field);
         }
 

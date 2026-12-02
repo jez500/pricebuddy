@@ -328,7 +328,7 @@ class ScrapeUrl
     protected function scrapeOption(WebScraperInterface $scraper, StandardStrategyDto $options, string $field): ?string
     {
         try {
-            return StrategyExtractor::extract($scraper, $options, $field);
+            return StrategyExtractor::extract($scraper, $options, $field, $this->url);
         } catch (DomSelectorException $e) {
             $this->errorLog('Error scraping URL', [
                 'url' => $this->url,
