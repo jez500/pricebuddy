@@ -2,11 +2,16 @@
 
 namespace App\Services\Scrapers;
 
+use App\Exceptions\UnsafeUrlException;
 use App\Services\Helpers\HtmlEncodingHelper;
 use Exception;
+use GuzzleHttp\Psr7\Uri;
+use GuzzleHttp\Psr7\UriResolver;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Jez500\WebScraperForLaravel\WebScraperHttp;
+use RuntimeException;
 
 /**
  * The package scraper, with the response body converted to UTF-8 before it is
@@ -15,6 +20,9 @@ use Jez500\WebScraperForLaravel\WebScraperHttp;
  * Unlike the package scraper, an error response is reported as an error rather than
  * parsed, and is not cached. An error page can still carry a title, so parsing it
  * would read as a product page with no price.
+ *
+ * PublicUrlGuard checks the URL before each request, and again for each redirect.
+ * The request connects only to an address the guard checked (SSRF protection).
  */
 class Utf8WebScraperHttp extends WebScraperHttp
 {
@@ -24,11 +32,25 @@ class Utf8WebScraperHttp extends WebScraperHttp
      */
     protected const array PARSED_ERROR_STATUSES = [404, 410];
 
+    /**
+     * The most redirects one fetch follows. Guzzle's default is also 5.
+     */
+    protected const int MAX_REDIRECTS = 5;
+
     public function get(): self
     {
+        // Check before the cache, so a cached body of a refused URL is not returned.
+        try {
+            resolve(PublicUrlGuard::class)->assertPublic($this->url);
+        } catch (UnsafeUrlException $e) {
+            $this->refuse($e);
+
+            return $this;
+        }
+
         $request = function (): ?string {
             try {
-                $response = $this->getRequest()->get($this->url);
+                $response = $this->fetch();
 
                 if ($this->isFailedResponse($response)) {
                     $this->errors[] = [
@@ -40,6 +62,8 @@ class Utf8WebScraperHttp extends WebScraperHttp
                 }
 
                 return HtmlEncodingHelper::toUtf8($response->body(), $response->header('Content-Type'));
+            } catch (UnsafeUrlException $e) {
+                $this->refuse($e);
             } catch (Exception $e) {
                 $this->errors[] = [
                     'message' => $e->getMessage(),
@@ -63,6 +87,71 @@ class Utf8WebScraperHttp extends WebScraperHttp
         $this->body = $body ?? '';
 
         return $this;
+    }
+
+    /**
+     * Send the GET request and follow redirects by hand, so that the guard checks
+     * every hop. Guzzle would follow a redirect to an internal host unchecked.
+     *
+     * @throws UnsafeUrlException
+     */
+    protected function fetch(): Response
+    {
+        $guard = resolve(PublicUrlGuard::class);
+        $url = $this->url;
+        $cookies = $this->cookies;
+
+        for ($redirects = 0; ; $redirects++) {
+            $ips = $guard->assertPublic($url);
+
+            $response = $this->getRequestFor($cookies)
+                ->withOptions(['allow_redirects' => false] + $guard->pinnedRequestOptions($url, $ips))
+                ->get($url);
+
+            $location = $response->header('Location');
+
+            if (! $response->redirect() || $location === '') {
+                return $response;
+            }
+
+            if ($redirects >= self::MAX_REDIRECTS) {
+                throw new RuntimeException('Too many redirects');
+            }
+
+            $next = (string) UriResolver::resolve(new Uri($url), new Uri($location));
+
+            // Like Guzzle, do not send the store cookies to a different host.
+            if (parse_url($next, PHP_URL_HOST) !== parse_url($url, PHP_URL_HOST)) {
+                $cookies = '';
+            }
+
+            $url = $next;
+        }
+    }
+
+    /**
+     * The package request, with the Cookie header only when $cookies is not empty.
+     */
+    protected function getRequestFor(string $cookies): PendingRequest
+    {
+        $original = $this->cookies;
+        $this->cookies = $cookies;
+
+        try {
+            return $this->getRequest();
+        } finally {
+            $this->cookies = $original;
+        }
+    }
+
+    protected function refuse(UnsafeUrlException $exception): void
+    {
+        $this->body = '';
+        $this->errors[] = [
+            'message' => $exception->getMessage(),
+            'code' => 0,
+        ];
+        logger()->warning('Refused to scrape URL', ['url' => $exception->url, 'reason' => $exception->reason]);
     }
 
     protected function isFailedResponse(Response $response): bool

@@ -4,8 +4,10 @@ namespace App\Rules;
 
 use App\Dto\VariantFilterDto;
 use App\Enums\AiFeature;
+use App\Exceptions\UnsafeUrlException;
 use App\Services\AutoCreateStore;
 use App\Services\Helpers\IntegrationHelper;
+use App\Services\Scrapers\PublicUrlGuard;
 use App\Services\ScrapeUrl;
 use Closure;
 use Illuminate\Contracts\Validation\DataAwareRule;
@@ -38,6 +40,15 @@ class StoreUrl implements DataAwareRule, ValidationRule
     {
         if (empty($value) || ! filter_var($value, FILTER_VALIDATE_URL)) {
             $fail('The url must be a valid URL starting with http:// or https://');
+
+            return;
+        }
+
+        // Refuse internal hosts before any scrape (SSRF). The scrapers check again on fetch.
+        try {
+            resolve(PublicUrlGuard::class)->assertPublic($value);
+        } catch (UnsafeUrlException $e) {
+            $fail(PublicHttpUrl::message($e));
 
             return;
         }
