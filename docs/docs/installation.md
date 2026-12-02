@@ -89,6 +89,23 @@ for German. Translations live in `lang/<locale>.json`, any text without a transl
 in English. This is separate from the store locale in the settings, which is only used for
 reading and showing prices.
 
+### Private and internal hosts
+
+PriceBuddy does not scrape a URL whose host is internal. This includes `localhost`,
+private networks such as `192.168.x.x` and `10.x.x.x`, link-local addresses such as
+the cloud metadata address `169.254.169.254`, and hostnames that resolve to these
+addresses. The check also applies to each redirect. It stops a user from making the
+server read internal services.
+
+If you track products on a host in your own network, you can allow private hosts:
+
+```dotenv
+SCRAPER_ALLOW_PRIVATE_HOSTS=true
+```
+
+> **Warning:** with this setting, every user who can add a product or a store can make
+> the server send requests to your internal network. Use it only if you trust all users.
+
 ### URL matching
 
 PriceBuddy decides whether two URLs point at the same product page by building a

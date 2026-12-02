@@ -26,6 +26,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Let the scrapers fetch private and reserved hosts.
+    |--------------------------------------------------------------------------
+    |
+    | By default the scrapers refuse URLs whose host is internal, loopback,
+    | link-local or otherwise reserved (SSRF protection). Set this to true only
+    | if you track products on a host in your own network and trust every user.
+    |
+    */
+    'allow_private_scrape_hosts' => (bool) env('SCRAPER_ALLOW_PRIVATE_HOSTS', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Meta extraction (POST /api/meta-extraction).
     |--------------------------------------------------------------------------
     |

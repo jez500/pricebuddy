@@ -18,6 +18,7 @@ use App\Services\Helpers\NotificationsHelper;
 use App\Services\Helpers\QueueHelper;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\Oidc\OidcClaims;
+use App\Services\Scrapers\GuardedWebScraperApi;
 use App\Services\Scrapers\Utf8WebScraperHttp;
 use ChrisReedIO\Socialment\Models\ConnectedAccount;
 use Filament\Facades\Filament;
@@ -32,6 +33,7 @@ use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Jez500\WebScraperForLaravel\WebScraperApi;
 use Jez500\WebScraperForLaravel\WebScraperHttp;
 use Yoeriboven\LaravelLogDb\Models\LogMessage;
 
@@ -41,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Convert scraped pages to UTF-8 before they are cached (#203).
         $this->app->bind(WebScraperHttp::class, Utf8WebScraperHttp::class);
+        $this->app->bind(WebScraperApi::class, GuardedWebScraperApi::class);
 
         // Scoped so loaded exchange rates are dropped between requests and queued jobs.
         $this->app->scoped(CurrencyConverter::class);
