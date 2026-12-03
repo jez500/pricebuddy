@@ -10,6 +10,7 @@ use App\Models\UrlResearch;
 use App\Providers\Filament\AdminPanelProvider;
 use App\Services\Helpers\CurrencyHelper;
 use App\Services\Helpers\IntegrationHelper;
+use App\Services\Helpers\LinkHelper;
 use Filament\Forms\Components\TextInput;
 use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
@@ -19,7 +20,6 @@ use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
-use Illuminate\Support\Str;
 
 class CreateViaSearchTable extends BaseWidget
 {
@@ -125,7 +125,7 @@ class CreateViaSearchTable extends BaseWidget
                     Tables\Columns\TextColumn::make('url')
                         ->label(__('Url'))
                         ->color('gray')
-                        ->formatStateUsing(fn (string $state): HtmlString => new HtmlString('<a href="'.$state.'" title="'.$state.'" target="_blank">'.Str::limit($state, 80).'</a>')
+                        ->formatStateUsing(fn (string $state): HtmlString => LinkHelper::externalLink($state)
                         ),
                 ])->extraAttributes(['class' => 'w-xl']),
 
@@ -135,7 +135,7 @@ class CreateViaSearchTable extends BaseWidget
                         ->label(__('Price'))
                         ->weight(FontWeight::Bold)
                         ->formatStateUsing(fn (?float $state, UrlResearch $record): HtmlString => new HtmlString(
-                            empty($state) ? e(__('No price')) : CurrencyHelper::toString($state, locale: $record->store?->locale, iso: $record->store?->currency)
+                            e(empty($state) ? __('No price') : CurrencyHelper::toString($state, locale: $record->store?->locale, iso: $record->store?->currency))
                         ))
                         ->extraAttributes(['class' => 'md:text-right md:justify-end']),
 
@@ -143,7 +143,7 @@ class CreateViaSearchTable extends BaseWidget
                         ->label(__('Store'))
                         ->color('gray')
                         ->formatStateUsing(fn (string $state): HtmlString => new HtmlString(
-                            $state ?: e(__('Add store'))
+                            e($state ?: __('Add store'))
                         ))
                         ->extraAttributes(['class' => 'md:text-right md:justify-end']),
 

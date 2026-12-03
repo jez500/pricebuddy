@@ -262,9 +262,10 @@ class Store extends Model
     public function domainsHtml(): Attribute
     {
         return Attribute::make(
-            get: fn () => new HtmlString(Str::limit(collect($this->domains)
+            // Any user can edit a store, so escape the domains before they are shown as HTML.
+            get: fn () => new HtmlString(e(Str::limit(collect($this->domains)
                 ->pluck('domain')
-                ->join(', ')))
+                ->join(', '))))
         );
     }
 
