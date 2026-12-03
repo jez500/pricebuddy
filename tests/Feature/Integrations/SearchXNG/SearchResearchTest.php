@@ -8,6 +8,7 @@ use App\Filament\Resources\ProductResource\Widgets\CreateViaSearchForm;
 use App\Filament\Resources\ProductResource\Widgets\CreateViaSearchTable;
 use App\Jobs\CacheSearchResults;
 use App\Models\Product;
+use App\Models\Store;
 use App\Models\UrlResearch;
 use App\Models\User;
 use App\Services\Helpers\IntegrationHelper;
@@ -108,6 +109,19 @@ class SearchResearchTest extends TestCase
         $product = Product::query()->where('title', 'air+pods')->first();
         $this->assertStringEndsWith('.jpg', $product->image);
         $this->assertSame(35.0, $product->current_price);
+    }
+
+    public function test_results_table_escapes_the_store_name(): void
+    {
+        $this->getSearchService()->build($this->searchTerm);
+
+        /** @var UrlResearch $result */
+        $result = UrlResearch::query()->whereNotNull('price')->firstOrFail();
+        $result->update(['store_id' => Store::factory()->create(['name' => '<img src=x onerror=alert(2)>'])->id]);
+
+        Livewire::test(CreateViaSearchTable::class, ['searchQuery' => $this->searchTerm])
+            ->assertDontSee('<img src=x onerror=alert(2)>', false)
+            ->assertSee('&lt;img src=x onerror=alert(2)&gt;', false);
     }
 
     public function test_create_component_only_visible_if_enabled()

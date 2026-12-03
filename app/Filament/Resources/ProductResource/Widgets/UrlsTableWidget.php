@@ -11,6 +11,7 @@ use App\Filament\Traits\HasLoadingMessage;
 use App\Models\Product;
 use App\Models\Url;
 use App\Rules\StoreUrl;
+use App\Services\Helpers\LinkHelper;
 use Carbon\CarbonInterface;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Get;
@@ -20,7 +21,6 @@ use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class UrlsTableWidget extends BaseWidget
@@ -60,7 +60,7 @@ class UrlsTableWidget extends BaseWidget
                         Tables\Columns\TextColumn::make('url')
                             ->label(__('URL'))
                             ->color('gray')
-                            ->formatStateUsing(fn (string $state): HtmlString => new HtmlString('<a href="'.$state.'" title="'.$state.'" target="_blank">'.Str::limit($state, 80).'</a>')
+                            ->formatStateUsing(fn (string $state): HtmlString => LinkHelper::externalLink($state)
                             ),
                     ]),
                     Tables\Columns\TextColumn::make('variant_label')

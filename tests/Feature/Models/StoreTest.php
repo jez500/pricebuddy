@@ -38,6 +38,13 @@ class StoreTest extends TestCase
         $this->assertEquals('example.com, test.com', $store->domains_html);
     }
 
+    public function test_domains_html_escapes_the_domains()
+    {
+        $store = Store::factory()->create(['domains' => [['domain' => '<img src=x onerror=alert(1)>']]]);
+
+        $this->assertSame('&lt;img src=x onerror=alert(1)&gt;', $store->domains_html->toHtml());
+    }
+
     public function test_domains_html_handles_empty_domains()
     {
         $store = Store::factory()->create(['domains' => []]);
