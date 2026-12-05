@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ProductSourceStatus;
 use App\Enums\ProductSourceType;
 use App\Enums\ScraperService;
+use App\Models\Concerns\HasScraperOptions;
 use App\Services\ProductSourceSearchService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -19,14 +20,16 @@ use Spatie\Sluggable\SlugOptions;
  * @property string $name
  * @property string $search_url
  * @property string $scraper_service
+ * @property array $scraper_options
  * @property string $type_label
  * @property ?ProductSourceType $type
+ * @property ?Store $store
  * @property ?int $user_id
  * @property string $updated_at
  */
 class ProductSource extends Model
 {
-    use HasFactory, HasSlug;
+    use HasFactory, HasScraperOptions, HasSlug;
 
     protected $fillable = [
         'name',
