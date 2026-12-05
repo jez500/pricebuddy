@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Dto\StandardStrategyDto;
+use App\Enums\ProductSourceType;
 use App\Models\ProductSource;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -38,8 +39,42 @@ class ProductSourceSearchService
 
     public function makeScraper(string $query): WebScraperInterface
     {
-        return WebScraper::make($this->source->scraper_service)
-            ->from($this->buildSearchUrl($query));
+        $scraper = WebScraper::make($this->source->scraper_service)
+            ->from($this->buildSearchUrl($query))
+            ->setOptions($this->resolveScraperOptions());
+
+        if ($cookies = $this->resolveCookies()) {
+            $scraper->setCookies($cookies);
+        }
+
+        return $scraper;
+    }
+
+    /**
+     * Resolve scraper options, falling back to linked store options for online stores.
+     *
+     * @return array<string, mixed>
+     */
+    protected function resolveScraperOptions(): array
+    {
+        $sourceOptions = $this->source->scraper_options;
+
+        if ($this->source->type !== ProductSourceType::OnlineStore) {
+            return $sourceOptions;
+        }
+
+        $storeOptions = $this->source->store?->scraper_options ?? [];
+
+        return array_merge($storeOptions, $sourceOptions);
+    }
+
+    protected function resolveCookies(): ?string
+    {
+        if ($this->source->type !== ProductSourceType::OnlineStore) {
+            return null;
+        }
+
+        return $this->source->store?->cookies ?: null;
     }
 
     public function search(string $query): Collection
