@@ -3,7 +3,10 @@
 # Setup the environment file if it doesn't exist and APP_KEY is not set.
 # In case APP_KEY is set, don't create a new .env file and use APP_KEY instead.
 if [ -z "${APP_KEY}" ] && { [ ! -f ".env" ] || ! grep -q . ".env"; }; then
-    cp .env.example .env
+    if ! cp .env.example .env; then
+        >&2 echo "ERROR: Failed to create .env file, try setting APP_KEY in the environment variables."
+        exit 1
+    fi
     php artisan key:generate --force
 fi
 
