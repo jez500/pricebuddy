@@ -15,6 +15,7 @@ class ScraperServiceTest extends TestCase
         $this->assertIsArray($values);
         $this->assertContains(ScraperService::Http->value, $values);
         $this->assertContains(ScraperService::Api->value, $values);
+        $this->assertContains(ScraperService::WebRouter->value, $values);
     }
 
     public function test_get_label_returns_correct_label_for_http()
@@ -27,6 +28,11 @@ class ScraperServiceTest extends TestCase
         $this->assertSame('Browser based request', ScraperService::Api->getLabel());
     }
 
+    public function test_get_label_returns_correct_label_for_webrouter()
+    {
+        $this->assertSame('WebRouter extract', ScraperService::WebRouter->getLabel());
+    }
+
     public function test_get_description_returns_correct_description_for_http()
     {
         $this->assertSame('Faster and and less resource intensive', ScraperService::Http->getDescription());
@@ -37,6 +43,11 @@ class ScraperServiceTest extends TestCase
         $this->assertSame('Slower but good for scraping JavaScript rendered pages', ScraperService::Api->getDescription());
     }
 
+    public function test_get_description_returns_correct_description_for_webrouter()
+    {
+        $this->assertSame('Fetches the page through WebRouter, free with no API key', ScraperService::WebRouter->getDescription());
+    }
+
     public function test_get_color_returns_blue_for_http()
     {
         $this->assertSame(Color::Blue, ScraperService::Http->getColor());
@@ -45,6 +56,11 @@ class ScraperServiceTest extends TestCase
     public function test_get_color_returns_pink_for_api()
     {
         $this->assertSame(Color::Pink, ScraperService::Api->getColor());
+    }
+
+    public function test_get_color_returns_emerald_for_webrouter()
+    {
+        $this->assertSame(Color::Emerald, ScraperService::WebRouter->getColor());
     }
 
     public function test_all_enum_cases_have_string_values()

@@ -494,7 +494,7 @@ or other session-based preference before they reveal the real product data.
 
 ## Scraper service
 
-This is what PriceBuddy uses get the HTML of the product page. There are two
+This is what PriceBuddy uses get the HTML of the product page. There are three
 services available:
 
 ### Curl based HTTP request (HTTP)
@@ -523,6 +523,39 @@ is interchangeable with [Scrapper](https://github.com/amerkurev/scrapper) and wa
 
 If you are using Scrapper, it provides its own web interface for testing and debugging, if you're using
 the default `docker-compose.yml` you can access this at `http://localhost:3000`. 
+
+### WebRouter extract (WebRouter)
+
+This method gets the page through [WebRouter](https://github.com/Nimbleway/webrouter),
+an open-source command line tool and Python library that sends the request to a web
+extract backend and returns the page HTML. With no API key it uses WebRouter's free
+keyless backends, so it needs no account and no browser container. It can help with
+stores whose pages the HTTP scraper cannot render.
+
+PriceBuddy runs the `webrouter` command, so it must be installed where PriceBuddy
+runs. Outside Docker, install it with `pipx install webrouter` (Python 3.11 or newer).
+The Docker image does not include it. Build your own image on top of it:
+
+```dockerfile
+FROM jez500/pricebuddy:latest
+RUN apt-get update && apt-get install -y --no-install-recommends pipx \
+    && rm -rf /var/lib/apt/lists/* \
+    && PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install webrouter
+```
+
+Two environment variables configure it:
+
+* `WEBROUTER_COMMAND` - How to run the command. Defaults to `webrouter`. For example
+  `uvx --from webrouter webrouter` runs it through [uv](https://docs.astral.sh/uv/)
+  without installing it.
+* `WEBROUTER_PASS_ENV` - A comma separated list of environment variables the command
+  may read, such as `TAVILY_API_KEY`. The command gets no other variables from
+  PriceBuddy, so keys you set for other features (such as an AI provider) are never
+  sent to it. Leave it empty to use the keyless backends only.
+
+Cookies set on the store are not sent with this service. See the
+[WebRouter extract documentation](https://docs.webrouter.net/extract) for the
+backends it can use.
 
 ## Auto store creation
 

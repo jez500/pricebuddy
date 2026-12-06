@@ -14,6 +14,8 @@ enum ScraperService: string implements HasColor, HasDescription, HasLabel
 
     case Api = BaseScraperService::Api->value;
 
+    case WebRouter = 'webrouter';
+
     public static function values(): array
     {
         return array_column(self::cases(), 'value');
@@ -24,6 +26,7 @@ enum ScraperService: string implements HasColor, HasDescription, HasLabel
         return match ($this) {
             self::Http => __('Curl based HTTP request'),
             self::Api => __('Browser based request'),
+            self::WebRouter => __('WebRouter extract'),
         };
     }
 
@@ -32,6 +35,7 @@ enum ScraperService: string implements HasColor, HasDescription, HasLabel
         return match ($this) {
             self::Http => __('Faster and and less resource intensive'),
             self::Api => __('Slower but good for scraping JavaScript rendered pages'),
+            self::WebRouter => __('Fetches the page through WebRouter, free with no API key'),
         };
     }
 
@@ -40,6 +44,7 @@ enum ScraperService: string implements HasColor, HasDescription, HasLabel
         return match ($this) {
             self::Http => Color::Blue,
             self::Api => Color::Pink,
+            self::WebRouter => Color::Emerald,
         };
     }
 }

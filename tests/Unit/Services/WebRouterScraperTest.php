@@ -1,0 +1,217 @@
+<?php
+
+namespace Tests\Unit\Services;
+
+use App\Enums\ScraperService;
+use App\Models\Store;
+use App\Services\Scrapers\WebRouterScraper;
+use App\Services\ScrapeUrl;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\Process;
+use Jez500\WebScraperForLaravel\Facades\WebScraper;
+use Tests\TestCase;
+
+class WebRouterScraperTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected const string URL = 'https://shop.example.com/product/1';
+
+    protected const string PAGE = '<html><head><title>Test product</title></head><body><span class="price">$12.34</span></body></html>';
+
+    protected function tearDown(): void
+    {
+        putenv('OPENAI_API_KEY');
+        putenv('TAVILY_API_KEY');
+
+        parent::tearDown();
+    }
+
+    protected function extractOutput(string $content = self::PAGE, int $status = 200): string
+    {
+        return json_encode([
+            'provider' => 'jina',
+            'documents' => [[
+                'url' => self::URL,
+                'title' => 'Test product',
+                'format' => 'html',
+                'status_code' => $status,
+                'content' => $content,
+            ]],
+            'failures' => [],
+        ]);
+    }
+
+    protected function scrape(bool $useCache = false): WebRouterScraper
+    {
+        /** @var WebRouterScraper $scraper */
+        $scraper = WebScraper::make(ScraperService::WebRouter->value)
+            ->from(self::URL)
+            ->setUseCache($useCache)
+            ->get();
+
+        return $scraper;
+    }
+
+    public function test_make_returns_the_webrouter_scraper(): void
+    {
+        $this->assertInstanceOf(WebRouterScraper::class, WebScraper::make(ScraperService::WebRouter->value));
+    }
+
+    public function test_it_returns_the_page_html_from_webrouter_extract(): void
+    {
+        Process::fake(['*' => Process::result(output: $this->extractOutput())]);
+
+        $scraper = $this->scrape();
+
+        $this->assertSame(self::PAGE, $scraper->getBody());
+        $this->assertSame([], $scraper->getErrors());
+        $this->assertSame('$12.34', $scraper->getSelector('.price')->first());
+
+        Process::assertRan(fn (PendingProcess $process) => $process->command === [
+            'webrouter', 'extract', self::URL, '--format', 'html', '--timeout', '30',
+        ] && $process->timeout === 45);
+    }
+
+    public function test_the_command_can_have_several_words(): void
+    {
+        config(['price_buddy.webrouter.command' => 'uvx --from webrouter  webrouter']);
+        Process::fake(['*' => Process::result(output: $this->extractOutput())]);
+
+        $this->scrape();
+
+        Process::assertRan(fn (PendingProcess $process) => array_slice($process->command, 0, 5) === [
+            'uvx', '--from', 'webrouter', 'webrouter', 'extract',
+        ]);
+    }
+
+    public function test_the_command_gets_no_keys_unless_they_are_listed(): void
+    {
+        putenv('OPENAI_API_KEY=sk-test-openai');
+        putenv('TAVILY_API_KEY=tvly-test');
+        Process::fake(['*' => Process::result(output: $this->extractOutput())]);
+
+        $this->scrape();
+
+        Process::assertRan(fn (PendingProcess $process) => $process->environment['OPENAI_API_KEY'] === false
+            && $process->environment['TAVILY_API_KEY'] === false
+            && $process->environment['PATH'] === getenv('PATH'));
+    }
+
+    public function test_listed_variables_are_passed_to_the_command(): void
+    {
+        config(['price_buddy.webrouter.pass_env' => 'TAVILY_API_KEY, OTHER_KEY']);
+        putenv('OPENAI_API_KEY=sk-test-openai');
+        putenv('TAVILY_API_KEY=tvly-test');
+        Process::fake(['*' => Process::result(output: $this->extractOutput())]);
+
+        $this->scrape();
+
+        Process::assertRan(fn (PendingProcess $process) => $process->environment['TAVILY_API_KEY'] === 'tvly-test'
+            && $process->environment['OPENAI_API_KEY'] === false);
+    }
+
+    public function test_a_failed_command_is_reported_and_not_cached(): void
+    {
+        Process::fake(['*' => Process::result(
+            errorOutput: json_encode(['error' => ['type' => 'ProviderError', 'message' => 'extract failed']]),
+            exitCode: 1,
+        )]);
+
+        $scraper = $this->scrape(useCache: true);
+
+        $this->assertSame('', $scraper->getBody());
+        $this->assertSame('extract failed', data_get($scraper->getErrors(), '0.message'));
+        $this->assertSame(1, data_get($scraper->getErrors(), '0.code'));
+
+        $this->scrape(useCache: true);
+
+        Process::assertRanTimes(fn () => true, 2);
+    }
+
+    public function test_a_successful_page_is_cached(): void
+    {
+        Process::fake(['*' => Process::result(output: $this->extractOutput())]);
+
+        $this->scrape(useCache: true);
+        $scraper = $this->scrape(useCache: true);
+
+        $this->assertSame(self::PAGE, $scraper->getBody());
+        Process::assertRanTimes(fn () => true, 1);
+    }
+
+    public function test_a_missing_command_is_reported(): void
+    {
+        Process::fake(['*' => Process::result(errorOutput: 'sh: webrouter: not found', exitCode: 127)]);
+
+        $scraper = $this->scrape();
+
+        $this->assertSame('sh: webrouter: not found', data_get($scraper->getErrors(), '0.message'));
+    }
+
+    public function test_an_error_status_is_reported(): void
+    {
+        Process::fake(['*' => Process::result(output: $this->extractOutput('<html>Forbidden</html>', 403))]);
+
+        $scraper = $this->scrape();
+
+        $this->assertSame('', $scraper->getBody());
+        $this->assertSame('HTTP 403 response', data_get($scraper->getErrors(), '0.message'));
+    }
+
+    public function test_a_not_found_page_is_still_parsed(): void
+    {
+        $page = '<html><title>Product not found</title></html>';
+        Process::fake(['*' => Process::result(output: $this->extractOutput($page, 404))]);
+
+        $scraper = $this->scrape();
+
+        $this->assertSame($page, $scraper->getBody());
+        $this->assertSame([], $scraper->getErrors());
+    }
+
+    public function test_an_empty_result_is_reported(): void
+    {
+        Process::fake(['*' => Process::result(output: json_encode([
+            'documents' => [],
+            'failures' => [['url' => self::URL, 'error' => 'nothing came back']],
+        ]))]);
+
+        $scraper = $this->scrape();
+
+        $this->assertSame('nothing came back', data_get($scraper->getErrors(), '0.message'));
+    }
+
+    public function test_a_private_address_is_refused_without_running_the_command(): void
+    {
+        Process::fake();
+
+        $scraper = WebScraper::make(ScraperService::WebRouter->value)
+            ->from('http://192.168.1.10/admin')
+            ->setUseCache(false)
+            ->get();
+
+        Process::assertNothingRan();
+        $this->assertSame('URL points to an internal or reserved host', data_get($scraper->getErrors(), '0.message'));
+    }
+
+    public function test_a_store_using_webrouter_scrapes_the_product(): void
+    {
+        Store::factory()->createOne([
+            'domains' => [['domain' => 'shop.example.com']],
+            'settings' => [
+                'scraper_service' => ScraperService::WebRouter->value,
+                'scraper_service_settings' => '',
+            ],
+        ]);
+        $page = '<html><head><meta property="og:title" content="Test product"><meta property="og:price:amount" content="10.00"></head></html>';
+        Process::fake(['*' => Process::result(output: $this->extractOutput($page))]);
+
+        $result = ScrapeUrl::new(self::URL)->setMaxAttempts(1)->scrape();
+
+        $this->assertSame('Test product', $result['title']);
+        $this->assertSame('10.00', $result['price']);
+        Process::assertRan(fn (PendingProcess $process) => in_array(self::URL, $process->command, true));
+    }
+}

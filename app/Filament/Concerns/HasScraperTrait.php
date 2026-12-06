@@ -84,6 +84,7 @@ trait HasScraperTrait
                 ->descriptions([
                     ScraperService::Http->value => 'Fast. Reads the HTML that the store sends. Use it for the JSON strategy',
                     ScraperService::Api->value => 'Slower. Loads the page in a browser, for pages that build their content with JavaScript',
+                    ScraperService::WebRouter->value => 'Gets the page through the WebRouter command, which picks a backend that can fetch it. Free with no API key',
                 ])
                 ->reactive()
                 ->default(ScraperService::Http),

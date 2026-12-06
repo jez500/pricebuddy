@@ -1,0 +1,165 @@
+<?php
+
+namespace App\Services\Scrapers;
+
+use App\Exceptions\UnsafeUrlException;
+use Exception;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Process;
+use Jez500\WebScraperForLaravel\AbstractWebScraper;
+
+/**
+ * Gets the page HTML through WebRouter (https://github.com/Nimbleway/webrouter), an
+ * open-source router over web extract backends. It runs the `webrouter extract`
+ * command, which picks a backend that can fetch the page and prints it as JSON.
+ * With no API keys WebRouter uses its free keyless backends, so it needs no account.
+ *
+ * The command runs with a minimal environment: keys that PriceBuddy holds for other
+ * features, such as an AI provider, are not passed on. List the variables WebRouter
+ * may read in WEBROUTER_PASS_ENV to use your own backend keys.
+ *
+ * Like the HTTP scraper, PublicUrlGuard checks the URL first, a failed fetch is
+ * reported as an error and is not cached, and a 404 or 410 page is still parsed.
+ */
+class WebRouterScraper extends AbstractWebScraper
+{
+    /**
+     * Error statuses whose page is still parsed: a removed product's page is how the
+     * soft 404 check marks it discontinued.
+     */
+    protected const array PARSED_ERROR_STATUSES = [404, 410];
+
+    /**
+     * Variables the command keeps from the PHP environment. Every other one is removed.
+     */
+    protected const array BASE_ENVIRONMENT = [
+        'PATH', 'HOME', 'LANG', 'LC_ALL', 'TMPDIR', 'TZ',
+        'SSL_CERT_FILE', 'SSL_CERT_DIR',
+        'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy',
+    ];
+
+    /**
+     * Seconds the process may run past the request timeout before it is stopped, for
+     * the command to start and print its result.
+     */
+    protected const int PROCESS_GRACE_SECONDS = 15;
+
+    public function get(): self
+    {
+        // Check before the cache, so a cached body of a refused URL is not returned.
+        try {
+            resolve(PublicUrlGuard::class)->assertPublic($this->url);
+        } catch (UnsafeUrlException $e) {
+            $this->body = '';
+            $this->addError(['message' => $e->getMessage(), 'code' => 0]);
+            logger()->warning('Refused to scrape URL', ['url' => $e->url, 'reason' => $e->reason]);
+
+            return $this;
+        }
+
+        // A null body is not cached, so the next scrape fetches the page again.
+        $body = $this->useCache === true
+            ? Cache::remember(
+                $this->getCacheKey($this->url),
+                now()->addMinutes($this->cacheMinsTtl),
+                fn () => $this->fetch()
+            )
+            : $this->fetch();
+
+        $this->body = $body ?? '';
+
+        return $this;
+    }
+
+    /**
+     * Run `webrouter extract` and return the page HTML, or null after adding an error.
+     */
+    protected function fetch(): ?string
+    {
+        try {
+            $result = Process::env($this->environment())
+                ->timeout($this->getRequestTimeout() + self::PROCESS_GRACE_SECONDS)
+                ->run($this->command());
+        } catch (Exception $e) {
+            $this->addError(['message' => $e->getMessage(), 'code' => $e->getCode()]);
+            logger()->error($e->getMessage());
+
+            return null;
+        }
+
+        $output = json_decode($result->output(), true);
+
+        if (! $result->successful() || ! is_array($output)) {
+            $error = json_decode($result->errorOutput(), true);
+            $this->addError([
+                'message' => data_get($error, 'error.message')
+                    ?: (trim($result->errorOutput()) ?: 'webrouter exited with status '.$result->exitCode()),
+                'code' => (int) $result->exitCode(),
+            ]);
+
+            return null;
+        }
+
+        $document = data_get($output, 'documents.0');
+        $status = (int) data_get($document, 'status_code', 200);
+
+        if ($status >= 400 && ! in_array($status, self::PARSED_ERROR_STATUSES, true)) {
+            $this->addError(['message' => 'HTTP '.$status.' response', 'code' => $status]);
+
+            return null;
+        }
+
+        $content = (string) data_get($document, 'content', '');
+
+        if ($content === '') {
+            $this->addError([
+                'message' => data_get($output, 'failures.0.error') ?: 'WebRouter returned no content',
+                'code' => 0,
+            ]);
+
+            return null;
+        }
+
+        return $content;
+    }
+
+    /**
+     * The command line: the configured command, then the extract arguments.
+     *
+     * @return array<int, string>
+     */
+    protected function command(): array
+    {
+        $command = preg_split('/\s+/', trim((string) config('price_buddy.webrouter.command', 'webrouter')), -1, PREG_SPLIT_NO_EMPTY);
+
+        return [
+            ...$command,
+            'extract',
+            $this->url,
+            '--format', 'html',
+            '--timeout', (string) $this->getRequestTimeout(),
+        ];
+    }
+
+    /**
+     * The process environment: BASE_ENVIRONMENT and the variables named in
+     * WEBROUTER_PASS_ENV keep their value, and every other variable is removed
+     * (a false value removes an inherited variable).
+     *
+     * @return array<string, string|false>
+     */
+    protected function environment(): array
+    {
+        $passed = array_filter(array_map('trim', explode(',', (string) config('price_buddy.webrouter.pass_env', ''))));
+        $keep = array_merge(self::BASE_ENVIRONMENT, $passed);
+        $environment = [];
+
+        foreach (array_merge($_SERVER, $_ENV, getenv()) as $name => $value) {
+            if (is_string($name) && is_string($value)) {
+                $environment[$name] = in_array($name, $keep, true) ? $value : false;
+            }
+        }
+
+        return $environment;
+    }
+}

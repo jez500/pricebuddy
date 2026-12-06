@@ -38,6 +38,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | The WebRouter scraper service.
+    |--------------------------------------------------------------------------
+    |
+    | command is how to run the WebRouter command line, for example
+    | "webrouter" or "uvx --from webrouter webrouter". pass_env is a comma
+    | separated list of environment variables the command may read, such as
+    | a backend's API key. With none it uses WebRouter's keyless backends.
+    |
+    */
+    'webrouter' => [
+        'command' => env('WEBROUTER_COMMAND', 'webrouter'),
+        'pass_env' => env('WEBROUTER_PASS_ENV', ''),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Meta extraction (POST /api/meta-extraction).
     |--------------------------------------------------------------------------
     |
