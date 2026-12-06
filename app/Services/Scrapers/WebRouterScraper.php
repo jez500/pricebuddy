@@ -19,7 +19,8 @@ use Jez500\WebScraperForLaravel\AbstractWebScraper;
  * may read in WEBROUTER_PASS_ENV to use your own backend keys.
  *
  * Like the HTTP scraper, PublicUrlGuard checks the URL first, a failed fetch is
- * reported as an error and is not cached, and a 404 or 410 page is still parsed.
+ * reported as an error and is not cached, and a 404 or 410 page counts as a page
+ * that does not exist rather than a failed fetch.
  */
 class WebRouterScraper extends AbstractWebScraper
 {
@@ -30,7 +31,14 @@ class WebRouterScraper extends AbstractWebScraper
     protected const array PARSED_ERROR_STATUSES = [404, 410];
 
     /**
-     * Variables the command keeps from the PHP environment. Every other one is removed.
+     * WebRouter reports a 404 or 410 page as a failure without its HTML, with this
+     * message. The status is read from it so that such a page still reads as removed.
+     */
+    protected const string PAGE_STATUS_PATTERN = '/the page came back with status (\d{3})\b/';
+
+    /**
+     * Variables the command keeps from the PHP environment, besides those listed in
+     * WEBROUTER_PASS_ENV. Every other one is removed.
      */
     protected const array BASE_ENVIRONMENT = [
         'PATH', 'HOME', 'LANG', 'LC_ALL', 'TMPDIR', 'TZ',
@@ -91,6 +99,12 @@ class WebRouterScraper extends AbstractWebScraper
 
         if (! $result->successful() || ! is_array($output)) {
             $error = json_decode($result->errorOutput(), true);
+            $status = $this->pageStatus((string) data_get($error, 'error.message'));
+
+            if (in_array($status, self::PARSED_ERROR_STATUSES, true)) {
+                return $this->notFoundPage($status);
+            }
+
             $this->addError([
                 'message' => data_get($error, 'error.message')
                     ?: (trim($result->errorOutput()) ?: 'webrouter exited with status '.$result->exitCode()),
@@ -124,6 +138,27 @@ class WebRouterScraper extends AbstractWebScraper
     }
 
     /**
+     * The HTTP status of the page that a WebRouter error message names, if any.
+     */
+    protected function pageStatus(string $message): ?int
+    {
+        return preg_match(self::PAGE_STATUS_PATTERN, $message, $matches) === 1 ? (int) $matches[1] : null;
+    }
+
+    /**
+     * A stand-in for a 404 or 410 page, whose HTML WebRouter does not return. Its
+     * title and its 404 page type are what ScrapeUrl's soft 404 check marks as
+     * discontinued, whichever title selector the store uses.
+     */
+    protected function notFoundPage(int $status): string
+    {
+        $title = 'Page not found (HTTP '.$status.')';
+
+        return '<html><head><title>'.$title.'</title><meta property="og:title" content="'.$title.'"></head>'
+            .'<body data-page-type="404"></body></html>';
+    }
+
+    /**
      * The command line: the configured command, then the extract arguments.
      *
      * @return array<int, string>
@@ -142,24 +177,22 @@ class WebRouterScraper extends AbstractWebScraper
     }
 
     /**
-     * The process environment: BASE_ENVIRONMENT and the variables named in
-     * WEBROUTER_PASS_ENV keep their value, and every other variable is removed
-     * (a false value removes an inherited variable).
+     * The process environment: BASE_ENVIRONMENT keeps its value, the variables named
+     * in WEBROUTER_PASS_ENV take the value read in config, and every other variable
+     * is removed (a false value removes an inherited variable).
      *
      * @return array<string, string|false>
      */
     protected function environment(): array
     {
-        $passed = array_filter(array_map('trim', explode(',', (string) config('price_buddy.webrouter.pass_env', ''))));
-        $keep = array_merge(self::BASE_ENVIRONMENT, $passed);
         $environment = [];
 
         foreach (array_merge($_SERVER, $_ENV, getenv()) as $name => $value) {
             if (is_string($name) && is_string($value)) {
-                $environment[$name] = in_array($name, $keep, true) ? $value : false;
+                $environment[$name] = in_array($name, self::BASE_ENVIRONMENT, true) ? $value : false;
             }
         }
 
-        return $environment;
+        return array_merge($environment, (array) config('price_buddy.webrouter.pass_env', []));
     }
 }

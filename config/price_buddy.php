@@ -42,14 +42,19 @@ return [
     |--------------------------------------------------------------------------
     |
     | command is how to run the WebRouter command line, for example
-    | "webrouter" or "uvx --from webrouter webrouter". pass_env is a comma
-    | separated list of environment variables the command may read, such as
-    | a backend's API key. With none it uses WebRouter's keyless backends.
+    | "webrouter" or "uvx --from webrouter webrouter". WEBROUTER_PASS_ENV is a
+    | comma separated list of extra environment variables the command may read,
+    | such as a backend's API key. With none it uses WebRouter's keyless
+    | backends. The values are read here so they survive config:cache.
     |
     */
     'webrouter' => [
         'command' => env('WEBROUTER_COMMAND', 'webrouter'),
-        'pass_env' => env('WEBROUTER_PASS_ENV', ''),
+        'pass_env' => array_filter(array_reduce(
+            array_filter(array_map('trim', explode(',', (string) env('WEBROUTER_PASS_ENV', '')))),
+            fn (array $passed, string $name) => $passed + [$name => env($name)],
+            [],
+        ), 'is_string'),
     ],
 
     /*

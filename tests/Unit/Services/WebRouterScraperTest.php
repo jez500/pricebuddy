@@ -20,12 +20,38 @@ class WebRouterScraperTest extends TestCase
 
     protected const string PAGE = '<html><head><title>Test product</title></head><body><span class="price">$12.34</span></body></html>';
 
+    /**
+     * Environment variables the tests set, with their values before each test.
+     *
+     * @var array<string, string|false>
+     */
+    protected array $originalEnvironment = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        foreach (['OPENAI_API_KEY', 'TAVILY_API_KEY', 'WEBROUTER_PASS_ENV'] as $name) {
+            $this->originalEnvironment[$name] = getenv($name);
+        }
+    }
+
     protected function tearDown(): void
     {
-        putenv('OPENAI_API_KEY');
-        putenv('TAVILY_API_KEY');
+        foreach ($this->originalEnvironment as $name => $value) {
+            putenv($value === false ? $name : $name.'='.$value);
+        }
 
         parent::tearDown();
+    }
+
+    protected function pageStatusError(int $status): string
+    {
+        return json_encode(['error' => [
+            'type' => 'ExtractFailedError',
+            'message' => '[nimble] no URL could be extracted: '.self::URL.': the page came back with status '.$status,
+            'kind' => 'target',
+        ]]);
     }
 
     protected function extractOutput(string $content = self::PAGE, int $status = 200): string
@@ -101,15 +127,26 @@ class WebRouterScraperTest extends TestCase
 
     public function test_listed_variables_are_passed_to_the_command(): void
     {
-        config(['price_buddy.webrouter.pass_env' => 'TAVILY_API_KEY, OTHER_KEY']);
+        config(['price_buddy.webrouter.pass_env' => ['TAVILY_API_KEY' => 'tvly-from-config']]);
         putenv('OPENAI_API_KEY=sk-test-openai');
-        putenv('TAVILY_API_KEY=tvly-test');
+        putenv('TAVILY_API_KEY');
         Process::fake(['*' => Process::result(output: $this->extractOutput())]);
 
         $this->scrape();
 
-        Process::assertRan(fn (PendingProcess $process) => $process->environment['TAVILY_API_KEY'] === 'tvly-test'
+        // The value comes from config, so it is still passed when config is cached and .env is not loaded.
+        Process::assertRan(fn (PendingProcess $process) => $process->environment['TAVILY_API_KEY'] === 'tvly-from-config'
             && $process->environment['OPENAI_API_KEY'] === false);
+    }
+
+    public function test_config_reads_the_values_of_the_listed_variables(): void
+    {
+        putenv('WEBROUTER_PASS_ENV= TAVILY_API_KEY, UNSET_EXAMPLE_KEY ,');
+        putenv('TAVILY_API_KEY=tvly-test');
+
+        $config = require config_path('price_buddy.php');
+
+        $this->assertSame(['TAVILY_API_KEY' => 'tvly-test'], $config['webrouter']['pass_env']);
     }
 
     public function test_a_failed_command_is_reported_and_not_cached(): void
@@ -171,6 +208,28 @@ class WebRouterScraperTest extends TestCase
         $this->assertSame([], $scraper->getErrors());
     }
 
+    public function test_a_not_found_page_reported_as_a_failure_reads_as_removed(): void
+    {
+        foreach ([404, 410] as $status) {
+            Process::fake(['*' => Process::result(errorOutput: $this->pageStatusError($status), exitCode: 1)]);
+
+            $scraper = $this->scrape();
+
+            $this->assertSame([], $scraper->getErrors());
+            $this->assertSame('Page not found (HTTP '.$status.')', $scraper->getDom()->filter('title')->text());
+        }
+    }
+
+    public function test_another_page_status_failure_is_reported(): void
+    {
+        Process::fake(['*' => Process::result(errorOutput: $this->pageStatusError(403), exitCode: 1)]);
+
+        $scraper = $this->scrape();
+
+        $this->assertSame('', $scraper->getBody());
+        $this->assertStringEndsWith('the page came back with status 403', data_get($scraper->getErrors(), '0.message'));
+    }
+
     public function test_an_empty_result_is_reported(): void
     {
         Process::fake(['*' => Process::result(output: json_encode([
@@ -213,5 +272,22 @@ class WebRouterScraperTest extends TestCase
         $this->assertSame('Test product', $result['title']);
         $this->assertSame('10.00', $result['price']);
         Process::assertRan(fn (PendingProcess $process) => in_array(self::URL, $process->command, true));
+    }
+
+    public function test_a_removed_product_is_marked_discontinued(): void
+    {
+        Store::factory()->createOne([
+            'domains' => [['domain' => 'shop.example.com']],
+            'settings' => [
+                'scraper_service' => ScraperService::WebRouter->value,
+                'scraper_service_settings' => '',
+            ],
+        ]);
+        Process::fake(['*' => Process::result(errorOutput: $this->pageStatusError(404), exitCode: 1)]);
+
+        $result = ScrapeUrl::new(self::URL)->setMaxAttempts(1)->scrape();
+
+        $this->assertTrue(data_get($result, ScrapeUrl::NOT_FOUND_KEY));
+        $this->assertNull(data_get($result, ScrapeUrl::SCRAPE_FAILED_KEY));
     }
 }

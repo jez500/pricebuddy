@@ -548,10 +548,14 @@ Two environment variables configure it:
 * `WEBROUTER_COMMAND` - How to run the command. Defaults to `webrouter`. For example
   `uvx --from webrouter webrouter` runs it through [uv](https://docs.astral.sh/uv/)
   without installing it.
-* `WEBROUTER_PASS_ENV` - A comma separated list of environment variables the command
-  may read, such as `TAVILY_API_KEY`. The command gets no other variables from
-  PriceBuddy, so keys you set for other features (such as an AI provider) are never
-  sent to it. Leave it empty to use the keyless backends only.
+* `WEBROUTER_PASS_ENV` - A comma separated list of extra environment variables the
+  command may read, such as `TAVILY_API_KEY`. Leave it empty to use the keyless
+  backends only.
+
+Besides those, the command gets only `PATH`, `HOME`, `TMPDIR`, `TZ`, the locale
+(`LANG`, `LC_ALL`), the proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and
+their lowercase forms) and the CA variables (`SSL_CERT_FILE`, `SSL_CERT_DIR`).
+Keys you set for other features, such as an AI provider, are not sent to it.
 
 Cookies set on the store are not sent with this service. See the
 [WebRouter extract documentation](https://docs.webrouter.net/extract) for the
