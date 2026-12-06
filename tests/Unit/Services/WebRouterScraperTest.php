@@ -21,9 +21,14 @@ class WebRouterScraperTest extends TestCase
     protected const string PAGE = '<html><head><title>Test product</title></head><body><span class="price">$12.34</span></body></html>';
 
     /**
-     * Environment variables the tests set, with their values before each test.
+     * Environment variables the tests set or clear.
+     */
+    protected const array MANAGED_ENVIRONMENT = ['OPENAI_API_KEY', 'TAVILY_API_KEY', 'WEBROUTER_PASS_ENV', 'UNSET_EXAMPLE_KEY'];
+
+    /**
+     * Each managed variable's value in $_SERVER, $_ENV and getenv() before the test.
      *
-     * @var array<string, string|false>
+     * @var array<string, array{server: mixed, env: mixed, getenv: string|false}>
      */
     protected array $originalEnvironment = [];
 
@@ -31,26 +36,55 @@ class WebRouterScraperTest extends TestCase
     {
         parent::setUp();
 
-        foreach (['OPENAI_API_KEY', 'TAVILY_API_KEY', 'WEBROUTER_PASS_ENV'] as $name) {
-            $this->originalEnvironment[$name] = getenv($name);
+        foreach (self::MANAGED_ENVIRONMENT as $name) {
+            $this->originalEnvironment[$name] = [
+                'server' => $_SERVER[$name] ?? null,
+                'env' => $_ENV[$name] ?? null,
+                'getenv' => getenv($name),
+            ];
+            $this->setEnvironment($name, null);
         }
     }
 
     protected function tearDown(): void
     {
-        foreach ($this->originalEnvironment as $name => $value) {
-            putenv($value === false ? $name : $name.'='.$value);
+        foreach ($this->originalEnvironment as $name => $original) {
+            $this->restore($_SERVER, $name, $original['server']);
+            $this->restore($_ENV, $name, $original['env']);
+            putenv($original['getenv'] === false ? $name : $name.'='.$original['getenv']);
         }
 
         parent::tearDown();
     }
 
-    protected function pageStatusError(int $status): string
+    /**
+     * Set or clear a variable everywhere Laravel's env() and the scraper read it.
+     */
+    protected function setEnvironment(string $name, ?string $value): void
+    {
+        $this->restore($_SERVER, $name, $value);
+        $this->restore($_ENV, $name, $value);
+        putenv($value === null ? $name : $name.'='.$value);
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     */
+    protected function restore(array &$values, string $name, mixed $value): void
+    {
+        if ($value === null) {
+            unset($values[$name]);
+        } else {
+            $values[$name] = $value;
+        }
+    }
+
+    protected function pageStatusError(int $status, string $kind = 'target'): string
     {
         return json_encode(['error' => [
             'type' => 'ExtractFailedError',
             'message' => '[nimble] no URL could be extracted: '.self::URL.': the page came back with status '.$status,
-            'kind' => 'target',
+            'kind' => $kind,
         ]]);
     }
 
@@ -114,8 +148,8 @@ class WebRouterScraperTest extends TestCase
 
     public function test_the_command_gets_no_keys_unless_they_are_listed(): void
     {
-        putenv('OPENAI_API_KEY=sk-test-openai');
-        putenv('TAVILY_API_KEY=tvly-test');
+        $this->setEnvironment('OPENAI_API_KEY', 'sk-test-openai');
+        $this->setEnvironment('TAVILY_API_KEY', 'tvly-test');
         Process::fake(['*' => Process::result(output: $this->extractOutput())]);
 
         $this->scrape();
@@ -128,8 +162,7 @@ class WebRouterScraperTest extends TestCase
     public function test_listed_variables_are_passed_to_the_command(): void
     {
         config(['price_buddy.webrouter.pass_env' => ['TAVILY_API_KEY' => 'tvly-from-config']]);
-        putenv('OPENAI_API_KEY=sk-test-openai');
-        putenv('TAVILY_API_KEY');
+        $this->setEnvironment('OPENAI_API_KEY', 'sk-test-openai');
         Process::fake(['*' => Process::result(output: $this->extractOutput())]);
 
         $this->scrape();
@@ -141,8 +174,8 @@ class WebRouterScraperTest extends TestCase
 
     public function test_config_reads_the_values_of_the_listed_variables(): void
     {
-        putenv('WEBROUTER_PASS_ENV= TAVILY_API_KEY, UNSET_EXAMPLE_KEY ,');
-        putenv('TAVILY_API_KEY=tvly-test');
+        $this->setEnvironment('WEBROUTER_PASS_ENV', ' TAVILY_API_KEY, UNSET_EXAMPLE_KEY ,');
+        $this->setEnvironment('TAVILY_API_KEY', 'tvly-test');
 
         $config = require config_path('price_buddy.php');
 
@@ -218,6 +251,20 @@ class WebRouterScraperTest extends TestCase
             $this->assertSame([], $scraper->getErrors());
             $this->assertSame('Page not found (HTTP '.$status.')', $scraper->getDom()->filter('title')->text());
         }
+    }
+
+    public function test_a_not_found_page_reached_by_a_redirect_is_reported(): void
+    {
+        Process::fake(['*' => Process::result(errorOutput: $this->pageStatusError(404, 'upstream'), exitCode: 1)]);
+
+        $scraper = $this->scrape(useCache: true);
+
+        $this->assertSame('', $scraper->getBody());
+        $this->assertStringEndsWith('the page came back with status 404', data_get($scraper->getErrors(), '0.message'));
+
+        $this->scrape(useCache: true);
+
+        Process::assertRanTimes(fn () => true, 2);
     }
 
     public function test_another_page_status_failure_is_reported(): void

@@ -101,7 +101,9 @@ class WebRouterScraper extends AbstractWebScraper
             $error = json_decode($result->errorOutput(), true);
             $status = $this->pageStatus((string) data_get($error, 'error.message'));
 
-            if (in_array($status, self::PARSED_ERROR_STATUSES, true)) {
+            // Only the site's own 404 or 410 ("target") means the page is gone. One reached through a
+            // redirect is "upstream" and stays a failed fetch, so the product keeps its stock.
+            if (data_get($error, 'error.kind') === 'target' && in_array($status, self::PARSED_ERROR_STATUSES, true)) {
                 return $this->notFoundPage($status);
             }
 
