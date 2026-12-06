@@ -267,6 +267,45 @@ class WebRouterScraperTest extends TestCase
         Process::assertRanTimes(fn () => true, 2);
     }
 
+    public function test_mixed_backend_failures_stay_retryable(): void
+    {
+        // WebRouter gives a mixed failure the kind "upstream"; the statuses are checked as well.
+        $parts = [
+            '[jina] '.self::URL.': the page came back with status 404',
+            '[tavily] '.self::URL.': the page came back with status 403',
+            '[firecrawl] '.self::URL.': timed out after 30s',
+        ];
+
+        foreach ([$parts, array_reverse($parts)] as $order) {
+            foreach (['upstream', 'target'] as $kind) {
+                Process::fake(['*' => Process::result(errorOutput: json_encode(['error' => [
+                    'type' => 'AllProvidersFailedError',
+                    'message' => 'every backend failed: '.implode('; ', $order),
+                    'kind' => $kind,
+                ]]), exitCode: 1)]);
+
+                $scraper = $this->scrape();
+
+                $this->assertSame('', $scraper->getBody(), $kind);
+                $this->assertNotEmpty($scraper->getErrors(), $kind);
+            }
+        }
+    }
+
+    public function test_several_backends_agreeing_on_404_read_as_removed(): void
+    {
+        Process::fake(['*' => Process::result(errorOutput: json_encode(['error' => [
+            'type' => 'AllProvidersFailedError',
+            'message' => 'every backend failed: [jina] the page came back with status 404; [nimble] the page came back with status 404',
+            'kind' => 'target',
+        ]]), exitCode: 1)]);
+
+        $scraper = $this->scrape();
+
+        $this->assertSame([], $scraper->getErrors());
+        $this->assertSame('Page not found (HTTP 404)', $scraper->getDom()->filter('title')->text());
+    }
+
     public function test_another_page_status_failure_is_reported(): void
     {
         Process::fake(['*' => Process::result(errorOutput: $this->pageStatusError(403), exitCode: 1)]);

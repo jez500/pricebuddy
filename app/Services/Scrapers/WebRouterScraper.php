@@ -140,11 +140,15 @@ class WebRouterScraper extends AbstractWebScraper
     }
 
     /**
-     * The HTTP status of the page that a WebRouter error message names, if any.
+     * The HTTP status every page in a WebRouter error message came back with, or
+     * null when it names none or several (one backend met a 404, another a 403).
      */
     protected function pageStatus(string $message): ?int
     {
-        return preg_match(self::PAGE_STATUS_PATTERN, $message, $matches) === 1 ? (int) $matches[1] : null;
+        preg_match_all(self::PAGE_STATUS_PATTERN, $message, $matches);
+        $statuses = array_unique(array_map('intval', $matches[1]));
+
+        return count($statuses) === 1 ? reset($statuses) : null;
     }
 
     /**
