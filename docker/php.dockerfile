@@ -70,6 +70,7 @@ ENV APACHE_PORT=80
 RUN sed -i 's/^Listen 80$/Listen ${APACHE_PORT}/' /etc/apache2/ports.conf \
     && sed -i 's/<VirtualHost \*:80>/<VirtualHost *:${APACHE_PORT}>/' /etc/apache2/sites-available/000-default.conf \
     && ln -sfn /app/storage/app/public /app/public/storage \
-    && chown -R www-data:www-data /app/storage /app/bootstrap/cache
+    && chown -R www-data:www-data /app/storage /app/bootstrap/cache \
+    && chmod -R g+rwX /app/storage /app/bootstrap/cache
 
 CMD ["/start-app.sh"]
