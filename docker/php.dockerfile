@@ -45,6 +45,7 @@ RUN apt-get update && apt-get upgrade -y \
 COPY ../../docker/php/php.ini /usr/local/etc/php/conf.d/zzz-php-overrides.ini
 COPY ../../docker/php/schedule-cron /etc/cron.d/schedule-cron
 COPY ../../docker/php/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+COPY ../../docker/php/supervisord-rootless.conf /etc/supervisor/supervisord-rootless.conf
 COPY ../../docker/php/start-app.sh /start-app.sh
 COPY ../../docker/php/start-cron.sh /start-cron.sh
 
@@ -62,5 +63,13 @@ RUN rm -rf /var/www/html \
     && mkdir -p storage/app/public
 
 RUN composer install --no-dev
+
+# Let the user change Apache's port, so it can run as non-root. Ports below
+# 1024 normally need root. Listens on 80 by default.
+ENV APACHE_PORT=80
+RUN sed -i 's/^Listen 80$/Listen ${APACHE_PORT}/' /etc/apache2/ports.conf \
+    && sed -i 's/<VirtualHost \*:80>/<VirtualHost *:${APACHE_PORT}>/' /etc/apache2/sites-available/000-default.conf \
+    && ln -sfn /app/storage/app/public /app/public/storage \
+    && chown -R www-data:www-data /app/storage /app/bootstrap/cache
 
 CMD ["/start-app.sh"]
