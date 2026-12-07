@@ -220,8 +220,6 @@ class ProductSourceSearchServiceTest extends TestCase
 
         $service = ProductSourceSearchService::new($source);
         $service->makeScraper('laptop');
-
-        Mockery::close();
     }
 
     public function test_non_api_scraper_unchanged(): void
