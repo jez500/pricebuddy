@@ -44,6 +44,9 @@ class WebRouterScraperTest extends TestCase
             ];
             $this->setEnvironment($name, null);
         }
+
+        // Config was loaded before the variables were cleared; tests that need passed variables set them.
+        config(['price_buddy.webrouter.pass_env' => []]);
     }
 
     protected function tearDown(): void
