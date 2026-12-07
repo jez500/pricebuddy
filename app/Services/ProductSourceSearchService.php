@@ -8,6 +8,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Jez500\WebScraperForLaravel\Exceptions\DomSelectorException;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
+use Jez500\WebScraperForLaravel\WebScraperApi;
 use Jez500\WebScraperForLaravel\WebScraperInterface;
 use Psr\Log\LoggerInterface;
 
@@ -38,8 +39,14 @@ class ProductSourceSearchService
 
     public function makeScraper(string $query): WebScraperInterface
     {
-        return WebScraper::make($this->source->scraper_service)
+        $scraper = WebScraper::make($this->source->scraper_service)
             ->from($this->buildSearchUrl($query));
+
+        if ($scraper instanceof WebScraperApi) {
+            $scraper->setScraperApiBaseUrl(config('price_buddy.scraper_api_url', 'http://scraper:3000'));
+        }
+
+        return $scraper;
     }
 
     public function search(string $query): Collection
