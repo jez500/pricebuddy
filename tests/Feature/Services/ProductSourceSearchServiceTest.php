@@ -3,10 +3,13 @@
 namespace Tests\Feature\Services;
 
 use App\Models\ProductSource;
+use App\Enums\ScraperService;
 use App\Services\ProductSourceSearchService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
+use Jez500\WebScraperForLaravel\WebScraperApi;
 use Jez500\WebScraperForLaravel\WebScraperFake;
+use Mockery;
 use Tests\TestCase;
 
 class ProductSourceSearchServiceTest extends TestCase
@@ -193,5 +196,54 @@ class ProductSourceSearchServiceTest extends TestCase
         $results = ProductSourceSearchService::new($source)->search('laptop');
 
         $this->assertSame('https://example.com/de/product/96343', $results->first()['url']);
+    }
+
+    public function test_api_scraper_receives_configured_endpoint(): void
+    {
+        config()->set('price_buddy.scraper_api_url', 'http://custom-scraper:3001');
+
+        $apiScraper = Mockery::mock(WebScraperApi::class);
+        $apiScraper->shouldReceive('from')->andReturnSelf();
+        $apiScraper->shouldReceive('setScraperApiBaseUrl')->with('http://custom-scraper:3001')->once();
+        $apiScraper->shouldReceive('get')->andReturnSelf();
+        $apiScraper->shouldReceive('getErrors')->andReturn([]);
+        $apiScraper->shouldReceive('getBody')->andReturn('<div class="product-item"></div>');
+
+        WebScraper::shouldReceive('make')->with(ScraperService::Api->value)->andReturn($apiScraper);
+        WebScraper::shouldReceive('http')->andReturnUsing(fn () => new WebScraperFake);
+
+        $source = ProductSource::factory()->make([
+            'scraper_service' => ScraperService::Api->value,
+            'search_url' => 'https://example.com/search?q=:search_term',
+            'extraction_strategy' => [],
+        ]);
+
+        $service = ProductSourceSearchService::new($source);
+        $service->makeScraper('laptop');
+
+        Mockery::close();
+    }
+
+    public function test_non_api_scraper_unchanged(): void
+    {
+        $httpScraper = Mockery::mock(WebScraperFake::class);
+        $httpScraper->shouldReceive('from')->andReturnSelf();
+        $httpScraper->shouldReceive('get')->andReturnSelf();
+        $httpScraper->shouldReceive('getErrors')->andReturn([]);
+        $httpScraper->shouldReceive('getBody')->andReturn('<div class="product-item"></div>');
+
+        WebScraper::shouldReceive('make')->with(ScraperService::Http->value)->andReturn($httpScraper);
+
+        $source = ProductSource::factory()->make([
+            'scraper_service' => ScraperService::Http->value,
+            'search_url' => 'https://example.com/search?q=:search_term',
+            'extraction_strategy' => [],
+        ]);
+
+        $service = ProductSourceSearchService::new($source);
+        $result = $service->makeScraper('laptop');
+
+        $this->assertSame($httpScraper, $result);
+        Mockery::close();
     }
 }
