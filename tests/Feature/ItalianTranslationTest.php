@@ -30,6 +30,8 @@ class ItalianTranslationTest extends TestCase
      */
     public function test_resource_labels_are_translated(): void
     {
+        app()->setLocale('en');
+
         $this->assertSame('product', ProductResource::getModelLabel());
         $this->assertSame('Log Messages', LogMessageResource::getNavigationLabel());
 
@@ -45,6 +47,8 @@ class ItalianTranslationTest extends TestCase
 
     public function test_enum_labels_are_translated(): void
     {
+        app()->setLocale('en');
+
         $this->assertSame('Out of stock', StockStatus::OutOfStock->getLabel());
 
         app()->setLocale('it');
