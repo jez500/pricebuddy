@@ -39,7 +39,7 @@ class ItalianTranslationTest extends TestCase
         $this->assertSame('prodotti', ProductResource::getPluralModelLabel());
         $this->assertSame('Prodotti', ProductResource::getNavigationLabel());
         $this->assertSame('Registro Eventi', LogMessageResource::getNavigationLabel());
-        $this->assertSame('Fonti Prodotti', ProductSourceResource::getNavigationLabel());
+        $this->assertSame('Fonti prodotti', ProductSourceResource::getNavigationLabel());
         $this->assertSame('Lettura pagine', StoreResource::getNavigationGroup());
     }
 
