@@ -76,6 +76,18 @@ class PriceBreakdownMarkerTest extends TestCase
         $this->assertStringContainsString(self::MARKER, view('components.prices-column', ['items' => $product->price_cache])->render());
     }
 
+    /**
+     * The list and gallery views of the watchlist show the same price as the card,
+     * so they mark it the same way.
+     */
+    public function test_the_watchlist_rows_and_tiles_mark_adjusted_prices(): void
+    {
+        $product = $this->makeProduct(['tax_included_percent' => 19, 'tax_percent' => 23, 'shipping_cost' => 7.65]);
+
+        $this->blade('<x-product-row :product="$product" />', ['product' => $product])->assertSee(self::MARKER, escape: false);
+        $this->blade('<x-product-tile :product="$product" />', ['product' => $product])->assertSee(self::MARKER, escape: false);
+    }
+
     public function test_page_prices_are_not_marked(): void
     {
         $product = $this->makeProduct([]);
@@ -83,5 +95,7 @@ class PriceBreakdownMarkerTest extends TestCase
         $this->get(ProductResource::getUrl('view', ['record' => $product]))->assertOk()->assertDontSee('pb-price-breakdown');
         $this->blade('<x-product-card :product="$product" />', ['product' => $product])->assertDontSee('pb-price-breakdown');
         $this->assertStringNotContainsString('pb-price-breakdown', view('components.prices-column', ['items' => $product->price_cache])->render());
+        $this->blade('<x-product-row :product="$product" />', ['product' => $product])->assertDontSee('pb-price-breakdown');
+        $this->blade('<x-product-tile :product="$product" />', ['product' => $product])->assertDontSee('pb-price-breakdown');
     }
 }
