@@ -11,6 +11,7 @@ use App\Enums\ScraperService;
 use App\Exceptions\PriceRecalculationRunningException;
 use App\Jobs\RecalculateStorePrices;
 use App\Jobs\RefreshStoreProductCaches;
+use App\Models\Concerns\HasScraperOptions;
 use App\Services\Ai\StoreHints;
 use App\Services\Helpers\CurrencyHelper;
 use Carbon\CarbonInterface;
@@ -63,6 +64,7 @@ class Store extends Model
     /** @use HasFactory<StoreFactory> */
     use HasFactory;
 
+    use HasScraperOptions;
     use HasSlug;
 
     protected $hidden = [
@@ -321,22 +323,6 @@ class Store extends Model
         return Attribute::make(
             get: fn (): PriceAdjustmentsDto => PriceAdjustmentsDto::fromArray(data_get($this->settings, 'price_adjustments')),
         )->withoutObjectCaching(); // `settings` changes under it
-    }
-
-    public function scraperOptions(): Attribute
-    {
-        return Attribute::make(
-            get: function () {
-                return collect(explode(PHP_EOL, data_get($this->settings, 'scraper_service_settings', '')))
-                    ->filter(fn ($option) => ! empty($option) && Str::contains($option, '='))
-                    ->mapWithKeys(function ($option) {
-                        $parts = explode('=', $option);
-
-                        return [data_get($parts, 0) => data_get($parts, 1)];
-                    })
-                    ->toArray();
-            }
-        );
     }
 
     public function testUrl(): Attribute
