@@ -24,7 +24,7 @@ class ProductSourceSearchServiceTest extends TestCase
      * AbstractWebScraper::from() clones the scraper and clears its body, so the
      * list fake overrides from() to keep the results page body.
      */
-    private function fakeSearchPage(string $html): void
+    private function makeBodyFake(string $html): WebScraperFake
     {
         $fake = new class extends WebScraperFake
         {
@@ -36,7 +36,13 @@ class ProductSourceSearchServiceTest extends TestCase
             }
         };
         $fake->setBody($html);
-        WebScraper::shouldReceive('make')->andReturn($fake);
+
+        return $fake;
+    }
+
+    private function fakeSearchPage(string $html): void
+    {
+        WebScraper::shouldReceive('make')->andReturn($this->makeBodyFake($html));
         WebScraper::shouldReceive('http')->andReturnUsing(fn () => new WebScraperFake);
     }
 
@@ -318,5 +324,79 @@ class ProductSourceSearchServiceTest extends TestCase
 
         $this->assertSame([], $scraper->getOptions());
         $this->assertArrayNotHasKey('Cookie', $scraper->buildHeaders());
+    }
+
+    public function test_make_scraper_strips_reserved_url_option_and_disables_scraper_cache()
+    {
+        WebScraper::shouldReceive('make')
+            ->with('api')
+            ->andReturn(new WebScraperFake);
+
+        $store = Store::factory()->create([
+            'settings' => [
+                'scraper_service' => 'api',
+                'scraper_service_settings' => "url=http://10.0.0.1/\ndevice=Desktop Firefox",
+            ],
+        ]);
+
+        $source = ProductSource::factory()->create([
+            'type' => ProductSourceType::OnlineStore,
+            'store_id' => $store->getKey(),
+            'settings' => [
+                'scraper_service' => 'api',
+                'scraper_service_settings' => "URL=http://127.0.0.1/\nsleep=6000",
+            ],
+        ]);
+
+        $scraper = ProductSourceSearchService::new($source)->makeScraper('laptop');
+
+        $this->assertSame(['device' => 'Desktop Firefox', 'sleep' => '6000'], $scraper->getOptions());
+        $this->assertArrayNotHasKey('url', $scraper->getOptions());
+        $this->assertArrayNotHasKey('URL', $scraper->getOptions());
+        $this->assertFalse($scraper->getUseCache());
+    }
+
+    public function test_get_html_invalidates_cache_when_store_cookies_or_options_change()
+    {
+        WebScraper::shouldReceive('make')
+            ->with('api')
+            ->andReturn(
+                $this->makeBodyFake('<html>branch-melbourne</html>'),
+                $this->makeBodyFake('<html>branch-sydney</html>'),
+                $this->makeBodyFake('<html>sleep-6000</html>'),
+            );
+
+        $store = Store::factory()->create([
+            'cookies' => 'branch=melbourne',
+            'settings' => [
+                'scraper_service' => 'api',
+                'scraper_service_settings' => 'sleep=2000',
+            ],
+        ]);
+
+        $source = ProductSource::factory()->create([
+            'type' => ProductSourceType::OnlineStore,
+            'store_id' => $store->getKey(),
+            'settings' => [
+                'scraper_service' => 'api',
+            ],
+        ]);
+
+        $this->assertSame('<html>branch-melbourne</html>', ProductSourceSearchService::new($source)->getHtml('laptop'));
+
+        $store->update(['cookies' => 'branch=sydney']);
+        $source->refresh();
+
+        $this->assertSame('<html>branch-sydney</html>', ProductSourceSearchService::new($source)->getHtml('laptop'));
+
+        $store->update([
+            'settings' => [
+                'scraper_service' => 'api',
+                'scraper_service_settings' => 'sleep=6000',
+            ],
+        ]);
+        $source->refresh();
+
+        $this->assertSame('<html>sleep-6000</html>', ProductSourceSearchService::new($source)->getHtml('laptop'));
     }
 }

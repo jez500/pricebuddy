@@ -39,11 +39,15 @@ class ProductSourceSearchService
 
     public function makeScraper(string $query): WebScraperInterface
     {
+        $options = $this->resolveScraperOptions();
+        $cookies = $this->resolveCookies();
+
         $scraper = WebScraper::make($this->source->scraper_service)
             ->from($this->buildSearchUrl($query))
-            ->setOptions($this->resolveScraperOptions());
+            ->setUseCache(false)
+            ->setOptions($options);
 
-        if ($cookies = $this->resolveCookies()) {
+        if ($cookies !== null) {
             $scraper->setCookies($cookies);
         }
 
@@ -53,6 +57,8 @@ class ProductSourceSearchService
     /**
      * Resolve scraper options, falling back to linked store options for online stores.
      *
+     * Strips the reserved `url` option so settings cannot override the URL checked by GuardedWebScraperApi.
+     *
      * @return array<string, mixed>
      */
     protected function resolveScraperOptions(): array
@@ -60,12 +66,30 @@ class ProductSourceSearchService
         $sourceOptions = $this->source->scraper_options;
 
         if ($this->source->type !== ProductSourceType::OnlineStore) {
-            return $sourceOptions;
+            return $this->filterReservedOptions($sourceOptions);
         }
 
-        $storeOptions = $this->source->store?->scraper_options ?? [];
+        $store = $this->source->store;
+        $storeOptions = $store !== null ? $store->scraper_options : [];
 
-        return array_merge($storeOptions, $sourceOptions);
+        return $this->filterReservedOptions(array_merge($storeOptions, $sourceOptions));
+    }
+
+    /**
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    protected function filterReservedOptions(array $options): array
+    {
+        $filtered = [];
+
+        foreach ($options as $key => $value) {
+            if (strtolower((string) $key) !== 'url') {
+                $filtered[$key] = $value;
+            }
+        }
+
+        return $filtered;
     }
 
     protected function resolveCookies(): ?string
@@ -74,7 +98,13 @@ class ProductSourceSearchService
             return null;
         }
 
-        return $this->source->store?->cookies ?: null;
+        $store = $this->source->store;
+
+        if ($store === null || $store->cookies === null || $store->cookies === '') {
+            return null;
+        }
+
+        return $store->cookies;
     }
 
     public function search(string $query): Collection
@@ -108,13 +138,27 @@ class ProductSourceSearchService
             // We cache the body response for 5 minutes to prevent multiple scrapes.
             $this->htmlMemoryCache = cache()
                 ->remember(
-                    'product_source_search:html:'.md5($this->source->updated_at.':'.$query),
+                    $this->htmlCacheKey($query),
                     now()->addMinutes(5),
                     fn () => $this->makeScraper($query)->get()->getBody()
                 );
         }
 
         return $this->htmlMemoryCache;
+    }
+
+    protected function htmlCacheKey(string $query): string
+    {
+        $payload = json_encode([
+            'updated_at' => (string) $this->source->updated_at,
+            'scraper_service' => $this->source->scraper_service,
+            'url' => $this->buildSearchUrl($query),
+            'query' => $query,
+            'options' => $this->resolveScraperOptions(),
+            'cookies' => $this->resolveCookies(),
+        ], JSON_THROW_ON_ERROR);
+
+        return 'product_source_search:html:'.md5($payload);
     }
 
     public function getList(string $query): Collection
