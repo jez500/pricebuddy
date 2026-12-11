@@ -104,6 +104,12 @@ Change that password immediately.
 
 See the [installation guide](https://pricebuddy.jez.me/installation.html) for the full setup and configuration options.
 
+### One-click deploy on Railway
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/pricebuddy)
+
+The [Railway template](https://railway.com/deploy/pricebuddy) runs the `jez500/pricebuddy` image with MySQL and the `seleniumbase-scrapper` service on a private network. `APP_KEY` and the admin password are generated per deployment: sign in with `APP_USER_EMAIL` and the `APP_USER_PASSWORD` value from the service's variables.
+
 > Docker is the recommended install path. If you want to run it another way, `docker/php.dockerfile` and `docker-compose.yml` are the best references for the required services and PHP extensions.
 
 ## Background tasks
