@@ -808,12 +808,22 @@ class Product extends Model
         /** @var EloquentCollection<int, Url> $urls */
         $urls = $this->urls()->whereIn('id', $history->keys())->with('store')->get()->merge($outOfStockUrls);
 
+        $latestPriceTimestamps = Price::query()
+            ->select('url_id')
+            ->selectRaw('MAX(created_at) AS created_at')
+            ->whereIn('url_id', $urls->modelKeys())
+            ->groupBy('url_id');
+
         $lastScrapedPrices = Price::query()
-            ->whereIn('id', Price::query()
-                ->selectRaw('MAX(id)')
-                ->whereIn('url_id', $urls->modelKeys())
-                ->groupBy('url_id'))
+            ->joinSub($latestPriceTimestamps, 'latest_prices', function ($join): void {
+                $join->on('prices.url_id', '=', 'latest_prices.url_id')
+                    ->on('prices.created_at', '=', 'latest_prices.created_at');
+            })
+            ->select('prices.*')
+            ->orderByDesc('prices.created_at')
+            ->orderByDesc('prices.id')
             ->get()
+            ->unique('url_id')
             ->keyBy('url_id');
 
         /** @var Collection<int, array<string, mixed>> $priceCache */
