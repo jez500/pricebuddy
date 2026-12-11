@@ -85,7 +85,7 @@ If you just use the variables set in the docker compose file, you should be good
 ### Interface language
 
 The interface is in English by default. To switch it, set `APP_LOCALE`, eg `APP_LOCALE=de`
-for German or `APP_LOCALE=it` for Italian. Translations live in `lang/<locale>.json`, any text without a translation stays
+for German, `APP_LOCALE=it` for Italian or `APP_LOCALE=ar` for Arabic. Translations live in `lang/<locale>.json`, any text without a translation stays
 in English. This is separate from the store locale in the settings, which is only used for
 reading and showing prices.
 
