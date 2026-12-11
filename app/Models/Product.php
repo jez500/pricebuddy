@@ -808,12 +808,20 @@ class Product extends Model
         /** @var EloquentCollection<int, Url> $urls */
         $urls = $this->urls()->whereIn('id', $history->keys())->with('store')->get()->merge($outOfStockUrls);
 
+        $lastScrapedPrices = Price::query()
+            ->whereIn('id', Price::query()
+                ->selectRaw('MAX(id)')
+                ->whereIn('url_id', $urls->modelKeys())
+                ->groupBy('url_id'))
+            ->get()
+            ->keyBy('url_id');
+
         /** @var Collection<int, array<string, mixed>> $priceCache */
         $priceCache = $urls
             ->filter(function (Url $url): bool {
                 return $url->store !== null;
             })
-            ->map(function (Url $url) use ($history, $convertedHistory, $converter): array {
+            ->map(function (Url $url) use ($history, $convertedHistory, $converter, $lastScrapedPrices): array {
                 /** @var Collection $rawHistory */
                 $rawHistory = $history->get($url->getKey(), collect());
                 /** @var Store $store */
@@ -825,7 +833,7 @@ class Product extends Model
 
                 // Get last scraped price.
                 /** @var ?Price $lastScrapedPrice */
-                $lastScrapedPrice = $url->prices()->latest('id')->first();
+                $lastScrapedPrice = $lastScrapedPrices->get($url->getKey());
                 $lastScrapedTimestamp = $lastScrapedPrice?->created_at;
                 $adjustedPrice = $lastScrapedPrice?->adjusted_price;
 
