@@ -19,6 +19,7 @@ class ProductApiService extends ApiService
             Handlers\DetailHandler::class,
             Handlers\AddUrlsHandler::class,
             Handlers\UpdateUrlHandler::class,
+            Handlers\DeleteUrlHandler::class,
             Handlers\SyncTagsHandler::class,
             Handlers\DetachTagHandler::class,
         ];

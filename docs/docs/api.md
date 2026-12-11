@@ -220,8 +220,9 @@ POST /api/products/42/urls
 
 ### Edit or remove a link
 
-`PUT /api/products/{id}/urls/{urlId}` edits one of the product's listings. The
-endpoint requires the `product:update` ability. Send `url`, `price_factor`, or
+`PUT /api/products/{id}/urls/{urlId}` edits one of the product's listings, and
+`DELETE /api/products/{id}/urls/{urlId}` removes one. Both endpoints require
+the `product:update` ability. For the edit, send `url`, `price_factor`, or
 both; at least one of the two is required.
 
 | Field | Type | Notes |
@@ -244,6 +245,11 @@ synchronous:
 The response is `200` with the updated listing. A `404` means the product is not
 yours, or the listing is not one of the product's.
 
+Deleting a listing returns `204` with no body. **Deleting a listing also
+deletes every price recorded for it** — the product's other listings and their
+prices are untouched, and the product's price cache is refreshed before the
+response is sent. The same `404`s apply as for the edit.
+
 ```json
 PUT /api/products/42/urls/7
 {
@@ -265,6 +271,14 @@ PUT /api/products/42/urls/7
   },
   "message": "Successfully Update Resource"
 }
+```
+
+```json
+DELETE /api/products/42/urls/7
+```
+
+```json
+HTTP/1.1 204 No Content
 ```
 
 ### Tracking a variant
