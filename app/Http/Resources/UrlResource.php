@@ -21,6 +21,7 @@ class UrlResource extends JsonResource
         return [
             'id' => $this->resource->getKey(),
             'url' => $this->resource->url,
+            'price_factor' => $this->resource->price_factor ?: 1,
             'product_id' => $this->resource->product_id,
             'store_id' => $this->resource->store_id,
             'variant' => $this->resource->getVariantFilter()?->toArray(),
