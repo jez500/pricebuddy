@@ -356,20 +356,35 @@ class ProductStats extends Widget
             ->pluck('id')
             ->all();
 
-        $ownedIds = array_map('intval', $owned);
+        $ownedIds = array_fill_keys(array_map('intval', $owned), true);
 
         DB::transaction(function () use ($orderedIds, $ownedIds): void {
             $weight = 0;
+            $weights = [];
+
             foreach ($orderedIds as $id) {
-                if (! in_array((int) $id, $ownedIds, true)) {
+                $id = (int) $id;
+
+                if (! isset($ownedIds[$id])) {
                     continue;
                 }
-                Product::query()
-                    ->where('user_id', auth()->id())
-                    ->where('id', $id)
-                    ->update(['weight' => $weight]);
-                $weight++;
+
+                $weights[$id] = $weight++;
             }
+
+            if ($weights === []) {
+                return;
+            }
+
+            $cases = [];
+            foreach ($weights as $id => $weight) {
+                $cases[] = 'WHEN '.(int) $id.' THEN '.(int) $weight;
+            }
+
+            Product::query()
+                ->where('user_id', auth()->id())
+                ->whereIn('id', array_keys($weights))
+                ->update(['weight' => DB::raw('CASE id '.implode(' ', $cases).' END')]);
         });
     }
 
