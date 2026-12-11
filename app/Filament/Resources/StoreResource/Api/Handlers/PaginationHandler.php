@@ -146,6 +146,8 @@ class PaginationHandler extends Handlers
      *
      * @return AnonymousResourceCollection
      */
+    #[QueryParameter('page', description: 'Page number of the results. Defaults to the first page.', type: 'integer')]
+    #[QueryParameter('per_page', description: 'Stores per page. No maximum. Defaults to 25.', type: 'integer')]
     #[QueryParameter('filter[domain]', description: 'Exact-match filter on a bare host such as "www.Target.com.au". Case and a leading "www." are ignored. Unlike filter[domains], this does not partial match.', type: 'string')]
     public function handler()
     {
