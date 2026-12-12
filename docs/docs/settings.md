@@ -162,6 +162,8 @@ your own keys.
    you want. Then add products with their normal AliExpress URL, eg
    `https://it.aliexpress.com/item/1005003378019857.html`.
 
+![AliExpress settings](/screenshots/aliexpress-settings.png)
+
 Products on any AliExpress domain are then read from the API, priced in the
 store's currency; the store's scrape strategy is not used for them. The app
 secret is stored encrypted. The API allows about one call per second, so

@@ -243,6 +243,14 @@ Support for light and dark mode. Fully mobile friendly and easy to use.
 Use your instance of [SearXNG](https://github.com/searxng/searxng) to make it 
 easier to search for products and add urls within the app.
 
+## AliExpress through its API
+
+AliExpress product pages block scrapers. With your own AliExpress affiliate keys,
+PriceBuddy reads AliExpress prices from the official API instead, with nothing
+else to install. See [AliExpress settings](/settings.html#aliexpress).
+
+![AliExpress settings](/screenshots/aliexpress-settings.png)
+
 ## Browser extension
 
 The [PriceBuddy Companion](/browser-extension.html) extension for Chrome and Edge puts PriceBuddy
