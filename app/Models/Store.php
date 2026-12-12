@@ -42,6 +42,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property array $settings
  * @property string $scraper_service
  * @property array $scraper_options
+ * @property ?string $fetch_url_template
  * @property bool $ai_extraction_enabled
  * @property string|null $ai_provider_id
  * @property bool $ai_self_healing_disabled
@@ -64,6 +65,11 @@ class Store extends Model
     use HasFactory;
 
     use HasSlug;
+
+    /**
+     * Placeholders of the fetch URL template: the encoded product URL, then the product URL as it is.
+     */
+    public const array FETCH_URL_PLACEHOLDERS = ['{url}', '{raw_url}'];
 
     protected $hidden = [
         'price_recalculation_run',
@@ -339,6 +345,20 @@ class Store extends Model
         );
     }
 
+    /**
+     * Optional address the scraper reads instead of the product URL, for example a
+     * small service that calls the store's API. `{url}` is replaced with the encoded
+     * product URL and `{raw_url}` with the product URL as it is.
+     */
+    public function fetchUrlTemplate(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => filled($template = trim((string) data_get($this->settings, 'fetch_url_template', '')))
+                ? $template
+                : null,
+        )->withoutObjectCaching(); // `settings` changes under it
+    }
+
     public function testUrl(): Attribute
     {
         return Attribute::make(
@@ -363,6 +383,23 @@ class Store extends Model
     /***************************************************
      * Helpers.
      **************************************************/
+
+    /**
+     * The address the scraper reads for a product URL. The product keeps its own
+     * URL; only the request goes to the fetch URL template, when one is set. A
+     * template without a placeholder is ignored, as it would read the same page
+     * for every product.
+     */
+    public function fetchUrl(string $url): string
+    {
+        $template = $this->fetch_url_template;
+
+        if ($template === null || ! Str::contains($template, self::FETCH_URL_PLACEHOLDERS)) {
+            return $url;
+        }
+
+        return str_replace(self::FETCH_URL_PLACEHOLDERS, [rawurlencode($url), $url], $template);
+    }
 
     public function hasDomain($domain): bool
     {

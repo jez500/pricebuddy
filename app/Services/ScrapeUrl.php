@@ -313,7 +313,8 @@ class ScrapeUrl
         try {
             $this->setScraper($store->scraper_service);
 
-            $scraper = $this->webScraper->from($this->url)
+            // The store may read its pages through another address (fetch URL template).
+            $scraper = $this->webScraper->from($store->fetchUrl($this->url))
                 ->setCacheMinsTtl(AppSettings::new()->scrape_cache_ttl)
                 ->setUseCache($useCache)
                 ->setOptions($store->scraper_options);

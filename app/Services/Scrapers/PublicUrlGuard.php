@@ -10,7 +10,8 @@ use App\Exceptions\UnsafeUrlException;
  * hostnames that resolve to such addresses. This guards the scrapers against
  * SSRF, for example cloud metadata at 169.254.169.254.
  *
- * Set SCRAPER_ALLOW_PRIVATE_HOSTS=true to let the scrapers reach private hosts.
+ * Set SCRAPER_ALLOW_PRIVATE_HOSTS=true to let the scrapers reach private hosts,
+ * or list a few trusted ones in SCRAPER_ALLOWED_PRIVATE_HOSTS (host or host:port).
  */
 class PublicUrlGuard
 {
@@ -65,6 +66,52 @@ class PublicUrlGuard
     }
 
     /**
+     * Split a comma separated list of hosts, such as `aliexpress-api:5005,10.0.0.8`.
+     *
+     * @return array<int, string>
+     */
+    public static function parseHostList(?string $value): array
+    {
+        return array_values(array_filter(
+            array_map('trim', explode(',', (string) $value)),
+            fn (string $host): bool => $host !== '',
+        ));
+    }
+
+    /**
+     * True when the URL's host is in SCRAPER_ALLOWED_PRIVATE_HOSTS. An entry with a
+     * port matches only that port; an entry without a port matches any port.
+     */
+    public function isAllowedPrivateHost(string $url): bool
+    {
+        $parts = parse_url($url);
+
+        if (! is_array($parts) || ! isset($parts['host'])) {
+            return false;
+        }
+
+        $host = $this->normaliseHost($parts['host']);
+        $port = $parts['port'] ?? (strtolower($parts['scheme'] ?? '') === 'https' ? 443 : 80);
+
+        foreach ((array) config('price_buddy.allowed_private_scrape_hosts', []) as $entry) {
+            $entry = strtolower(trim((string) $entry));
+
+            if ($entry === '') {
+                continue;
+            }
+
+            $entryParts = parse_url('http://'.$entry);
+            $entryHost = is_array($entryParts) && isset($entryParts['host']) ? $this->normaliseHost($entryParts['host']) : '';
+
+            if ($entryHost === $host && (! isset($entryParts['port']) || (int) $entryParts['port'] === (int) $port)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Check that the server may fetch the URL.
      *
      * @return array<int, string> The public IP addresses the host resolves to. The caller
@@ -86,7 +133,7 @@ class PublicUrlGuard
             throw new UnsafeUrlException(UnsafeUrlException::REASON_SCHEME, $url);
         }
 
-        if ($this->allowsPrivateHosts()) {
+        if ($this->allowsPrivateHosts() || $this->isAllowedPrivateHost($url)) {
             return [];
         }
 

@@ -106,6 +106,15 @@ SCRAPER_ALLOW_PRIVATE_HOSTS=true
 > **Warning:** with this setting, every user who can add a product or a store can make
 > the server send requests to your internal network. Use it only if you trust all users.
 
+To allow only a few trusted hosts, such as a service used by a store's
+[fetch URL template](/stores.html#fetch-url-template), list them instead. Each entry is
+a host or `host:port`; an entry without a port matches any port. Every other private
+host stays blocked:
+
+```dotenv
+SCRAPER_ALLOWED_PRIVATE_HOSTS=aliexpress-api:5005,192.168.1.20:5005
+```
+
 ### URL matching
 
 PriceBuddy decides whether two URLs point at the same product page by building a
