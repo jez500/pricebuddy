@@ -79,6 +79,41 @@ class AppSettingsAliExpressTest extends TestCase
         $this->assertSame('keep-me', Crypt::decryptString($settings['app_secret']));
     }
 
+    public function test_turning_it_off_keeps_the_stored_keys(): void
+    {
+        SettingsHelper::setSetting('integrated_services', ['aliexpress' => [
+            'enabled' => true, 'app_key' => '12345', 'app_secret' => Crypt::encryptString('keep-me'),
+            'tracking_id' => 'my-tracking', 'country' => 'IT', 'language' => 'IT',
+        ]]);
+        $this->flushSettings();
+
+        Livewire::test(AppSettingsPage::class)
+            ->fillForm(['integrated_services.aliexpress.enabled' => false])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->flushSettings();
+        $settings = IntegrationHelper::getAliExpressSettings();
+
+        $this->assertFalse($settings['enabled']);
+        $this->assertSame('12345', $settings['app_key']);
+        $this->assertSame('my-tracking', $settings['tracking_id']);
+        $this->assertSame('IT', $settings['country']);
+        $this->assertSame('keep-me', Crypt::decryptString($settings['app_secret']));
+    }
+
+    public function test_the_stored_secret_is_not_put_in_the_field(): void
+    {
+        SettingsHelper::setSetting('integrated_services', ['aliexpress' => [
+            'enabled' => true, 'app_key' => '12345', 'app_secret' => Crypt::encryptString('keep-me'), 'tracking_id' => 'my-tracking',
+        ]]);
+        $this->flushSettings();
+
+        Livewire::test(AppSettingsPage::class)
+            ->assertFormSet(['integrated_services.aliexpress.app_key' => '12345'])
+            ->assertFormSet(['integrated_services.aliexpress.app_secret' => null]);
+    }
+
     public function test_the_keys_are_required_when_it_is_on(): void
     {
         Livewire::test(AppSettingsPage::class)

@@ -4,6 +4,7 @@ namespace App\Services\AliExpress;
 
 use App\Services\Helpers\IntegrationHelper;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
@@ -158,12 +159,10 @@ class AliExpressApi
 
         $parameters['sign'] = self::sign($this->appSecret, $parameters);
 
-        $this->waitForTurn();
-
-        $response = Http::asForm()
+        $response = $this->inTurn(fn (): Response => Http::asForm()
             ->acceptJson()
             ->timeout($this->timeout)
-            ->post(self::ENDPOINT, $parameters);
+            ->post(self::ENDPOINT, $parameters));
 
         if (! $response->successful()) {
             throw new RuntimeException('AliExpress API answered HTTP '.$response->status());
@@ -206,18 +205,30 @@ class AliExpressApi
     }
 
     /**
-     * Space calls at least MIN_SECONDS_BETWEEN_CALLS apart, across workers.
+     * Send one call at a time, at least MIN_SECONDS_BETWEEN_CALLS after the previous
+     * one ended, across queue workers. The lock lasts as long as the request can.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $send
+     * @return T
      */
-    protected function waitForTurn(): void
+    protected function inTurn(callable $send): mixed
     {
-        Cache::lock(self::LAST_CALL_CACHE_KEY.'_lock', 10)->block(10, function (): void {
+        $lockSeconds = $this->timeout + 10;
+
+        return Cache::lock(self::LAST_CALL_CACHE_KEY.'_lock', $lockSeconds)->block($lockSeconds * 2, function () use ($send): mixed {
             $wait = self::MIN_SECONDS_BETWEEN_CALLS - (microtime(true) - (float) Cache::get(self::LAST_CALL_CACHE_KEY, 0));
 
             if ($wait > 0) {
                 usleep((int) ($wait * 1_000_000));
             }
 
-            Cache::put(self::LAST_CALL_CACHE_KEY, microtime(true), 60);
+            try {
+                return $send();
+            } finally {
+                Cache::put(self::LAST_CALL_CACHE_KEY, microtime(true), 60);
+            }
         });
     }
 }

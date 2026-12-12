@@ -136,7 +136,8 @@ class ScrapeUrlAliExpressTest extends TestCase
 
         $this->assertTrue($result[ScrapeUrl::SCRAPE_FAILED_KEY]);
         $this->assertArrayNotHasKey('price', $result);
-        $this->assertStringContainsString('IncompleteSignature', $result['errors'][0]);
+        $this->assertStringContainsString('IncompleteSignature', $result['errors'][0]['message']);
+        $this->assertTrue($result[ScrapeUrl::READ_FROM_API_KEY]);
     }
 
     public function test_a_price_in_another_currency_is_refused(): void
@@ -149,6 +150,34 @@ class ScrapeUrlAliExpressTest extends TestCase
 
         $this->assertTrue($result[ScrapeUrl::SCRAPE_FAILED_KEY]);
         $this->assertArrayNotHasKey('price', $result);
+    }
+
+    public function test_a_product_without_a_price_fails_the_scrape(): void
+    {
+        $this->setIntegration();
+        $this->makeStore();
+        $response = self::apiResponse();
+        data_set($response, 'aliexpress_affiliate_productdetail_get_response.resp_result.result.products.product.0.target_sale_price', null);
+        Http::fake([AliExpressApi::ENDPOINT => Http::response($response)]);
+
+        $result = ScrapeUrl::new(self::PRODUCT_URL)->setMaxAttempts(1)->setSendUiNotifications(false)->scrape();
+
+        // Failed, and marked as read from the API, so AI healing does not rewrite the
+        // store's page strategy from the API's JSON.
+        $this->assertTrue($result[ScrapeUrl::SCRAPE_FAILED_KEY]);
+        $this->assertTrue($result[ScrapeUrl::READ_FROM_API_KEY]);
+    }
+
+    public function test_a_variant_request_reads_the_page(): void
+    {
+        $this->setIntegration();
+        $this->makeStore();
+        Http::fake(['*' => Http::response('<html><head><title>Mini PC</title></head></html>')]);
+
+        ScrapeUrl::new(self::PRODUCT_URL)->setMaxAttempts(1)->setSendUiNotifications(false)->scrape(['with_variants' => true]);
+        ScrapeUrl::new(self::PRODUCT_URL)->setMaxAttempts(1)->setSendUiNotifications(false)->scrape(['variant' => ['values' => ['Black']]]);
+
+        Http::assertNotSent(fn (Request $request): bool => $request->url() === AliExpressApi::ENDPOINT);
     }
 
     public function test_without_the_integration_the_page_is_scraped(): void

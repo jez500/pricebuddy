@@ -116,7 +116,8 @@ class AiConfigHealer
      */
     public function heal(Url $url, array $scrapeResult): array
     {
-        if (filled(data_get($scrapeResult, 'price'))) {
+        // A result read from a store API has no page strategy to repair.
+        if (filled(data_get($scrapeResult, 'price')) || data_get($scrapeResult, ScrapeUrl::READ_FROM_API_KEY)) {
             return $scrapeResult;
         }
 

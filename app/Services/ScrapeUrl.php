@@ -109,6 +109,12 @@ class ScrapeUrl
     public const string VARIANT_FILTER_KEY = 'variant_filter';
 
     /**
+     * Set on a result read from a store API (AliExpress), not from a page: AI healing
+     * and AI extraction work on pages, so they leave such a result alone.
+     */
+    public const string READ_FROM_API_KEY = 'read_from_api';
+
+    /**
      * The variant filter in scrape options, given as a VariantFilterDto or an array.
      *
      * @param  array<string, mixed>  $options
@@ -315,7 +321,11 @@ class ScrapeUrl
 
         // AliExpress pages block scrapers. With the AliExpress integration set up, the
         // product is read from its API instead of its page.
-        if (AliExpressApi::isProductUrl($this->url) && ($aliExpress = AliExpressApi::fromSettings())) {
+        // The API has no variants, so variant requests keep reading the page.
+        if (AliExpressApi::isProductUrl($this->url)
+            && blank(data_get($options, 'variant'))
+            && ! data_get($options, 'with_variants')
+            && ($aliExpress = AliExpressApi::fromSettings())) {
             return $this->scrapeWithAliExpress($aliExpress, $store, $output);
         }
 
@@ -403,6 +413,10 @@ class ScrapeUrl
         try {
             $product = $api->product((string) AliExpressApi::productId($this->url), $currency);
 
+            if ($product['price'] === null) {
+                throw new RuntimeException('AliExpress API gave no price for the product');
+            }
+
             if (filled($product['currency']) && strtoupper((string) $product['currency']) !== $currency) {
                 throw new RuntimeException(sprintf('AliExpress API priced the product in %s instead of %s', $product['currency'], $currency));
             }
@@ -413,8 +427,9 @@ class ScrapeUrl
             ]);
             $this->errorNotification('Error reading the AliExpress API, check logs');
 
-            $output['errors'] = [$e->getMessage()];
+            $output['errors'] = [['message' => $e->getMessage(), 'code' => 0]];
             $output[self::SCRAPE_FAILED_KEY] = true;
+            $output[self::READ_FROM_API_KEY] = true;
 
             return $output;
         }
@@ -428,6 +443,7 @@ class ScrapeUrl
         $output['image'] = $product['image'];
         $output['body'] = (string) json_encode($product['raw']);
         $output['errors'] = [];
+        $output[self::READ_FROM_API_KEY] = true;
 
         return $output;
     }

@@ -326,14 +326,26 @@ class AppSettingsPage extends SettingsPage
 
     /**
      * Store the AliExpress app secret encrypted, and keep the stored one when the
-     * field is left blank.
+     * field is left blank. Turned off, the section's fields are hidden and not sent,
+     * so the stored ones are kept for when it is turned on again.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     protected function keepAliExpressSecret(array $data): array
     {
-        $keyPath = self::INTEGRATED_SERVICES_KEY.'.'.IntegratedServices::AliExpress->value.'.app_secret';
+        $sectionPath = self::INTEGRATED_SERVICES_KEY.'.'.IntegratedServices::AliExpress->value;
+        $stored = IntegrationHelper::getAliExpressSettings();
+
+        if (is_array(data_get($data, $sectionPath))) {
+            foreach (['app_key', 'tracking_id', 'country', 'language'] as $field) {
+                if (! array_key_exists($field, data_get($data, $sectionPath)) && array_key_exists($field, $stored)) {
+                    data_set($data, $sectionPath.'.'.$field, $stored[$field]);
+                }
+            }
+        }
+
+        $keyPath = $sectionPath.'.app_secret';
         $submitted = data_get($data, $keyPath);
 
         if (filled($submitted)) {
@@ -347,10 +359,8 @@ class AppSettingsPage extends SettingsPage
             return $data;
         }
 
-        $stored = data_get(IntegrationHelper::getAliExpressSettings(), 'app_secret');
-
-        if (filled($stored) && is_array(data_get($data, self::INTEGRATED_SERVICES_KEY.'.'.IntegratedServices::AliExpress->value))) {
-            data_set($data, $keyPath, $stored);
+        if (filled($stored['app_secret'] ?? null) && is_array(data_get($data, $sectionPath))) {
+            data_set($data, $keyPath, $stored['app_secret']);
         }
 
         return $data;
@@ -790,6 +800,8 @@ class AppSettingsPage extends SettingsPage
                     ->password()
                     ->revealable()
                     ->helperText(__('Leave blank to keep the current key.'))
+                    // The stored secret is encrypted: never put it in the field.
+                    ->afterStateHydrated(fn (TextInput $component) => $component->state(null))
                     ->required(fn (): bool => blank(data_get(IntegrationHelper::getAliExpressSettings(), 'app_secret'))),
                 TextInput::make('tracking_id')
                     ->label(__('Tracking id'))
