@@ -126,6 +126,16 @@ class SearchResearchTest extends TestCase
 
         $this->assertSame('air+pods', AddSearchResultUrlBulkAction::productTitle(new Collection([$result]), 'air+pods'));
         $this->assertSame('air+pods', AddSearchResultUrlBulkAction::productTitle(new Collection, 'air+pods'));
+        // CreateProductAction refuses "0" as a title.
+        $this->assertSame('air+pods', AddSearchResultUrlBulkAction::productTitle(new Collection([new UrlResearch(['title' => '0'])]), 'air+pods'));
+    }
+
+    public function test_new_product_title_is_decoded_only_once()
+    {
+        $result = new UrlResearch(['title' => 'HTML &amp;amp; CSS book']);
+
+        // The title setter of the product decodes it once.
+        $this->assertSame('HTML &amp;amp; CSS book', AddSearchResultUrlBulkAction::productTitle(new Collection([$result]), 'html'));
     }
 
     public function test_results_table_escapes_the_store_name(): void

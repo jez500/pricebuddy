@@ -99,9 +99,9 @@ class AddSearchResultUrlBulkAction extends BulkAction
     }
 
     /**
-     * The new product takes the title of the first selected result, cleaned like a
-     * scraped title, as the search query is often short or encoded (`air+pods`).
-     * The search query is used when the result has no title.
+     * The title for a product made from the selected results: the first result's title,
+     * as it is (the product's title setter decodes and cleans it once). The search query
+     * is used when that title is one CreateProductAction would refuse, eg blank or "0".
      *
      * @param  Collection<int, UrlResearch>  $records
      */
@@ -109,9 +109,11 @@ class AddSearchResultUrlBulkAction extends BulkAction
     {
         /** @var ?UrlResearch $first */
         $first = $records->first();
-        $title = ScrapeUrl::preSaveCleanTitle($first?->getAttribute('title'), $first?->store?->name);
+        $title = $first?->getAttribute('title');
 
-        return filled($title) ? $title : $searchQuery;
+        return is_string($title) && ! empty(trim($title)) && ! empty(ScrapeUrl::preSaveCleanTitle($title))
+            ? $title
+            : $searchQuery;
     }
 
     public function withSearchQuery(?string $searchQuery): self
