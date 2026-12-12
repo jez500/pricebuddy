@@ -569,8 +569,10 @@ class Url extends Model
         $isUnavailable = self::scrapeIsUnavailable($scrape, $store);
 
         // AI fallback: when a normal create would fail, let the healing agent build or
-        // repair the store config, then re-scrape once with the new config.
-        if ((! $store || (! data_get($scrape, 'price') && ! $isUnavailable))
+        // repair the store config, then re-scrape once with the new config. A result read
+        // from a store API does not come from the page config, so it is left alone.
+        if (! data_get($scrape, ScrapeUrl::READ_FROM_API_KEY)
+            && (! $store || (! data_get($scrape, 'price') && ! $isUnavailable))
             && AiConfigHealer::new()->healStoreForUrl($url, $store, data_get($scrape, 'body'), $userId) !== null) {
             $scrape = ScrapeUrl::new($url)->setSendUiNotifications(false)->scrape(['variant' => $variant]);
             $store = data_get($scrape, 'store');

@@ -32,6 +32,10 @@ help with this by acting like a real human (eg changing user agent, waiting betw
 requests etc) but some stores are very aggressive with blocking. If you suspect this is
 the case, try accessing the store in a browser and see if you are blocked.
 
+AliExpress blocks scrapers on every product page. For AliExpress, use the
+[AliExpress integration](/settings.html#aliexpress): PriceBuddy then reads the prices from
+the AliExpress affiliate API with your own keys.
+
 ### The store uses JavaScript to render the page
 
 Some stores use JavaScript to render the page, this means that the values you want to

@@ -34,6 +34,11 @@ class AiScrapeEnhancer
             return $scrapeResult;
         }
 
+        // A result read from a store API has no page to extract from.
+        if (data_get($scrapeResult, ScrapeUrl::READ_FROM_API_KEY)) {
+            return $scrapeResult;
+        }
+
         $store = $url->store;
 
         // Enablement is per-store; a product inherits it from the store of each URL.

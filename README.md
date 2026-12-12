@@ -54,6 +54,10 @@ Bring your own OpenAI, Anthropic, Gemini or local Ollama provider. PriceBuddy ca
 
 Connect a [SearXNG](https://github.com/searxng/searxng) instance and search for products from inside PriceBuddy.
 
+### Track AliExpress without being blocked
+
+Enter your own AliExpress affiliate keys in the settings and PriceBuddy reads AliExpress prices from the official API instead of the page, which blocks scrapers. Nothing else to install.
+
 ### Track from the page you are on
 
 The [PriceBuddy Companion](https://chromewebstore.google.com/detail/pricebuddy-companion/khmeibbaaegidkjlkbckgnhfgpgfgnoe) browser extension adds a panel to any product page so you can start tracking it, see how the price compares to the other stores you track, and fix a store's scrape strategy in place.

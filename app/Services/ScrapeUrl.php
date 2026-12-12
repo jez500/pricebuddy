@@ -9,6 +9,8 @@ use App\Enums\ScraperService;
 use App\Enums\ScraperStrategyType;
 use App\Enums\StockStatus;
 use App\Models\Store;
+use App\Services\AliExpress\AliExpressApi;
+use App\Services\Helpers\CurrencyHelper;
 use App\Services\Helpers\SettingsHelper;
 use App\Settings\AppSettings;
 use Exception;
@@ -24,6 +26,7 @@ use Jez500\WebScraperForLaravel\Facades\WebScraper;
 use Jez500\WebScraperForLaravel\WebScraperApi;
 use Jez500\WebScraperForLaravel\WebScraperInterface;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 class ScrapeUrl
 {
@@ -104,6 +107,12 @@ class ScrapeUrl
      * the scrape fails, so a result can be checked against the URL's current variant.
      */
     public const string VARIANT_FILTER_KEY = 'variant_filter';
+
+    /**
+     * Set on a result read from a store API (AliExpress), not from a page: AI healing
+     * and AI extraction work on pages, so they leave such a result alone.
+     */
+    public const string READ_FROM_API_KEY = 'read_from_api';
 
     /**
      * The variant filter in scrape options, given as a VariantFilterDto or an array.
@@ -310,6 +319,16 @@ class ScrapeUrl
             self::VARIANT_FILTER_KEY => self::variantFilterFromOptions($options)?->toArray(),
         ];
 
+        // AliExpress pages block scrapers. With the AliExpress integration set up, the
+        // product is read from its API instead of its page.
+        // The API has no variants, so variant requests keep reading the page.
+        if (AliExpressApi::isProductUrl($this->url)
+            && blank(data_get($options, 'variant'))
+            && ! data_get($options, 'with_variants')
+            && ($aliExpress = AliExpressApi::fromSettings())) {
+            return $this->scrapeWithAliExpress($aliExpress, $store, $output);
+        }
+
         try {
             $this->setScraper($store->scraper_service);
 
@@ -376,6 +395,56 @@ class ScrapeUrl
 
             $output[self::SCRAPE_FAILED_KEY] = true;
         }
+
+        return $output;
+    }
+
+    /**
+     * Fill the scrape result from the AliExpress API. The price is a number, so the
+     * store's locale cannot misread its decimal point.
+     *
+     * @param  array<string, mixed>  $output
+     * @return array<string, mixed>
+     */
+    protected function scrapeWithAliExpress(AliExpressApi $api, Store $store, array $output): array
+    {
+        $currency = strtoupper($store->currency ?: CurrencyHelper::getCurrency());
+
+        try {
+            // The caller's timeout covers the queue for the API too (eg meta extraction's budget).
+            $product = $api->product((string) AliExpressApi::productId($this->url), $currency, $this->getRequestTimeout());
+
+            if ($product['price'] === null) {
+                throw new RuntimeException('AliExpress API gave no price for the product');
+            }
+
+            if (filled($product['currency']) && strtoupper((string) $product['currency']) !== $currency) {
+                throw new RuntimeException(sprintf('AliExpress API priced the product in %s instead of %s', $product['currency'], $currency));
+            }
+        } catch (Exception $e) {
+            $this->errorLog('Error reading the AliExpress API', [
+                'store_id' => $store->getKey(),
+                'error' => $e->getMessage(),
+            ]);
+            $this->errorNotification('Error reading the AliExpress API, check logs');
+
+            $output['errors'] = [['message' => $e->getMessage(), 'code' => 0]];
+            $output[self::SCRAPE_FAILED_KEY] = true;
+            $output[self::READ_FROM_API_KEY] = true;
+
+            return $output;
+        }
+
+        foreach ($this->keys as $key) {
+            $output[$key] = null;
+        }
+
+        $output['title'] = filled($product['title']) ? self::stripInvisibleCharacters((string) $product['title']) : null;
+        $output['price'] = $product['price'];
+        $output['image'] = $product['image'];
+        $output['body'] = (string) json_encode($product['raw']);
+        $output['errors'] = [];
+        $output[self::READ_FROM_API_KEY] = true;
 
         return $output;
     }
