@@ -64,6 +64,21 @@ class ScrapeUrlFetchUrlTemplateTest extends TestCase
         Http::assertSent(fn (Request $request): bool => $request->url() === self::PRODUCT_URL);
     }
 
+    public function test_the_browser_scraper_does_not_read_a_listed_private_host(): void
+    {
+        // The browser follows redirects without PriceBuddy checking them, so a listed
+        // host could send it on to a private host that is not listed.
+        config()->set('price_buddy.allowed_private_scrape_hosts', ['192.168.1.20:5005']);
+        $store = $this->makeStore('http://192.168.1.20:5005/get-product?url={url}');
+        $store->update(['settings' => array_merge($store->settings, ['scraper_service' => 'api'])]);
+        Http::fake(['*' => Http::response(self::PRODUCT_PAGE)]);
+
+        $result = ScrapeUrl::new(self::PRODUCT_URL)->setMaxAttempts(1)->setSendUiNotifications(false)->scrape();
+
+        Http::assertNothingSent();
+        $this->assertEmpty($result['price'] ?? null);
+    }
+
     public function test_a_private_template_host_is_refused_by_default(): void
     {
         $this->makeStore('http://192.168.1.20:5005/get-product?url={url}');

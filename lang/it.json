@@ -1063,5 +1063,6 @@
     "Fetch URL template": "Modello URL di lettura",
     "Optional. Read the pages from this address instead of the product URL, for example a service that calls the store API. Use {url} for the encoded product URL or {raw_url} for the URL as it is. Products keep their own URL.": "Facoltativo. Legge le pagine da questo indirizzo invece che dall'URL del prodotto, per esempio un servizio che chiama le API del negozio. Usa {url} per l'URL del prodotto codificato o {raw_url} per l'URL così com'è. I prodotti mantengono il loro URL.",
     "The :attribute must contain {url} or {raw_url}.": ":attribute deve contenere {url} o {raw_url}.",
-    "The :attribute must be an http or https address.": ":attribute deve essere un indirizzo http o https."
+    "The :attribute must be an http or https address.": ":attribute deve essere un indirizzo http o https.",
+    "The :attribute must have {url} or {raw_url} in its path or query.": "Il campo :attribute deve avere {url} o {raw_url} nel percorso o nei parametri."
 }

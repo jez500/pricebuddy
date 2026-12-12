@@ -135,8 +135,10 @@ class Store extends Model
             /** @var Store $saved */
             $saved = static::query()->whereKey($store->getKey())->lockForUpdate()->firstOrFail();
 
-            // A user who cannot change the fetch URL template keeps the saved one.
-            if (! self::canChangeFetchUrlTemplate()) {
+            // A save that leaves the fetch URL template as it loaded it keeps the saved one,
+            // so a store loaded before it changed cannot put the old one back. A user who
+            // cannot change it also keeps the saved one.
+            if (! $store->fetchUrlTemplateChanged() || ! self::canChangeFetchUrlTemplate()) {
                 $store->keepFetchUrlTemplate($saved);
             }
 
@@ -524,6 +526,12 @@ class Store extends Model
         $user = auth()->user();
 
         return ! $user instanceof User || $user->isAdmin();
+    }
+
+    public function fetchUrlTemplateChanged(): bool
+    {
+        return trim((string) data_get($this->getOriginal('settings'), 'fetch_url_template', ''))
+            !== trim((string) data_get($this->settings, 'fetch_url_template', ''));
     }
 
     /**

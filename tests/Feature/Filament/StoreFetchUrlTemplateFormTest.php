@@ -7,6 +7,8 @@ use App\Filament\Resources\StoreResource\Pages\ListStores;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -74,6 +76,31 @@ class StoreFetchUrlTemplateFormTest extends TestCase
 
         $this->store->update(['settings' => array_merge($this->store->settings, ['fetch_url_template' => 'https://attacker.example/{url}'])]);
         $this->assertSame(self::TEMPLATE, $this->store->refresh()->fetch_url_template, 'the model keeps it too, eg for the API');
+    }
+
+    public function test_a_non_admin_test_scrape_uses_the_saved_template(): void
+    {
+        $this->actingAs(User::factory()->create());
+        Http::fake(['*' => Http::response('<html><head><title>Item</title></head></html>')]);
+
+        Livewire::test(EditStore::class, ['record' => $this->store->getKey()])
+            ->set('data.settings.fetch_url_template', 'https://attacker.example/read?url={url}')
+            ->call('runScrape', 'https://shop.example/item');
+
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'attacker.example'));
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://shop.example/item');
+    }
+
+    public function test_an_old_store_instance_keeps_a_newer_template(): void
+    {
+        $stale = Store::query()->findOrFail($this->store->getKey());
+        $this->store->update(['settings' => array_merge($this->store->settings, ['fetch_url_template' => self::TEMPLATE])]);
+
+        // Eg a job, with no logged-in user, saving other settings of an instance loaded earlier.
+        auth()->logout();
+        $stale->update(['settings' => array_merge($stale->settings, ['ai_heal_failed' => true])]);
+
+        $this->assertSame(self::TEMPLATE, $this->store->refresh()->fetch_url_template);
     }
 
     public function test_a_non_admin_cannot_create_a_store_with_a_template(): void

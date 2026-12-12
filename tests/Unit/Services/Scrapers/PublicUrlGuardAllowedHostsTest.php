@@ -66,6 +66,15 @@ class PublicUrlGuardAllowedHostsTest extends TestCase
         $this->guard()->assertPublic('file://192.168.1.20/etc/passwd');
     }
 
+    public function test_a_listed_host_is_refused_when_the_caller_does_not_check_redirects(): void
+    {
+        config()->set('price_buddy.allowed_private_scrape_hosts', ['192.168.1.20:5005']);
+
+        $this->expectException(UnsafeUrlException::class);
+
+        $this->guard()->assertPublic('http://192.168.1.20:5005/get-product?url=x', allowListedHosts: false);
+    }
+
     public function test_the_list_is_read_from_a_comma_separated_env_value(): void
     {
         $this->assertSame(['a:1', 'b'], PublicUrlGuard::parseHostList(' a:1, ,b ,'));

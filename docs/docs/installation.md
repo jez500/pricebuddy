@@ -115,6 +115,11 @@ host stays blocked:
 SCRAPER_ALLOWED_PRIVATE_HOSTS=aliexpress-api:5005,192.168.1.20:5005
 ```
 
+The list applies to the curl based HTTP scraper only, which checks every redirect.
+The browser scraper does not let listed hosts through, because its browser follows
+redirects without PriceBuddy checking them: use the HTTP scraper for a store that
+reads from such a service.
+
 ### URL matching
 
 PriceBuddy decides whether two URLs point at the same product page by building a

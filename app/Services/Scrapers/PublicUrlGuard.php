@@ -114,6 +114,9 @@ class PublicUrlGuard
     /**
      * Check that the server may fetch the URL.
      *
+     * @param  bool  $allowListedHosts  Let the hosts of SCRAPER_ALLOWED_PRIVATE_HOSTS through.
+     *                                  Only for callers that check every redirect hop
+     *                                  themselves, see GuardedWebScraperApi.
      * @return array<int, string> The public IP addresses the host resolves to. The caller
      *                            connects only to these, so a second DNS answer cannot
      *                            send the request to an internal host. The array is empty
@@ -121,7 +124,7 @@ class PublicUrlGuard
      *
      * @throws UnsafeUrlException
      */
-    public function assertPublic(string $url): array
+    public function assertPublic(string $url, bool $allowListedHosts = true): array
     {
         $parts = trim($url) === '' ? false : parse_url($url);
 
@@ -133,7 +136,7 @@ class PublicUrlGuard
             throw new UnsafeUrlException(UnsafeUrlException::REASON_SCHEME, $url);
         }
 
-        if ($this->allowsPrivateHosts() || $this->isAllowedPrivateHost($url)) {
+        if ($this->allowsPrivateHosts() || ($allowListedHosts && $this->isAllowedPrivateHost($url))) {
             return [];
         }
 
