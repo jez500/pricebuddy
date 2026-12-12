@@ -171,7 +171,7 @@ class AliExpressApi
 
         $parameters['sign'] = self::sign($this->appSecret, $parameters);
 
-        $response = $this->inTurn($deadline, fn (int $secondsLeft): Response => Http::asForm()
+        $response = $this->inTurn($deadline, fn (float $secondsLeft): Response => Http::asForm()
             ->acceptJson()
             ->timeout($secondsLeft)
             ->post(self::ENDPOINT, $parameters));
@@ -223,7 +223,7 @@ class AliExpressApi
      *
      * @template T
      *
-     * @param  callable(int): T  $send  Gets the seconds left for the request.
+     * @param  callable(float): T  $send  Gets the seconds left for the request.
      * @return T
      */
     protected function inTurn(float $deadline, callable $send): mixed
@@ -238,12 +238,15 @@ class AliExpressApi
                 usleep((int) ($wait * 1_000_000));
             }
 
-            if ($secondsLeft() < 1) {
+            // A fraction of a second is enough for a call that does not wait in line.
+            $left = $secondsLeft();
+
+            if ($left <= 0) {
                 throw new RuntimeException('No time left to call the AliExpress API');
             }
 
             try {
-                return $send((int) floor($secondsLeft()));
+                return $send($left);
             } finally {
                 Cache::put(self::LAST_CALL_CACHE_KEY, microtime(true), 60);
             }

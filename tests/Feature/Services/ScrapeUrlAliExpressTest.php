@@ -201,6 +201,18 @@ class ScrapeUrlAliExpressTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_a_one_second_timeout_is_enough_when_no_other_call_waits(): void
+    {
+        $this->setIntegration();
+        $this->makeStore();
+        Http::fake([AliExpressApi::ENDPOINT => Http::response(self::apiResponse())]);
+
+        $result = ScrapeUrl::new(self::PRODUCT_URL)->setMaxAttempts(1)->setSendUiNotifications(false)->setRequestTimeout(1)->scrape();
+
+        $this->assertSame(1108.69, $result['price']);
+        Http::assertSentCount(1);
+    }
+
     public function test_creating_a_product_does_not_heal_the_store_from_an_api_result(): void
     {
         $this->setIntegration();
