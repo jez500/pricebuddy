@@ -218,6 +218,69 @@ POST /api/products/42/urls
 }
 ```
 
+### Edit or remove a link
+
+`PUT /api/products/{id}/urls/{urlId}` edits one of the product's listings, and
+`DELETE /api/products/{id}/urls/{urlId}` removes one. Both endpoints require
+the `product:update` ability. For the edit, send `url`, `price_factor`, or
+both; at least one of the two is required.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `url` | string | Optional. Re-points the listing at a new page. The new page's store and price are resolved before the update is saved. |
+| `price_factor` | number | Optional. The multiplier the listing's prices are scaled by, eg `2` for a two-pack tracked as single units. Minimum `0.01`. |
+
+Unlike `POST /api/products/{id}/urls`, which queues its scrapes, the update is
+synchronous:
+
+- A changed `url` scrapes the new page before the response is sent, so the
+  request can take up to 30 seconds.
+- If the new page cannot be resolved to a store or a price — or it no longer
+  lists the [variant](/products.html#variants) the listing tracks — the response
+  is `422` on `url` with `Unable to resolve a store or price for this URL`, and
+  nothing is saved, even when `price_factor` was sent in the same request.
+- A sent `price_factor` recalculates the listing's stored prices before the
+  response is sent, so the returned prices are already up to date.
+
+The response is `200` with the updated listing. A `404` means the product is not
+yours, or the listing is not one of the product's.
+
+Deleting a listing returns `204` with no body. **Deleting a listing also
+deletes every price recorded for it** — the product's other listings and their
+prices are untouched, and the product's price cache is refreshed before the
+response is sent. The same `404`s apply as for the edit.
+
+```json
+PUT /api/products/42/urls/7
+{
+  "price_factor": 2
+}
+```
+
+```json
+{
+  "data": {
+    "id": 7,
+    "url": "https://example.com/a",
+    "product_id": 42,
+    "store_id": 3,
+    "price_factor": 2,
+    "variant": null,
+    "created_at": "2026-12-12T10:30:00.000000Z",
+    "updated_at": "2026-12-12T10:31:12.000000Z"
+  },
+  "message": "Successfully Update Resource"
+}
+```
+
+```json
+DELETE /api/products/42/urls/7
+```
+
+```json
+HTTP/1.1 204 No Content
+```
+
 ### Tracking a variant
 
 `POST /api/products` and `POST /api/products/{id}/urls` accept an optional `variant`
@@ -402,6 +465,7 @@ matching endpoints without probing for a 4xx.
       "products_current_url": true,
       "products_sparse_fieldsets": true,
       "products_tags": true,
+      "products_urls_manage": true,
       "stores_filter_domain": true
     },
     "limits": {
