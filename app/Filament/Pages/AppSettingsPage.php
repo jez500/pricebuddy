@@ -321,6 +321,38 @@ class AppSettingsPage extends SettingsPage
             }
         }
 
+        return $this->keepAliExpressSecret($data);
+    }
+
+    /**
+     * Store the AliExpress app secret encrypted, and keep the stored one when the
+     * field is left blank.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function keepAliExpressSecret(array $data): array
+    {
+        $keyPath = self::INTEGRATED_SERVICES_KEY.'.'.IntegratedServices::AliExpress->value.'.app_secret';
+        $submitted = data_get($data, $keyPath);
+
+        if (filled($submitted)) {
+            try {
+                // Already-encrypted value: leave as-is (idempotent).
+                Crypt::decryptString($submitted);
+            } catch (DecryptException) {
+                data_set($data, $keyPath, Crypt::encryptString(trim((string) $submitted)));
+            }
+
+            return $data;
+        }
+
+        $stored = data_get(IntegrationHelper::getAliExpressSettings(), 'app_secret');
+
+        if (filled($stored) && is_array(data_get($data, self::INTEGRATED_SERVICES_KEY.'.'.IntegratedServices::AliExpress->value))) {
+            data_set($data, $keyPath, $stored);
+        }
+
         return $data;
     }
 
@@ -344,6 +376,7 @@ class AppSettingsPage extends SettingsPage
                         ->schema([
                             $this->getScrapeSection(),
                             $this->getSearXngSettings(),
+                            $this->getAliExpressSettings(),
                         ]),
 
                     Tabs\Tab::make(__('Notifications'))
@@ -738,6 +771,44 @@ class AppSettingsPage extends SettingsPage
                     ->default(SearchService::DEFAULT_MAX_PAGES),
             ],
             new HtmlString('Automatically search for additional products urls via <a href="https://searxng.org/" target="_blank">SearXng</a>'),
+        );
+    }
+
+    protected function getAliExpressSettings(): Section
+    {
+        return self::makeSettingsSection(
+            'AliExpress',
+            self::INTEGRATED_SERVICES_KEY,
+            IntegratedServices::AliExpress->value,
+            [
+                TextInput::make('app_key')
+                    ->label(__('App key'))
+                    ->hintIcon(Icons::Help->value, __('From your app in the AliExpress Open Platform console'))
+                    ->required(),
+                TextInput::make('app_secret')
+                    ->label(__('App secret'))
+                    ->password()
+                    ->revealable()
+                    ->helperText(__('Leave blank to keep the current key.'))
+                    ->required(fn (): bool => blank(data_get(IntegrationHelper::getAliExpressSettings(), 'app_secret'))),
+                TextInput::make('tracking_id')
+                    ->label(__('Tracking id'))
+                    ->hintIcon(Icons::Help->value, __('The tracking id of your AliExpress affiliate account'))
+                    ->required(),
+                TextInput::make('country')
+                    ->label(__('Ship to country'))
+                    ->placeholder('IT')
+                    ->hintIcon(Icons::Help->value, __('Two letter country code. Prices are those for buyers in this country'))
+                    ->length(2)
+                    ->nullable(),
+                TextInput::make('language')
+                    ->label(__('Language'))
+                    ->placeholder('EN')
+                    ->hintIcon(Icons::Help->value, __('Language of the product titles, eg EN, IT, DE'))
+                    ->maxLength(5)
+                    ->nullable(),
+            ],
+            new HtmlString(__('Read AliExpress prices from the <a href=":url" target="_blank">AliExpress affiliate API</a> with your own keys, instead of the product page.', ['url' => 'https://openservice.aliexpress.com/'])),
         );
     }
 

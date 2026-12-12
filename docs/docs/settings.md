@@ -144,6 +144,29 @@ returning results as JSON (See the [SearXNG documentation](https://docs.searxng.
 * By default SearchXNG returns 30 items per page but here you can set how many pages
   to process if you want more results. Default is 1.
 
+### AliExpress
+
+AliExpress product pages block scrapers, so PriceBuddy can read AliExpress
+prices from the [AliExpress affiliate API](https://openservice.aliexpress.com/)
+instead. There is nothing else to install: PriceBuddy calls the API itself, with
+your own keys.
+
+1. Join the [AliExpress affiliate program](https://portals.aliexpress.com/) and
+   note your **tracking id**.
+2. In the [AliExpress Open Platform console](https://openservice.aliexpress.com/)
+   create an app with the affiliate API and note its **app key** and **app secret**.
+3. In PriceBuddy go to *Settings > Scraping > AliExpress*, turn it on and enter
+   the app key, app secret and tracking id. Optionally set the ship to country
+   (eg `IT`), which decides the price you get, and the language of the titles.
+4. Create a store for AliExpress (eg domain `it.aliexpress.com`) with the currency
+   you want. Then add products with their normal AliExpress URL, eg
+   `https://it.aliexpress.com/item/1005003378019857.html`.
+
+Products on any AliExpress domain are then read from the API, priced in the
+store's currency; the store's scrape strategy is not used for them. The app
+secret is stored encrypted. The API allows about one call per second, so
+PriceBuddy spaces its calls. Errors from the API are in the logs.
+
 ### AI providers
 
 PriceBuddy can optionally use AI to recover missing prices and repair store

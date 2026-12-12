@@ -29,6 +29,25 @@ class IntegrationHelper
         return data_get(self::getSettings(), IntegratedServices::Ai->value, []);
     }
 
+    public static function getAliExpressSettings(): array
+    {
+        return data_get(self::getSettings(), IntegratedServices::AliExpress->value, []);
+    }
+
+    /**
+     * The AliExpress integration is on and has the app key, app secret and
+     * tracking id that every call needs.
+     */
+    public static function isAliExpressEnabled(): bool
+    {
+        $settings = self::getAliExpressSettings();
+
+        return (bool) data_get($settings, 'enabled', false)
+            && filled(data_get($settings, 'app_key'))
+            && filled(data_get($settings, 'app_secret'))
+            && filled(data_get($settings, 'tracking_id'));
+    }
+
     public static function isSearchEnabled(): bool
     {
         $searchSettings = self::getSearchSettings();

@@ -1059,5 +1059,15 @@
     "Unusual reading, left out": "Rilevamento anomalo, escluso",
     "View notes": "Vedi note",
     "[disabled], .is-sold-out or |aria-disabled": "[disabled], .is-sold-out o |aria-disabled",
-    "cookie1=value; cookie2=value": "cookie1=valore; cookie2=valore"
+    "cookie1=value; cookie2=value": "cookie1=valore; cookie2=valore",
+    "App key": "Chiave dell'app",
+    "App secret": "Segreto dell'app",
+    "From your app in the AliExpress Open Platform console": "Dalla tua app nella console di AliExpress Open Platform",
+    "Tracking id": "Tracking ID",
+    "The tracking id of your AliExpress affiliate account": "Il tracking ID del tuo account affiliato AliExpress",
+    "Ship to country": "Paese di spedizione",
+    "Two letter country code. Prices are those for buyers in this country": "Codice del paese di due lettere. I prezzi sono quelli per chi compra da questo paese",
+    "Language": "Lingua",
+    "Language of the product titles, eg EN, IT, DE": "Lingua dei titoli dei prodotti, es. EN, IT, DE",
+    "Read AliExpress prices from the <a href=\":url\" target=\"_blank\">AliExpress affiliate API</a> with your own keys, instead of the product page.": "Legge i prezzi di AliExpress dalla <a href=\":url\" target=\"_blank\">API affiliati di AliExpress</a> con le tue chiavi, invece che dalla pagina del prodotto."
 }
