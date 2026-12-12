@@ -71,6 +71,13 @@ class Store extends Model
      */
     public const array FETCH_URL_PLACEHOLDERS = ['{url}', '{raw_url}'];
 
+    /**
+     * Settings that belong to one PriceBuddy install, not to the store: the tax and
+     * shipping of whoever buys, and the address of the install's own fetch service.
+     * A shared store leaves them out and an import ignores them.
+     */
+    public const array NOT_SHARED_SETTINGS = ['price_adjustments', 'fetch_url_template'];
+
     protected $hidden = [
         'price_recalculation_run',
         'price_recalculation_started_at',
@@ -110,6 +117,11 @@ class Store extends Model
             if (! self::canChangePriceAdjustments()) {
                 $store->keepPriceAdjustments(new Store);
             }
+
+            // Only an admin sets the fetch URL template, see canChangeFetchUrlTemplate().
+            if (! self::canChangeFetchUrlTemplate()) {
+                $store->keepFetchUrlTemplate(new Store);
+            }
         });
 
         // The price adjustments cannot change while a recalculation is under way. Checked
@@ -122,6 +134,11 @@ class Store extends Model
 
             /** @var Store $saved */
             $saved = static::query()->whereKey($store->getKey())->lockForUpdate()->firstOrFail();
+
+            // A user who cannot change the fetch URL template keeps the saved one.
+            if (! self::canChangeFetchUrlTemplate()) {
+                $store->keepFetchUrlTemplate($saved);
+            }
 
             // A save that leaves them as it loaded them keeps the saved ones, so a store
             // loaded before they changed cannot put the old ones back. A user who cannot
@@ -495,6 +512,35 @@ class Store extends Model
         $user = auth()->user();
 
         return ! $user instanceof User || $user->isAdmin();
+    }
+
+    /**
+     * Stores are shared, and the fetch URL template sends every user's scrapes of the
+     * store to that address. So only an admin can change it. Jobs and the CLI have no
+     * logged-in user, and can.
+     */
+    public static function canChangeFetchUrlTemplate(): bool
+    {
+        $user = auth()->user();
+
+        return ! $user instanceof User || $user->isAdmin();
+    }
+
+    /**
+     * Put back the fetch URL template that $saved has (none for a new store).
+     */
+    public function keepFetchUrlTemplate(Store $saved): void
+    {
+        $settings = (array) $this->settings;
+        $template = data_get($saved->settings, 'fetch_url_template');
+
+        if (blank($template)) {
+            unset($settings['fetch_url_template']);
+        } else {
+            $settings['fetch_url_template'] = $template;
+        }
+
+        $this->settings = $settings;
     }
 
     /**

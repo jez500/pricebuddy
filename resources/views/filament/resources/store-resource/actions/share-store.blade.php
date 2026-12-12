@@ -7,8 +7,10 @@ $export = collect($record->toArray())
         'scrape_strategy',
         'settings',
     ])->toArray();
-// Price adjustments are the tax and shipping of whoever buys, not part of the store.
-\Illuminate\Support\Arr::forget($export, 'settings.price_adjustments');
+// Price adjustments and the fetch URL template belong to this install, not to the store.
+foreach (\App\Models\Store::NOT_SHARED_SETTINGS as $key) {
+    \Illuminate\Support\Arr::forget($export, 'settings.'.$key);
+}
 $export = json_encode($export, JSON_PRETTY_PRINT);
 @endphp
 <div>

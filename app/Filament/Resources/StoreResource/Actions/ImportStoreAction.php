@@ -5,6 +5,7 @@ namespace App\Filament\Resources\StoreResource\Actions;
 use App\Actions\CreateStoreAction;
 use App\Enums\Icons;
 use App\Filament\Resources\StoreResource;
+use App\Models\Store;
 use App\Rules\ImportStore;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -51,8 +52,10 @@ class ImportStoreAction extends Action
             $attributes = json_decode(data_get($data, 'json'), true);
             $editAfterSave = data_get($data, 'edit_after_save', false);
 
-            // Price adjustments are the tax and shipping of whoever buys, not part of the store.
-            Arr::forget($attributes, 'settings.price_adjustments');
+            // Price adjustments and the fetch URL template belong to one install, not to the store.
+            foreach (Store::NOT_SHARED_SETTINGS as $key) {
+                Arr::forget($attributes, 'settings.'.$key);
+            }
 
             if ($store = (new CreateStoreAction)($attributes)) {
                 $this->success();
