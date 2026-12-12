@@ -5,6 +5,8 @@ namespace Tests\Feature\Services;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\Url;
+use App\Models\User;
+use App\Services\AiConfigHealer;
 use App\Services\AliExpress\AliExpressApi;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\ScrapeUrl;
@@ -178,6 +180,38 @@ class ScrapeUrlAliExpressTest extends TestCase
         ScrapeUrl::new(self::PRODUCT_URL)->setMaxAttempts(1)->setSendUiNotifications(false)->scrape(['variant' => ['values' => ['Black']]]);
 
         Http::assertNotSent(fn (Request $request): bool => $request->url() === AliExpressApi::ENDPOINT);
+    }
+
+    public function test_the_wait_for_other_calls_keeps_to_the_callers_timeout(): void
+    {
+        $this->setIntegration();
+        $this->makeStore();
+        Http::fake([AliExpressApi::ENDPOINT => Http::response(self::apiResponse())]);
+
+        // Another worker is calling the API.
+        $lock = Cache::lock(AliExpressApi::LOCK_NAME, 60);
+        $lock->get();
+
+        $started = microtime(true);
+        $result = ScrapeUrl::new(self::PRODUCT_URL)->setMaxAttempts(1)->setSendUiNotifications(false)->setRequestTimeout(1)->scrape();
+        $lock->release();
+
+        $this->assertLessThan(5, microtime(true) - $started);
+        $this->assertTrue($result[ScrapeUrl::SCRAPE_FAILED_KEY]);
+        Http::assertNothingSent();
+    }
+
+    public function test_creating_a_product_does_not_heal_the_store_from_an_api_result(): void
+    {
+        $this->setIntegration();
+        $this->makeStore();
+        $this->actingAs(User::factory()->create());
+        $response = self::apiResponse();
+        data_set($response, 'aliexpress_affiliate_productdetail_get_response.resp_result.result.products.product.0.target_sale_price', null);
+        Http::fake([AliExpressApi::ENDPOINT => Http::response($response)]);
+        $this->mock(AiConfigHealer::class, fn ($mock) => $mock->shouldNotReceive('healStoreForUrl'));
+
+        $this->assertFalse(Url::createFromUrl(self::PRODUCT_URL, createStore: false));
     }
 
     public function test_without_the_integration_the_page_is_scraped(): void

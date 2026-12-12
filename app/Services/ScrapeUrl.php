@@ -411,7 +411,8 @@ class ScrapeUrl
         $currency = strtoupper($store->currency ?: CurrencyHelper::getCurrency());
 
         try {
-            $product = $api->product((string) AliExpressApi::productId($this->url), $currency);
+            // The caller's timeout covers the queue for the API too (eg meta extraction's budget).
+            $product = $api->product((string) AliExpressApi::productId($this->url), $currency, $this->getRequestTimeout());
 
             if ($product['price'] === null) {
                 throw new RuntimeException('AliExpress API gave no price for the product');

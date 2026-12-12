@@ -3,6 +3,7 @@
 namespace App\Services\AliExpress;
 
 use App\Services\Helpers\IntegrationHelper;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -28,6 +29,11 @@ class AliExpressApi
     public const float MIN_SECONDS_BETWEEN_CALLS = 1.1;
 
     protected const string LAST_CALL_CACHE_KEY = 'aliexpress_api_last_call';
+
+    /**
+     * The lock that lets one call through at a time, across queue workers.
+     */
+    public const string LOCK_NAME = 'aliexpress_api_call';
 
     public function __construct(
         protected string $appKey,
@@ -134,12 +140,18 @@ class AliExpressApi
     /**
      * The product with the given id, priced in the given currency.
      *
+     *
+     * @param  ?int  $timeout  Seconds the caller can wait in all, queue included. Defaults
+     *                         to the client's timeout.
      * @return array{product_id: string, title: ?string, price: ?float, currency: ?string, image: ?string, url: ?string, raw: array<string, mixed>}
      *
      * @throws RuntimeException When the API refuses the call or does not know the product.
+     * @throws LockTimeoutException When other calls take up all the time the caller has.
      */
-    public function product(string $productId, string $currency): array
+    public function product(string $productId, string $currency, ?int $timeout = null): array
     {
+        $deadline = microtime(true) + max(1, $timeout ?? $this->timeout);
+
         $parameters = [
             'app_key' => $this->appKey,
             'format' => 'json',
@@ -159,9 +171,9 @@ class AliExpressApi
 
         $parameters['sign'] = self::sign($this->appSecret, $parameters);
 
-        $response = $this->inTurn(fn (): Response => Http::asForm()
+        $response = $this->inTurn($deadline, fn (int $secondsLeft): Response => Http::asForm()
             ->acceptJson()
-            ->timeout($this->timeout)
+            ->timeout($secondsLeft)
             ->post(self::ENDPOINT, $parameters));
 
         if (! $response->successful()) {
@@ -206,26 +218,32 @@ class AliExpressApi
 
     /**
      * Send one call at a time, at least MIN_SECONDS_BETWEEN_CALLS after the previous
-     * one ended, across queue workers. The lock lasts as long as the request can.
+     * one ended, across queue workers. The wait for the lock and the request both fit
+     * in the time before $deadline; the lock lasts as long as the request can.
      *
      * @template T
      *
-     * @param  callable(): T  $send
+     * @param  callable(int): T  $send  Gets the seconds left for the request.
      * @return T
      */
-    protected function inTurn(callable $send): mixed
+    protected function inTurn(float $deadline, callable $send): mixed
     {
-        $lockSeconds = $this->timeout + 10;
+        $secondsLeft = fn (): float => $deadline - microtime(true);
+        $lockSeconds = (int) ceil($secondsLeft()) + 5;
 
-        return Cache::lock(self::LAST_CALL_CACHE_KEY.'_lock', $lockSeconds)->block($lockSeconds * 2, function () use ($send): mixed {
+        return Cache::lock(self::LOCK_NAME, $lockSeconds)->block(max(1, (int) floor($secondsLeft())), function () use ($send, $secondsLeft): mixed {
             $wait = self::MIN_SECONDS_BETWEEN_CALLS - (microtime(true) - (float) Cache::get(self::LAST_CALL_CACHE_KEY, 0));
 
             if ($wait > 0) {
                 usleep((int) ($wait * 1_000_000));
             }
 
+            if ($secondsLeft() < 1) {
+                throw new RuntimeException('No time left to call the AliExpress API');
+            }
+
             try {
-                return $send();
+                return $send((int) floor($secondsLeft()));
             } finally {
                 Cache::put(self::LAST_CALL_CACHE_KEY, microtime(true), 60);
             }
