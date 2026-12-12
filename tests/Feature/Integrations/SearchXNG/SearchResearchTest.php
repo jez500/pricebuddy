@@ -12,7 +12,9 @@ use App\Models\Store;
 use App\Models\UrlResearch;
 use App\Models\User;
 use App\Services\Helpers\IntegrationHelper;
+use App\Services\ScrapeUrl;
 use App\Services\SearchService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -106,9 +108,24 @@ class SearchResearchTest extends TestCase
         Livewire::test(CreateViaSearchTable::class, ['searchQuery' => 'air+pods'])
             ->callTableBulkAction(AddSearchResultUrlBulkAction::class, $actionableResults);
 
-        $product = Product::query()->where('title', 'air+pods')->first();
+        // The product takes the cleaned title of the first selected result, not the search query.
+        $selectedTitles = $actionableResults
+            ->map(fn (UrlResearch $result): ?string => ScrapeUrl::preSaveCleanTitle($result->getAttribute('title'), $result->store?->name))
+            ->all();
+
+        $product = Product::query()->latest('id')->first();
+        $this->assertNotSame('air+pods', $product->title);
+        $this->assertContains($product->title, $selectedTitles);
         $this->assertStringEndsWith('.jpg', $product->image);
         $this->assertSame(35.0, $product->current_price);
+    }
+
+    public function test_new_product_title_falls_back_to_the_search_query()
+    {
+        $result = new UrlResearch(['title' => '   ']);
+
+        $this->assertSame('air+pods', AddSearchResultUrlBulkAction::productTitle(new Collection([$result]), 'air+pods'));
+        $this->assertSame('air+pods', AddSearchResultUrlBulkAction::productTitle(new Collection, 'air+pods'));
     }
 
     public function test_results_table_escapes_the_store_name(): void

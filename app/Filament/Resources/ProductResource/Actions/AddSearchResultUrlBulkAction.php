@@ -7,6 +7,7 @@ use App\Enums\Icons;
 use App\Models\Product;
 use App\Models\Url;
 use App\Models\UrlResearch;
+use App\Services\ScrapeUrl;
 use Exception;
 use Filament\Actions\Concerns\CanCustomizeProcess;
 use Filament\Tables\Actions\BulkAction;
@@ -50,7 +51,7 @@ class AddSearchResultUrlBulkAction extends BulkAction
                     try {
                         /** @var Product $product */
                         $product = call_user_func(new CreateProductAction, [
-                            'title' => $searchQuery,
+                            'title' => self::productTitle($records, $searchQuery),
                         ]);
                     } catch (Exception $e) {
                         logger()->error('Failed to create product from search: '.$e->getMessage(), [
@@ -95,6 +96,22 @@ class AddSearchResultUrlBulkAction extends BulkAction
         });
 
         $this->deselectRecordsAfterCompletion();
+    }
+
+    /**
+     * The new product takes the title of the first selected result, cleaned like a
+     * scraped title, as the search query is often short or encoded (`air+pods`).
+     * The search query is used when the result has no title.
+     *
+     * @param  Collection<int, UrlResearch>  $records
+     */
+    public static function productTitle(Collection $records, ?string $searchQuery): ?string
+    {
+        /** @var ?UrlResearch $first */
+        $first = $records->first();
+        $title = ScrapeUrl::preSaveCleanTitle($first?->getAttribute('title'), $first?->store?->name);
+
+        return filled($title) ? $title : $searchQuery;
     }
 
     public function withSearchQuery(?string $searchQuery): self
