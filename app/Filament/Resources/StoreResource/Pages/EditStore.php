@@ -256,6 +256,14 @@ class EditStore extends EditRecord
         $store = $this->getRecord()->replicate();
         $store->forceFill($this->form->getRawState());
 
+        // The test scrape fetches from the template, so a user who cannot change it
+        // tests with the saved one, not one sent in the form state.
+        if (! Store::canChangeFetchUrlTemplate()) {
+            /** @var Store $saved */
+            $saved = $this->getRecord();
+            $store->keepFetchUrlTemplate($saved);
+        }
+
         return $store;
     }
 

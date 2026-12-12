@@ -6,6 +6,8 @@ use App\Enums\AiFeature;
 use App\Enums\Icons;
 use App\Enums\ScraperService;
 use App\Enums\ScraperStrategyType;
+use App\Models\Store;
+use App\Rules\StoreFetchUrlTemplate;
 use App\Services\Helpers\IntegrationHelper;
 use Filament\Forms\Components\Component;
 use Filament\Forms\Components\Radio;
@@ -94,6 +96,14 @@ trait HasScraperTrait
                 ->hidden(fn (Get $get) => $get('settings.scraper_service') !== ScraperService::Api->value)
                 ->rows(4)
                 ->placeholder("device=Desktop Firefox\nsleep=1000"),
+
+            TextInput::make('settings.fetch_url_template')
+                ->label(__('Fetch URL template'))
+                ->helperText(__('Optional. Read the pages from this address instead of the product URL, for example a service that calls the store API. Use {url} for the encoded product URL or {raw_url} for the URL as it is. Products keep their own URL.'))
+                ->placeholder('http://my-store-api:5005/product?url={url}')
+                ->rules(StoreFetchUrlTemplate::rules())
+                ->disabled(fn (): bool => ! Store::canChangeFetchUrlTemplate())
+                ->columnSpanFull(),
 
             Toggle::make('settings.ai_extraction_enabled')
                 ->label(__('Use AI to find a missing price'))

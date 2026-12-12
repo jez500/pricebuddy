@@ -11,14 +11,16 @@ use Jez500\WebScraperForLaravel\WebScraperApi;
  * place of WebScraperApi.
  *
  * The browser in the scraper service follows redirects and does its own DNS
- * lookups, so this check covers only the URL that the app sends.
+ * lookups, so this check covers only the URL that the app sends. For that reason
+ * the hosts of SCRAPER_ALLOWED_PRIVATE_HOSTS are not let through here: a listed
+ * host could redirect the browser to a private host that is not listed.
  */
 class GuardedWebScraperApi extends WebScraperApi
 {
     public function get(): self
     {
         try {
-            resolve(PublicUrlGuard::class)->assertPublic($this->url);
+            resolve(PublicUrlGuard::class)->assertPublic($this->url, allowListedHosts: false);
         } catch (UnsafeUrlException $e) {
             $this->body = '';
             $this->errors[] = [

@@ -524,6 +524,36 @@ is interchangeable with [Scrapper](https://github.com/amerkurev/scrapper) and wa
 If you are using Scrapper, it provides its own web interface for testing and debugging, if you're using
 the default `docker-compose.yml` you can access this at `http://localhost:3000`. 
 
+### Fetch URL template
+
+Some stores block scrapers, or give the price only through their API. For those you
+can run a small service of your own that returns the product data, and tell the store
+to read its pages from that service.
+
+PriceBuddy does not include or host such a service. Each install runs its own, with
+its own API keys if the store needs them, for example its own AliExpress affiliate
+keys. Do not point a template at a service that someone else runs. Set **Fetch URL template** to the service address,
+with a placeholder for the product URL:
+
+* `{url}` is replaced with the product URL, encoded for a query string.
+* `{raw_url}` is replaced with the product URL as it is.
+
+For example, with `http://aliexpress-api:5005/get-product?url={url}` the product
+`https://it.aliexpress.com/item/1005003378019857.html` is read from
+`http://aliexpress-api:5005/get-product?url=https%3A%2F%2Fit.aliexpress.com%2Fitem%2F1005003378019857.html`.
+
+Products keep the store's own URL, so the links, the browser extension and the
+duplicate check all work as usual. Only the request goes to the service. The
+strategies then read the service's response, for example with JSON Path or Regex.
+
+Stores are shared by every user of an install, so only an admin can set or change the
+template. It is not part of a [shared store](#sharing-a-store): whoever imports the store
+sets the address of their own service.
+
+If the service runs in your own network, the scrapers refuse it by default. Add its
+host to `SCRAPER_ALLOWED_PRIVATE_HOSTS`, see
+[private and internal hosts](/installation.html#private-and-internal-hosts).
+
 ## Auto store creation
 
 PriceBuddy can auto create stores for you given only the product URL. This works by
@@ -596,5 +626,6 @@ JSON by clicking the "Share" button. You can then give this JSON to others and t
 can import it into their PriceBuddy instance.
 
 The export leaves out the store's [price adjustments](#price-adjustments), because tax
-and shipping depend on where the buyer lives. An import ignores them too. The shipping
+and shipping depend on where the buyer lives, and its [fetch URL template](#fetch-url-template),
+because it is the address of a service of your own install. An import ignores them too. The shipping
 strategy is part of the export.

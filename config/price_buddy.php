@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\ScraperStrategyType;
+use App\Services\Scrapers\PublicUrlGuard;
 
 return [
     /*
@@ -35,6 +36,19 @@ return [
     |
     */
     'allow_private_scrape_hosts' => (bool) env('SCRAPER_ALLOW_PRIVATE_HOSTS', false),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Private hosts the scrapers may fetch.
+    |--------------------------------------------------------------------------
+    |
+    | A comma separated list of trusted private hosts, as `host` or `host:port`,
+    | that the scrapers may fetch while every other private host stays blocked.
+    | Use it for a service in your own network, such as the address in a store's
+    | fetch URL template. Eg `SCRAPER_ALLOWED_PRIVATE_HOSTS=aliexpress-api:5005`.
+    |
+    */
+    'allowed_private_scrape_hosts' => PublicUrlGuard::parseHostList(env('SCRAPER_ALLOWED_PRIVATE_HOSTS')),
 
     /*
     |--------------------------------------------------------------------------
