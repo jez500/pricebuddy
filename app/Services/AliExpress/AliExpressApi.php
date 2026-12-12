@@ -35,6 +35,11 @@ class AliExpressApi
      */
     public const string LOCK_NAME = 'aliexpress_api_call';
 
+    /**
+     * The least time left that still sends a call, see inTurn().
+     */
+    public const float MIN_SECONDS_FOR_A_CALL = 0.01;
+
     public function __construct(
         protected string $appKey,
         protected string $appSecret,
@@ -238,10 +243,11 @@ class AliExpressApi
                 usleep((int) ($wait * 1_000_000));
             }
 
-            // A fraction of a second is enough for a call that does not wait in line.
+            // A fraction of a second is enough for a call that does not wait in line. Below a
+            // millisecond curl would read the timeout as 0, which means no timeout at all.
             $left = $secondsLeft();
 
-            if ($left <= 0) {
+            if ($left < self::MIN_SECONDS_FOR_A_CALL) {
                 throw new RuntimeException('No time left to call the AliExpress API');
             }
 
