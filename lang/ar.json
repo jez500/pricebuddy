@@ -1060,5 +1060,7 @@
     "View notes": "عرض الملاحظات",
     "[disabled], .is-sold-out or |aria-disabled": "[disabled]، أو .is-sold-out أو |aria-disabled",
     "cookie1=value; cookie2=value": "cookie1=value; cookie2=value",
-    "Scraper provider \":key\" is not enabled": "مزوّد الكشط \":key\" غير مفعّل"
+    "Scraper provider \":key\" is not enabled": "مزوّد الكشط \":key\" غير مفعّل",
+    "Scraper providers": "مزودو الكشط",
+    "Paid or self-hosted services that fetch pages for a store. Turn one on here, then pick it as the scraper service of a store.": "خدمات مدفوعة أو مستضافة ذاتيًا تجلب الصفحات لمتجر. فعّل واحدة هنا، ثم اخترها كخدمة الكشط لمتجر."
 }

@@ -27,6 +27,7 @@ use App\Services\Helpers\ScheduleHelper;
 use App\Services\Helpers\SecretSettingsHelper;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\OllamaService;
+use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use App\Services\SearchService;
 use App\Settings\AppSettings;
 use Filament\Forms\Components\Actions;
@@ -279,12 +280,70 @@ class AppSettingsPage extends SettingsPage
     }
 
     /**
+     * Blank stored secrets so ciphertext is never sent to the browser.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data = parent::mutateFormDataBeforeFill($data);
+
+        foreach (app(ScraperProviderRegistry::class)->all() as $provider) {
+            foreach ($provider->secretFields() as $field) {
+                $path = $this->scraperProviderPath($provider->key(), $field);
+
+                if (filled(data_get($data, $path))) {
+                    data_set($data, $path, null);
+                }
+            }
+        }
+
+        return $data;
+    }
+
+    protected function scraperProviderPath(string $key, string $field): string
+    {
+        return self::INTEGRATED_SERVICES_KEY.'.'.IntegratedServices::ScraperProviders->value.".{$key}.{$field}";
+    }
+
+    /**
+     * Encrypt submitted provider secrets, keeping the stored value when blank.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function prepareScraperProviderSecrets(array $data): array
+    {
+        $stored = AppSettings::new()->toArray();
+
+        foreach (app(ScraperProviderRegistry::class)->all() as $provider) {
+            foreach ($provider->secretFields() as $field) {
+                $path = $this->scraperProviderPath($provider->key(), $field);
+                $storedValue = data_get($stored, $path);
+
+                $prepared = SecretSettingsHelper::prepareForSave(
+                    data_get($data, $path),
+                    is_string($storedValue) ? $storedValue : null
+                );
+
+                if (filled($prepared)) {
+                    data_set($data, $path, $prepared);
+                }
+            }
+        }
+
+        return $data;
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $data = $this->stampManualRates($data);
+        $data = $this->prepareScraperProviderSecrets($data);
 
         $existingProviders = collect(
             data_get(AppSettings::new()->toArray(), 'integrated_services.ai.providers', [])
@@ -332,6 +391,7 @@ class AppSettingsPage extends SettingsPage
                         ->schema([
                             $this->getScrapeSection(),
                             $this->getSearXngSettings(),
+                            ...$this->getScraperProviderSettings(),
                         ]),
 
                     Tabs\Tab::make(__('Notifications'))
@@ -668,6 +728,55 @@ class AppSettingsPage extends SettingsPage
             ],
             __('Push notifications via ntfy. Each user subscribes to their own topic in their profile.'),
         );
+    }
+
+    /**
+     * One collapsible section per registered scraper provider, none when there are no providers.
+     *
+     * @return array<int, Section>
+     */
+    protected function getScraperProviderSettings(): array
+    {
+        $providers = app(ScraperProviderRegistry::class)->all();
+
+        if ($providers === []) {
+            return [];
+        }
+
+        $sections = collect($providers)
+            ->map(fn ($provider): Section => self::makeSettingsSection(
+                $provider->label(),
+                self::INTEGRATED_SERVICES_KEY.'.'.IntegratedServices::ScraperProviders->value,
+                $provider->key(),
+                $this->prepareProviderFields($provider->settingsFields(), $provider->secretFields()),
+                $provider->description(),
+            )->collapsible())
+            ->values()
+            ->all();
+
+        return [
+            Section::make(__('Scraper providers'))
+                ->description(__('Paid or self-hosted services that fetch pages for a store. Turn one on here, then pick it as the scraper service of a store.'))
+                ->schema($sections),
+        ];
+    }
+
+    /**
+     * Mask secret inputs and tell the user a blank value keeps the stored one.
+     *
+     * @param  array<int, mixed>  $fields
+     * @param  array<int, string>  $secretFields
+     * @return array<int, mixed>
+     */
+    protected function prepareProviderFields(array $fields, array $secretFields): array
+    {
+        foreach ($fields as $field) {
+            if ($field instanceof TextInput && in_array($field->getName(), $secretFields, true)) {
+                $field->password()->revealable()->helperText(__('Leave blank to keep the current key.'));
+            }
+        }
+
+        return $fields;
     }
 
     protected function getSearXngSettings(): Section

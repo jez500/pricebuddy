@@ -58,7 +58,9 @@ abstract class AbstractScraperProvider implements ScraperProvider
 
         foreach ($this->secretFields() as $field) {
             if (array_key_exists($field, $settings)) {
-                $settings[$field] = SecretSettingsHelper::decrypt($settings[$field]);
+                $settings[$field] = SecretSettingsHelper::decrypt(
+                    is_string($settings[$field]) ? $settings[$field] : null
+                );
             }
         }
 

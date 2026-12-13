@@ -128,4 +128,13 @@ class ScraperProviderRegistryTest extends TestCase
 
         $this->assertSame('k', app(SecretFakeProvider::class)->setting('api_key'));
     }
+
+    public function test_a_non_string_stored_secret_yields_null(): void
+    {
+        $provider = new SecretFakeProvider;
+
+        $this->setProviderSettings(['enabled' => true, 'api_key' => ['not', 'a', 'string']]);
+
+        $this->assertNull($provider->settings()['api_key']);
+    }
 }

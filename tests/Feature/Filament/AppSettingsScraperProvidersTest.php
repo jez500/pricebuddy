@@ -1,0 +1,112 @@
+<?php
+
+namespace Tests\Feature\Filament;
+
+use App\Filament\Pages\AppSettingsPage;
+use App\Models\User;
+use App\Services\Helpers\IntegrationHelper;
+use App\Services\Helpers\SettingsHelper;
+use App\Services\Scrapers\Providers\ScraperProviderRegistry;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Once;
+use Livewire\Livewire;
+use Tests\Fakes\FakeSecretScraperProvider;
+use Tests\TestCase;
+
+class AppSettingsScraperProvidersTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const ENABLED = 'integrated_services.scraper_providers.fake_provider.enabled';
+
+    private const API_KEY = 'integrated_services.scraper_providers.fake_provider.api_key';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        SettingsHelper::setSetting('integrated_services', []);
+        $this->flushSettings();
+
+        $registry = new ScraperProviderRegistry;
+        $registry->register(FakeSecretScraperProvider::class);
+        $this->app->instance(ScraperProviderRegistry::class, $registry);
+
+        $this->actingAs(User::factory()->admin()->create());
+    }
+
+    protected function tearDown(): void
+    {
+        SettingsHelper::$settings = null;
+        Once::flush();
+
+        parent::tearDown();
+    }
+
+    private function flushSettings(): void
+    {
+        SettingsHelper::$settings = null;
+        Cache::flush();
+        Once::flush();
+    }
+
+    private function storedKey(): ?string
+    {
+        $this->flushSettings();
+
+        return data_get(IntegrationHelper::getScraperProviderSettings('fake_provider'), 'api_key');
+    }
+
+    private function saveKey(string $key): void
+    {
+        Livewire::test(AppSettingsPage::class)
+            ->fillForm([self::ENABLED => true, self::API_KEY => $key])
+            ->call('save')
+            ->assertHasNoFormErrors();
+    }
+
+    public function test_the_scraping_tab_shows_each_registered_provider(): void
+    {
+        Livewire::test(AppSettingsPage::class)
+            ->assertSee('Scraper providers')
+            ->assertSee('Fake provider');
+    }
+
+    public function test_saving_encrypts_a_secret_field(): void
+    {
+        $this->saveKey('secret-1');
+
+        $stored = $this->storedKey();
+        $this->assertNotSame('secret-1', $stored);
+        $this->assertSame('secret-1', Crypt::decryptString($stored));
+    }
+
+    public function test_a_blank_secret_keeps_the_stored_value(): void
+    {
+        $this->saveKey('secret-1');
+        $this->saveKey('');
+
+        $this->assertSame('secret-1', Crypt::decryptString($this->storedKey()));
+    }
+
+    public function test_the_form_does_not_send_the_stored_secret_back(): void
+    {
+        $this->saveKey('secret-1');
+        $this->flushSettings();
+
+        Livewire::test(AppSettingsPage::class)
+            ->assertSet('data.integrated_services.scraper_providers.fake_provider.api_key', null)
+            ->assertSet('data.integrated_services.scraper_providers.fake_provider.enabled', true);
+    }
+
+    public function test_with_no_providers_registered_the_section_is_hidden(): void
+    {
+        $this->app->instance(ScraperProviderRegistry::class, new ScraperProviderRegistry);
+
+        Livewire::test(AppSettingsPage::class)
+            ->assertDontSee('Scraper providers')
+            ->assertDontSee('Fake provider');
+    }
+}

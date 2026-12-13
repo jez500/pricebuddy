@@ -42,7 +42,7 @@ class SecretSettingsHelper
         try {
             return Crypt::decryptString($value);
         } catch (Throwable) {
-            Log::warning('AI provider API key could not be decrypted; check APP_KEY and the stored credentials.');
+            Log::warning('A stored secret setting could not be decrypted; check APP_KEY and the stored credentials.');
 
             return null;
         }
