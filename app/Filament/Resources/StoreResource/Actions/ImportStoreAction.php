@@ -57,9 +57,12 @@ class ImportStoreAction extends Action
             // Price adjustments are the tax and shipping of whoever buys, not part of the store.
             Arr::forget($attributes, 'settings.price_adjustments');
 
+            $requestedService = data_get($attributes, 'settings.scraper_service');
+
             if ($store = (new CreateStoreAction)($attributes)) {
                 $this->success();
                 self::warnWhenProviderIsNotEnabled($store);
+                self::warnWhenBilledProviderWasDropped($store, $requestedService);
 
                 if ($editAfterSave) {
                     $this->redirect(StoreResource::getUrl('edit', ['record' => $store]));
@@ -70,6 +73,29 @@ class ImportStoreAction extends Action
                 $this->failure();
             }
         });
+    }
+
+    /**
+     * Only an admin puts a store on a billed provider, so a non-admin import saves the
+     * store with the default service instead (see Store::booted()). Say so.
+     */
+    protected static function warnWhenBilledProviderWasDropped(Store $store, mixed $requestedService): void
+    {
+        if (! is_string($requestedService) || $requestedService === $store->scraper_service) {
+            return;
+        }
+
+        $provider = resolve(ScraperProviderRegistry::class)->get($requestedService);
+
+        if ($provider === null || ! $provider->isBilled()) {
+            return;
+        }
+
+        Notification::make()
+            ->warning()
+            ->title(__('Only an admin can put a store on the paid scraper provider :provider. The store was imported with the default scraper service. Ask an admin to change it.', ['provider' => $provider->label()]))
+            ->persistent()
+            ->send();
     }
 
     /**

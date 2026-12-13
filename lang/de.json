@@ -1088,5 +1088,6 @@
     ":provider API credits are used up (402), top up at :url to resume checks": "Das Guthaben der :provider-API ist aufgebraucht (402). Lade es unter :url auf, um die Prüfungen fortzusetzen",
     ":provider API rate limit reached (429), try again later": "Das Anfragelimit der :provider-API ist erreicht (429). Versuche es später erneut",
     ":provider API could not find this product (404)": "Die :provider-API hat dieses Produkt nicht gefunden (404)",
-    "Only an admin can change the options of a paid scraper provider.": "Nur ein Admin kann die Optionen eines kostenpflichtigen Scraper-Anbieters ändern."
+    "Only an admin can change the options of a paid scraper provider.": "Nur ein Admin kann die Optionen eines kostenpflichtigen Scraper-Anbieters ändern.",
+    "Only an admin can put a store on the paid scraper provider :provider. The store was imported with the default scraper service. Ask an admin to change it.": "Nur ein Admin kann einen Shop auf den kostenpflichtigen Scraper-Anbieter :provider setzen. Der Shop wurde mit dem Standard-Scraper-Dienst importiert. Bitte einen Admin, ihn zu ändern."
 }

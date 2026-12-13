@@ -419,6 +419,28 @@ class ScraperProviderStoreTest extends TestCase
         $this->assertSame('http', Store::query()->where('name', 'Imported')->firstOrFail()->scraper_service);
     }
 
+    public function test_import_by_a_non_admin_warns_that_the_billed_provider_was_dropped(): void
+    {
+        $this->actingAsUser();
+
+        Livewire::test(ListStores::class)
+            ->callAction('import_store', data: ['json' => $this->importJson(['scraper_service' => self::PROVIDER])])
+            ->assertHasNoActionErrors()
+            ->assertNotified(__('Only an admin can put a store on the paid scraper provider :provider. The store was imported with the default scraper service. Ask an admin to change it.', ['provider' => 'Fake provider']));
+    }
+
+    public function test_import_by_an_admin_does_not_warn_about_a_dropped_provider(): void
+    {
+        $this->actingAsAdmin();
+
+        Livewire::test(ListStores::class)
+            ->callAction('import_store', data: ['json' => $this->importJson(['scraper_service' => self::PROVIDER])])
+            ->assertHasNoActionErrors()
+            ->assertNotNotified(__('Only an admin can put a store on the paid scraper provider :provider. The store was imported with the default scraper service. Ask an admin to change it.', ['provider' => 'Fake provider']));
+
+        $this->assertSame(self::PROVIDER, Store::query()->where('name', 'Imported')->firstOrFail()->scraper_service);
+    }
+
     public function test_stores_table_renders_a_provider_store(): void
     {
         $this->actingAsAdmin();
