@@ -19,6 +19,8 @@ use App\Services\Helpers\QueueHelper;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\Oidc\OidcClaims;
 use App\Services\Scrapers\GuardedWebScraperApi;
+use App\Services\Scrapers\Providers\ScraperProviderRegistry;
+use App\Services\Scrapers\ScraperFactory;
 use App\Services\Scrapers\Utf8WebScraperHttp;
 use ChrisReedIO\Socialment\Models\ConnectedAccount;
 use Filament\Facades\Filament;
@@ -44,6 +46,9 @@ class AppServiceProvider extends ServiceProvider
         // Convert scraped pages to UTF-8 before they are cached (#203).
         $this->app->bind(WebScraperHttp::class, Utf8WebScraperHttp::class);
         $this->app->bind(WebScraperApi::class, GuardedWebScraperApi::class);
+
+        $this->app->singleton(ScraperProviderRegistry::class);
+        $this->app->singleton('web_scraper', fn ($app) => new ScraperFactory($app->make(ScraperProviderRegistry::class)));
 
         // Scoped so loaded exchange rates are dropped between requests and queued jobs.
         $this->app->scoped(CurrencyConverter::class);

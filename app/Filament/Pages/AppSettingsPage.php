@@ -24,6 +24,7 @@ use App\Services\Helpers\CurrencyHelper;
 use App\Services\Helpers\IntegrationHelper;
 use App\Services\Helpers\LocaleHelper;
 use App\Services\Helpers\ScheduleHelper;
+use App\Services\Helpers\SecretSettingsHelper;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\OllamaService;
 use App\Services\SearchService;
@@ -44,10 +45,8 @@ use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 use Filament\Pages\SettingsPage;
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Once;
 use Illuminate\Support\Str;
@@ -302,22 +301,11 @@ class AppSettingsPage extends SettingsPage
             $keyPath = "integrated_services.ai.providers.{$index}.api_key";
             $submitted = data_get($data, $keyPath);
 
-            if (filled($submitted)) {
-                try {
-                    // Already-encrypted value — leave as-is (idempotent).
-                    Crypt::decryptString($submitted);
-                } catch (DecryptException) {
-                    data_set($data, $keyPath, Crypt::encryptString($submitted));
-                }
-
-                continue;
-            }
-
-            // Blank submission: restore the stored ciphertext for this provider id.
             $storedKey = $existingProviders->firstWhere('id', $provider['id'] ?? null)['api_key'] ?? null;
+            $prepared = SecretSettingsHelper::prepareForSave($submitted, $storedKey);
 
-            if (filled($storedKey)) {
-                data_set($data, $keyPath, $storedKey);
+            if (filled($prepared)) {
+                data_set($data, $keyPath, $prepared);
             }
         }
 

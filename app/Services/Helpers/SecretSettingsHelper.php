@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Services\Helpers;
+
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+class SecretSettingsHelper
+{
+    /**
+     * Prepare a submitted secret for storage.
+     *
+     * A filled value that already decrypts is kept, a filled plain value is
+     * encrypted, and a blank value keeps the stored ciphertext.
+     */
+    public static function prepareForSave(mixed $submitted, ?string $stored): ?string
+    {
+        if (blank($submitted)) {
+            return $stored;
+        }
+
+        try {
+            Crypt::decryptString($submitted);
+
+            return $submitted;
+        } catch (DecryptException) {
+            return Crypt::encryptString($submitted);
+        }
+    }
+
+    /**
+     * Decrypt a stored secret, null when blank or undecryptable.
+     */
+    public static function decrypt(?string $value): ?string
+    {
+        if (blank($value)) {
+            return null;
+        }
+
+        try {
+            return Crypt::decryptString($value);
+        } catch (Throwable) {
+            Log::warning('AI provider API key could not be decrypted; check APP_KEY and the stored credentials.');
+
+            return null;
+        }
+    }
+}

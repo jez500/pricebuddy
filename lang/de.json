@@ -1013,5 +1013,6 @@
     "Your own Discord channel webhook. Leave blank to use the default from settings.": "Dein eigener Discord-Kanal-Webhook. Leer lassen für den Standard aus den Einstellungen.",
     "Your personal Telegram chat ID. Message @userinfobot to find it, and remember to start a chat with the bot first.": "Deine persönliche Telegram-Chat-ID. Schreib @userinfobot, um sie herauszufinden, und starte zuerst einen Chat mit dem Bot.",
     "Your target": "Dein Ziel",
-    "Your target price": "Dein Zielpreis"
+    "Your target price": "Dein Zielpreis",
+    "Scraper provider \":key\" is not enabled": "Scraper-Anbieter \":key\" ist nicht aktiviert"
 }

@@ -1,0 +1,58 @@
+<?php
+
+namespace Tests\Fakes;
+
+use App\Services\Scrapers\Providers\AbstractScraperProvider;
+use Jez500\WebScraperForLaravel\Facades\WebScraper;
+use Jez500\WebScraperForLaravel\WebScraperInterface;
+
+class FakeScraperProvider extends AbstractScraperProvider
+{
+    public bool $billed = true;
+
+    public bool $html = true;
+
+    public bool $supports = true;
+
+    public ?WebScraperInterface $scraper = null;
+
+    public function key(): string
+    {
+        return 'fake_provider';
+    }
+
+    public function label(): string
+    {
+        return 'Fake provider';
+    }
+
+    public function description(): string
+    {
+        return 'A fake scraper provider for tests';
+    }
+
+    public function settingsFields(): array
+    {
+        return [];
+    }
+
+    public function supportsUrl(string $url): bool
+    {
+        return $this->supports;
+    }
+
+    public function isBilled(): bool
+    {
+        return $this->billed;
+    }
+
+    public function returnsHtml(): bool
+    {
+        return $this->html;
+    }
+
+    public function makeScraper(): WebScraperInterface
+    {
+        return $this->scraper ??= WebScraper::make('fake');
+    }
+}
