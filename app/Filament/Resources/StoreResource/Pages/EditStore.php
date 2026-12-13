@@ -215,9 +215,33 @@ class EditStore extends EditRecord
         ];
     }
 
+    /**
+     * Healing rewrites page selectors. A provider that returns no HTML has none, so warn
+     * and return true.
+     */
+    protected function refuseHealingForProvider(): bool
+    {
+        $store = $this->buildUnsavedStore();
+
+        if (! $store->ai_self_healing_disabled || data_get($store->settings, 'ai_self_healing_disabled')) {
+            return false;
+        }
+
+        Notification::make()
+            ->title(__('AI healing does not apply to this scraper provider, because it reads no page selectors.'))
+            ->warning()
+            ->send();
+
+        return true;
+    }
+
     public function previewSelfHeal(?string $url = null): void
     {
         $this->authorizeAccess();
+
+        if ($this->refuseHealingForProvider()) {
+            return;
+        }
 
         // Default to the URL that was actually scraped (set by runScrape), so a heal
         // triggered after clicking a product shortcut works even though that path does
@@ -249,7 +273,7 @@ class EditStore extends EditRecord
     {
         $this->authorizeAccess();
 
-        if (blank($this->healPreview)) {
+        if (blank($this->healPreview) || $this->refuseHealingForProvider()) {
             return;
         }
 

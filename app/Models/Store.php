@@ -14,6 +14,7 @@ use App\Jobs\RefreshStoreProductCaches;
 use App\Services\Ai\StoreHints;
 use App\Services\Helpers\CurrencyHelper;
 use App\Services\Helpers\ScraperServiceOptions;
+use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use Carbon\CarbonInterface;
 use Closure;
 use Database\Factories\StoreFactory;
@@ -317,7 +318,8 @@ class Store extends Model
     public function aiSelfHealingDisabled(): Attribute
     {
         return Attribute::make(
-            get: fn (): bool => (bool) data_get($this->settings, 'ai_self_healing_disabled', false),
+            get: fn (): bool => (bool) data_get($this->settings, 'ai_self_healing_disabled', false)
+                || resolve(ScraperProviderRegistry::class)->get($this->scraper_service)?->returnsHtml() === false,
         );
     }
 

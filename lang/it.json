@@ -1071,5 +1071,8 @@
     "One option per line. Options: :options": "Un'opzione per riga. Opzioni: :options",
     "The scraper provider :provider is not enabled. Turn it on in the settings to scrape this store.": "Il provider di scraping :provider non è attivato. Attivalo nelle impostazioni per analizzare questo negozio.",
     "Only an admin can use a paid scraper provider.": "Solo un amministratore può usare un provider di scraping a pagamento.",
-    "This scraper service is not available.": "Questo servizio di scraping non è disponibile."
+    "This scraper service is not available.": "Questo servizio di scraping non è disponibile.",
+    "Scraper provider \":key\" is not registered": "Il provider di scraping \":key\" non è registrato",
+    "This scraper provider cannot read this URL": "Questo provider di scraping non può leggere questo URL",
+    "AI healing does not apply to this scraper provider, because it reads no page selectors.": "La riparazione con IA non si applica a questo provider di scraping, perché non legge selettori di pagina."
 }

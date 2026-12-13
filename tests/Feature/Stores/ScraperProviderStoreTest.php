@@ -17,9 +17,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Once;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
-use Jez500\WebScraperForLaravel\WebScraperFake;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use Tests\Fakes\CountingWebScraper;
 use Tests\Fakes\FakeScraperProvider;
 use Tests\TestCase;
 
@@ -450,20 +450,5 @@ class ScraperProviderStoreTest extends TestCase
             ->assertJsonValidationErrors(['store.settings.scraper_service' => 'Only an admin can use a paid scraper provider.']);
 
         $this->assertSame(0, CountingWebScraper::$gets);
-    }
-}
-
-/**
- * A fake scraper that counts its requests.
- */
-class CountingWebScraper extends WebScraperFake
-{
-    public static int $gets = 0;
-
-    public function get(): self
-    {
-        self::$gets++;
-
-        return $this;
     }
 }

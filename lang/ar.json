@@ -1071,5 +1071,8 @@
     "One option per line. Options: :options": "خيار واحد في كل سطر. الخيارات: :options",
     "The scraper provider :provider is not enabled. Turn it on in the settings to scrape this store.": "مزوّد الاستخراج :provider غير مفعّل. فعّله في الإعدادات لاستخراج بيانات هذا المتجر.",
     "Only an admin can use a paid scraper provider.": "يمكن للمسؤول فقط استخدام مزوّد استخراج مدفوع.",
-    "This scraper service is not available.": "خدمة الاستخراج هذه غير متاحة."
+    "This scraper service is not available.": "خدمة الاستخراج هذه غير متاحة.",
+    "Scraper provider \":key\" is not registered": "مزود الكشط \":key\" غير مسجل",
+    "This scraper provider cannot read this URL": "لا يستطيع مزود الكشط هذا قراءة هذا الرابط",
+    "AI healing does not apply to this scraper provider, because it reads no page selectors.": "لا ينطبق الإصلاح بالذكاء الاصطناعي على مزود الكشط هذا لأنه لا يقرأ محددات الصفحة."
 }

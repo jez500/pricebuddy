@@ -16,6 +16,8 @@ class FakeScraperProvider extends AbstractScraperProvider
 
     public ?WebScraperInterface $scraper = null;
 
+    public ?int $timeout = null;
+
     public function key(): string
     {
         return 'fake_provider';
@@ -49,6 +51,11 @@ class FakeScraperProvider extends AbstractScraperProvider
     public function returnsHtml(): bool
     {
         return $this->html;
+    }
+
+    public function requestTimeout(): ?int
+    {
+        return $this->timeout;
     }
 
     public function makeScraper(): WebScraperInterface
