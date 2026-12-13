@@ -29,7 +29,7 @@ class MetaExtractionRequest extends FormRequest
             'store.domains' => ['sometimes', 'array'],
             'store.domains.*.domain' => ['required_with:store.domains', 'string'],
             'store.settings' => ['sometimes', 'array'],
-            'store.settings.scraper_service' => ['sometimes', 'string', Rule::in(ScraperServiceOptions::values())],
+            'store.settings.scraper_service' => ['sometimes', 'string', Rule::in(ScraperServiceOptions::values()), ScraperServiceOptions::billedUseRule()],
             'store.settings.scraper_service_settings' => ['nullable', 'string'],
             'store.settings.locale_settings.locale' => ['sometimes', 'string'],
             'store.settings.locale_settings.currency' => ['sometimes', 'string'],

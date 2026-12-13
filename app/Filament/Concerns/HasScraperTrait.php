@@ -68,10 +68,13 @@ trait HasScraperTrait
         ];
     }
 
-    protected static function getScraperSettings(): Section
+    /**
+     * @param  bool  $withProviders  Offer the scraper providers. Only stores use them.
+     */
+    protected static function getScraperSettings(bool $withProviders = false): Section
     {
         return Section::make(__('Scraper service'))
-            ->schema(self::getScraperSettingsFields())
+            ->schema(self::getScraperSettingsFields($withProviders))
             ->description(__('How pages are downloaded'))
             ->columns(2);
     }
@@ -96,24 +99,31 @@ trait HasScraperTrait
     }
 
     /**
+     * @param  bool  $withProviders  Offer the scraper providers. Only stores use them;
+     *                               product sources keep `http` and `api`.
      * @return array<int, Component>
      */
-    protected static function getScraperSettingsFields(): array
+    protected static function getScraperSettingsFields(bool $withProviders = false): array
     {
+        $isProvider = fn (Get $get): bool => $withProviders && ScraperServiceOptions::isProvider($get('settings.scraper_service'));
+
         return [
             Radio::make('settings.scraper_service')
                 ->label(__('Scraper service'))
-                ->options(fn (?Model $record): array => ScraperServiceOptions::options(data_get($record, 'settings.scraper_service')))
-                ->descriptions(fn (): array => ScraperServiceOptions::descriptions())
-                ->disableOptionWhen(fn (string $value): bool => in_array($value, ScraperServiceOptions::disabledFor(auth()->user()), true))
+                ->options(fn (?Model $record): array => $withProviders
+                    ? ScraperServiceOptions::options(data_get($record, 'settings.scraper_service'))
+                    : ScraperServiceOptions::builtInOptions())
+                ->descriptions(fn (): array => $withProviders
+                    ? ScraperServiceOptions::descriptions()
+                    : array_intersect_key(ScraperServiceOptions::descriptions(), ScraperServiceOptions::builtInOptions()))
+                ->disableOptionWhen(fn (string $value): bool => $withProviders && in_array($value, ScraperServiceOptions::disabledFor(auth()->user()), true))
                 ->reactive()
                 ->default(ScraperService::Http),
 
             Textarea::make('settings.scraper_service_settings')
-                ->label(fn (Get $get): string => ScraperServiceOptions::isProvider($get('settings.scraper_service')) ? __('Provider options') : __('Browser options'))
-                ->hint(fn (Get $get): HtmlString => self::scraperServiceSettingsHint($get('settings.scraper_service')))
-                ->hidden(fn (Get $get): bool => $get('settings.scraper_service') !== ScraperService::Api->value
-                    && ! ScraperServiceOptions::isProvider($get('settings.scraper_service')))
+                ->label(fn (Get $get): string => $isProvider($get) ? __('Provider options') : __('Browser options'))
+                ->hint(fn (Get $get): HtmlString => self::scraperServiceSettingsHint($isProvider($get) ? $get('settings.scraper_service') : null))
+                ->hidden(fn (Get $get): bool => $get('settings.scraper_service') !== ScraperService::Api->value && ! $isProvider($get))
                 ->rows(4)
                 ->placeholder(fn (Get $get): ?string => $get('settings.scraper_service') === ScraperService::Api->value ? "device=Desktop Firefox\nsleep=1000" : null),
 

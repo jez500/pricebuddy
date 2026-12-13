@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Stores;
 
+use App\Filament\Resources\ProductSourceResource\Pages\CreateProductSource;
 use App\Filament\Resources\StoreResource\Pages\EditStore;
 use App\Filament\Resources\StoreResource\Pages\ListStores;
 use App\Models\Store;
@@ -10,10 +11,13 @@ use App\Services\AiConfigHealer;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Once;
+use Jez500\WebScraperForLaravel\Facades\WebScraper;
+use Jez500\WebScraperForLaravel\WebScraperFake;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\Fakes\FakeScraperProvider;
@@ -34,6 +38,13 @@ class ScraperProviderStoreTest extends TestCase
         $registry = new ScraperProviderRegistry;
         $registry->register(FakeScraperProvider::class);
         $this->app->instance(ScraperProviderRegistry::class, $registry);
+        $this->app->forgetInstance('web_scraper');
+        WebScraper::clearResolvedInstance('web_scraper');
+
+        CountingWebScraper::$gets = 0;
+        $provider = $registry->get(self::PROVIDER);
+        $this->assertInstanceOf(FakeScraperProvider::class, $provider);
+        $provider->scraper = (new CountingWebScraper)->setBody('<html><head><title>Widget</title></head><body><span class="price">$9.99</span></body></html>');
 
         $this->setProviderEnabled(true);
     }
@@ -98,6 +109,17 @@ class ScraperProviderStoreTest extends TestCase
         $this->assertInstanceOf(Radio::class, $radio);
 
         return $radio;
+    }
+
+    private function mountedScraperSelect(Testable $livewire): Select
+    {
+        $form = $livewire->instance()->getMountedActionForm();
+        $this->assertNotNull($form);
+        $select = collect($form->getFlatComponents(withHidden: true))
+            ->first(fn ($component): bool => $component instanceof Select && $component->getName() === 'test_scraper');
+        $this->assertInstanceOf(Select::class, $select);
+
+        return $select;
     }
 
     /**
@@ -340,5 +362,108 @@ class ScraperProviderStoreTest extends TestCase
             ->set('healPreview', $preview)
             ->call('applySelfHeal')
             ->assertFormSet(['settings.scraper_service' => 'api']);
+    }
+
+    public function test_product_source_form_offers_only_http_and_api(): void
+    {
+        $this->actingAsAdmin();
+
+        $radio = Livewire::test(CreateProductSource::class)->instance()->form->getComponent('data.settings.scraper_service');
+        $this->assertInstanceOf(Radio::class, $radio);
+
+        $this->assertSame(['http', 'api'], array_keys($radio->getOptions()));
+    }
+
+    public function test_product_source_api_rejects_a_provider_key(): void
+    {
+        $this->withApiToken(User::factory()->admin()->create());
+
+        $this->postJson('/api/product-sources', [
+            'name' => 'Source',
+            'settings' => ['scraper_service' => self::PROVIDER],
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['settings.scraper_service']);
+    }
+
+    public function test_non_admin_test_scrape_with_a_billed_provider_is_refused(): void
+    {
+        $store = $this->store();
+        $this->actingAsUser();
+
+        $livewire = $this->editStore($store)->mountAction('test');
+        $this->assertTrue($this->mountedScraperSelect($livewire)->isOptionDisabled(self::PROVIDER, 'Fake provider'));
+
+        $livewire
+            ->call('runScrape', 'https://example.com/p', self::PROVIDER)
+            ->assertNotified('Only an admin can use a paid scraper provider.');
+
+        $this->assertSame(0, CountingWebScraper::$gets);
+        $this->assertNull($livewire->get('testScrapeResult'));
+    }
+
+    public function test_test_scrape_with_an_unregistered_key_is_refused(): void
+    {
+        $store = $this->store();
+        $this->actingAsAdmin();
+
+        $this->editStore($store)
+            ->call('runScrape', 'https://example.com/p', 'nope')
+            ->assertNotified('This scraper service is not available.')
+            ->assertSet('testScrapeResult', null);
+    }
+
+    public function test_non_admin_can_test_scrape_with_the_store_s_own_billed_provider(): void
+    {
+        $store = $this->store(self::PROVIDER);
+        $this->actingAsUser();
+
+        $livewire = $this->editStore($store)->mountAction('test');
+        $this->assertFalse($this->mountedScraperSelect($livewire)->isOptionDisabled(self::PROVIDER, 'Fake provider'));
+
+        $livewire->call('runScrape', 'https://example.com/p', self::PROVIDER);
+
+        $this->assertGreaterThan(0, CountingWebScraper::$gets);
+        $this->assertNotNull($livewire->get('testScrapeResult'));
+    }
+
+    public function test_admin_can_test_scrape_with_a_billed_provider(): void
+    {
+        $store = $this->store();
+        $this->actingAsAdmin();
+
+        $livewire = $this->editStore($store)->call('runScrape', 'https://example.com/p', self::PROVIDER);
+
+        $this->assertGreaterThan(0, CountingWebScraper::$gets);
+        $this->assertNotNull($livewire->get('testScrapeResult'));
+    }
+
+    public function test_non_admin_meta_extraction_with_a_billed_provider_is_rejected(): void
+    {
+        $this->withApiToken(User::factory()->create());
+
+        $this->postJson('/api/meta-extraction', [
+            'url' => 'https://example.com/product/1',
+            'store' => ['settings' => ['scraper_service' => self::PROVIDER]],
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['store.settings.scraper_service' => 'Only an admin can use a paid scraper provider.']);
+
+        $this->assertSame(0, CountingWebScraper::$gets);
+    }
+}
+
+/**
+ * A fake scraper that counts its requests.
+ */
+class CountingWebScraper extends WebScraperFake
+{
+    public static int $gets = 0;
+
+    public function get(): self
+    {
+        self::$gets++;
+
+        return $this;
     }
 }

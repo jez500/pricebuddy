@@ -8,9 +8,11 @@ use App\Exceptions\PriceRecalculationRunningException;
 use App\Filament\Resources\StoreResource;
 use App\Filament\Traits\HasPhoneFormBar;
 use App\Models\Store;
+use App\Models\User;
 use App\Services\AiConfigHealer;
 use App\Services\AiExtractionService;
 use App\Services\Helpers\IntegrationHelper;
+use App\Services\Helpers\ScraperServiceOptions;
 use App\Services\ScrapeUrl;
 use Filament\Actions;
 use Filament\Forms\Form;
@@ -111,6 +113,19 @@ class EditStore extends EditRecord
             $store->settings = array_merge((array) $store->settings, ['scraper_service' => $scraper]);
         }
 
+        // A non-admin cannot test-scrape with a billed provider, except the one the store
+        // already uses. Checked on the effective value, since the form state can be forced.
+        if (! $this->canTestScrapeWith($store->scraper_service)) {
+            Notification::make()
+                ->title(in_array($store->scraper_service, ScraperServiceOptions::values(), true)
+                    ? __('Only an admin can use a paid scraper provider.')
+                    : __('This scraper service is not available.'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         $this->testUrl = $url;
         $this->testScraper = $store->scraper_service;
 
@@ -135,6 +150,19 @@ class EditStore extends EditRecord
 
         $this->testScrapeResult = $scrape;
         $this->testAiResult = null;
+    }
+
+    /**
+     * Whether the signed-in user may test-scrape this store with $service.
+     */
+    public function canTestScrapeWith(mixed $service): bool
+    {
+        $user = auth()->user();
+
+        /** @var Store $record */
+        $record = $this->getRecord();
+
+        return ScraperServiceOptions::canScrapeWith($user instanceof User ? $user : null, $service, $record->scraper_service);
     }
 
     public function compareWithAi(): void

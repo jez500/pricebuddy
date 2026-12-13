@@ -248,7 +248,7 @@ class StoreResource extends Resource
     {
         return [
             self::makeSection('Scraper', __('How pages from this store are downloaded.'), [
-                ...self::getScraperSettingsFields(),
+                ...self::getScraperSettingsFields(withProviders: true),
 
                 Forms\Components\Textarea::make('settings.ai_hints')
                     ->label(__('AI hints'))
@@ -552,6 +552,7 @@ class StoreResource extends Resource
                         Select::make('test_scraper')
                             ->label(__('Change scraper'))
                             ->options(fn (EditStore $livewire): array => ScraperServiceOptions::options($livewire->buildUnsavedStore()->scraper_service))
+                            ->disableOptionWhen(fn (string $value, EditStore $livewire): bool => ! $livewire->canTestScrapeWith($value))
                             ->selectablePlaceholder(false)
                             ->afterStateHydrated(fn (Select $component, EditStore $livewire) => $component->state(
                                 $component->getState()

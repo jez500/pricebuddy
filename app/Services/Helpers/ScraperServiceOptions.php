@@ -24,11 +24,7 @@ class ScraperServiceOptions
      */
     public static function options(?string $current = null): array
     {
-        $options = [];
-
-        foreach (ScraperService::cases() as $service) {
-            $options[$service->value] = $service->getLabel();
-        }
+        $options = self::builtInOptions();
 
         foreach (self::registry()->enabled() as $key => $provider) {
             $options[$key] = $provider->label();
@@ -38,6 +34,22 @@ class ScraperServiceOptions
 
         if ($currentProvider instanceof ScraperProvider && ! array_key_exists($current, $options)) {
             $options[$current] = __(':label (not enabled)', ['label' => $currentProvider->label()]);
+        }
+
+        return $options;
+    }
+
+    /**
+     * Labels by value of the built-in services, `http` and `api`.
+     *
+     * @return array<string, string>
+     */
+    public static function builtInOptions(): array
+    {
+        $options = [];
+
+        foreach (ScraperService::cases() as $service) {
+            $options[$service->value] = $service->getLabel();
         }
 
         return $options;
@@ -118,6 +130,34 @@ class ScraperServiceOptions
 
             if (self::isBilled(is_string($value) ? $value : null) || self::isBilled($saved)) {
                 $fail(__('Only an admin can change a paid scraper provider.'));
+            }
+        };
+    }
+
+    /**
+     * Whether $user may scrape with $service without saving it, such as a test scrape.
+     * A non-admin cannot use a billed provider, except $saved: the provider the store
+     * already uses. An unknown value is never allowed.
+     */
+    public static function canScrapeWith(?User $user, mixed $service, ?string $saved = null): bool
+    {
+        if (! is_string($service) || ! in_array($service, self::values(), true)) {
+            return false;
+        }
+
+        return $service === $saved || ! in_array($service, self::disabledFor($user), true);
+    }
+
+    /**
+     * A validation rule: only an admin can scrape with a billed provider.
+     */
+    public static function billedUseRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            $user = auth()->user();
+
+            if (is_string($value) && in_array($value, self::disabledFor($user instanceof User ? $user : null), true)) {
+                $fail(__('Only an admin can use a paid scraper provider.'));
             }
         };
     }

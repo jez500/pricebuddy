@@ -1069,5 +1069,7 @@
     "One option per line.": "Un'opzione per riga.",
     "Read the docs": "Leggi la documentazione",
     "One option per line. Options: :options": "Un'opzione per riga. Opzioni: :options",
-    "The scraper provider :provider is not enabled. Turn it on in the settings to scrape this store.": "Il provider di scraping :provider non è attivato. Attivalo nelle impostazioni per analizzare questo negozio."
+    "The scraper provider :provider is not enabled. Turn it on in the settings to scrape this store.": "Il provider di scraping :provider non è attivato. Attivalo nelle impostazioni per analizzare questo negozio.",
+    "Only an admin can use a paid scraper provider.": "Solo un amministratore può usare un provider di scraping a pagamento.",
+    "This scraper service is not available.": "Questo servizio di scraping non è disponibile."
 }
