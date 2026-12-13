@@ -1059,5 +1059,6 @@
     "Unusual reading, left out": "Rilevamento anomalo, escluso",
     "View notes": "Vedi note",
     "[disabled], .is-sold-out or |aria-disabled": "[disabled], .is-sold-out o |aria-disabled",
-    "cookie1=value; cookie2=value": "cookie1=valore; cookie2=valore"
+    "cookie1=value; cookie2=value": "cookie1=valore; cookie2=valore",
+    "Scraper provider \":key\" is not enabled": "Il provider di scraping \":key\" non è abilitato"
 }

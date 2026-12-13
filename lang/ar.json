@@ -1059,5 +1059,6 @@
     "Unusual reading, left out": "قراءة غير معتادة، مستبعدة",
     "View notes": "عرض الملاحظات",
     "[disabled], .is-sold-out or |aria-disabled": "[disabled]، أو .is-sold-out أو |aria-disabled",
-    "cookie1=value; cookie2=value": "cookie1=value; cookie2=value"
+    "cookie1=value; cookie2=value": "cookie1=value; cookie2=value",
+    "Scraper provider \":key\" is not enabled": "مزوّد الكشط \":key\" غير مفعّل"
 }
