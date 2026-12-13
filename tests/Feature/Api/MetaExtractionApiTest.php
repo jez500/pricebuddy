@@ -152,6 +152,44 @@ class MetaExtractionApiTest extends TestCase
             ->assertJsonPath('data.image', 'https://example.com/override.jpg');
     }
 
+    public function test_a_meta_extraction_token_cannot_set_a_private_proxy_override(): void
+    {
+        $this->mockScrape('$10.00', 'Example product');
+
+        $this->postJson('/api/meta-extraction', [
+            'url' => $this->url,
+            'store' => [
+                'settings' => ['proxy' => 'http://127.0.0.1:8080'],
+            ],
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['store.settings.proxy']);
+    }
+
+    public function test_a_proxy_override_matching_the_store_proxy_is_allowed(): void
+    {
+        Store::factory()->create([
+            'user_id' => $this->user->id,
+            'domains' => [['domain' => parse_url($this->url, PHP_URL_HOST)]],
+            'settings' => [
+                'scraper_service' => 'http',
+                'scraper_service_settings' => '',
+                'proxy' => 'socks5://proxy.example.com:1080',
+            ],
+        ]);
+
+        $this->mockScrape('$10.00', 'Example product');
+
+        $this->postJson('/api/meta-extraction', [
+            'url' => $this->url,
+            'store' => [
+                'settings' => ['proxy' => 'socks5://proxy.example.com:1080'],
+            ],
+        ])
+            ->assertOk()
+            ->assertJsonMissingValidationErrors(['store.settings.proxy']);
+    }
+
     public function test_can_extract_meta_using_schema_org_strategies_with_null_values(): void
     {
         $this->mockScrapeSchema('$42.50', 'Schema product', 'https://example.com/schema.jpg');

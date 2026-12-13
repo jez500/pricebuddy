@@ -24,9 +24,12 @@ use RuntimeException;
  * PublicUrlGuard checks the URL before each request, and again for each redirect.
  * The request connects only to an address the guard checked (SSRF protection).
  *
- * A proxy can be set per store (see setProxy()). The request then connects to the
- * proxy instead of the checked address, so the DNS pinning is skipped; the guard
- * still checks the target URL before the request is sent.
+ * A proxy can be set per store (see setProxy()). For socks4 and socks5 proxies
+ * curl resolves the target locally, so the request is still pinned to the address
+ * the guard checked. http(s), socks4a and socks5h proxies resolve the target
+ * themselves: the guard still checks the target URL, but only the proxy can
+ * enforce the address it connects to, so they are used only when the operator
+ * trusts the proxy (see SCRAPER_TRUST_PROXY_TARGET_RESOLUTION).
  */
 class Utf8WebScraperHttp extends WebScraperHttp
 {
@@ -139,9 +142,15 @@ class Utf8WebScraperHttp extends WebScraperHttp
             $options = ['allow_redirects' => false];
 
             if ($this->proxy !== null) {
-                // The proxy connects to the target, so it resolves the host:
-                // there is no checked address to pin the request to.
+                $this->assertProxyMayResolveTarget($guard, $url);
+
                 $options['proxy'] = $this->proxy;
+
+                // curl resolves the target itself for socks4 and socks5 (but not
+                // the *a/*h variants), so pin the checked address there too.
+                if ($this->proxyResolvesTargetLocally()) {
+                    $options += $guard->pinnedRequestOptions($url, $ips);
+                }
             } else {
                 $options += $guard->pinnedRequestOptions($url, $ips);
             }
@@ -169,6 +178,37 @@ class Utf8WebScraperHttp extends WebScraperHttp
 
             $url = $next;
         }
+    }
+
+    /**
+     * The proxy schemes where curl resolves the target hostname locally, so the
+     * request can be pinned to the address the guard checked. http(s), socks4a
+     * and socks5h proxies resolve the target themselves.
+     */
+    protected function proxyResolvesTargetLocally(): bool
+    {
+        $scheme = strtolower((string) parse_url((string) $this->proxy, PHP_URL_SCHEME));
+
+        return in_array($scheme, ['socks4', 'socks5'], true);
+    }
+
+    /**
+     * A proxy that resolves the target itself can connect to an address that the
+     * guard did not check, for example after a DNS change or with split-horizon
+     * DNS. Use one only when the operator trusts it to enforce the same
+     * target-address restrictions, or when private hosts are allowed anyway.
+     *
+     * @throws UnsafeUrlException
+     */
+    protected function assertProxyMayResolveTarget(PublicUrlGuard $guard, string $url): void
+    {
+        if ($this->proxyResolvesTargetLocally()
+            || $guard->allowsPrivateHosts()
+            || config('price_buddy.trust_proxy_target_resolution', false)) {
+            return;
+        }
+
+        throw new UnsafeUrlException(UnsafeUrlException::REASON_PROXY_UNTRUSTED, $url);
     }
 
     /**

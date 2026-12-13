@@ -528,6 +528,19 @@ PriceBuddy, point the store's proxy at it (for example
 proxy. The proxy address may be on your own network; the product URL itself is
 still checked and refused if it points at an internal or reserved host.
 
+PriceBuddy checks the product URL before every request, including each redirect.
+With a `socks4` or `socks5` proxy, curl resolves the target locally, so the
+request is pinned to the address PriceBuddy checked, just like a direct request.
+`http`, `https`, `socks4a` and `socks5h` proxies resolve the target themselves:
+PriceBuddy still checks the URL's own resolution, but it cannot see the address
+the proxy actually connects to. Only use those when the proxy itself refuses
+internal, loopback, link-local and reserved targets, and acknowledge that by
+setting:
+
+```dotenv
+SCRAPER_TRUST_PROXY_TARGET_RESOLUTION=true
+```
+
 ### Browser based request (API)
 
 This method uses a headless browser to render the page and get the HTML. This is

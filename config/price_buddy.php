@@ -38,6 +38,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trust a proxy to resolve the scrape target.
+    |--------------------------------------------------------------------------
+    |
+    | For socks4 and socks5 proxies curl resolves the target locally, and the
+    | request is pinned to the address that was checked. http(s), socks4a and
+    | socks5h proxies resolve the target themselves, so PriceBuddy cannot see
+    | which address they connect to. Set this to true only if the proxy enforces
+    | the same target-address restrictions (no internal, loopback, link-local or
+    | reserved addresses).
+    |
+    */
+    'trust_proxy_target_resolution' => (bool) env('SCRAPER_TRUST_PROXY_TARGET_RESOLUTION', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Meta extraction (POST /api/meta-extraction).
     |--------------------------------------------------------------------------
     |

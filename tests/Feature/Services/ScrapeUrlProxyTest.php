@@ -5,8 +5,8 @@ namespace Tests\Feature\Services;
 use App\Enums\ScraperService;
 use App\Models\ProductSource;
 use App\Models\Store;
-use App\Services\ScrapeUrl;
 use App\Services\Scrapers\Utf8WebScraperHttp;
+use App\Services\ScrapeUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -37,6 +37,8 @@ class ScrapeUrlProxyTest extends TestCase
 
     public function test_a_store_proxy_is_used_for_the_http_scrape(): void
     {
+        config()->set('price_buddy.trust_proxy_target_resolution', true);
+
         // The store is passed explicitly as the store test does: finding it by
         // domain needs the JSON domain filter, which only MySQL/Postgres support.
         $store = $this->makeStore('http://proxy.example.com:3128');
@@ -52,9 +54,52 @@ class ScrapeUrlProxyTest extends TestCase
 
         $this->assertSame('Test product', $result['title'] ?? null);
         $this->assertSame('http://proxy.example.com:3128', $options['proxy'] ?? null);
-        // With a proxy the proxy resolves the host, so the request is not
-        // pinned to the address the guard checked.
+        // An http proxy resolves the host itself, so the request is not pinned
+        // to the address the guard checked.
         $this->assertArrayNotHasKey('curl', $options);
+    }
+
+    public function test_a_proxy_that_resolves_the_target_is_refused_without_explicit_trust(): void
+    {
+        $store = $this->makeStore('http://proxy.example.com:3128');
+
+        Http::fake(['*' => Http::response(self::PRODUCT_PAGE)]);
+
+        $result = ScrapeUrl::new('https://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store]);
+
+        Http::assertNothingSent();
+        $this->assertStringContainsString('Proxy must enforce the target address check', (string) data_get($result, 'errors.0.message'));
+    }
+
+    public function test_a_socks5_proxy_is_pinned_to_the_checked_address(): void
+    {
+        // socks5 (unlike socks5h) makes curl resolve the target locally, so the
+        // request can still be pinned to the address the guard checked.
+        $store = $this->makeStore('socks5://proxy.example.com:1080');
+        $options = [];
+
+        Http::fake(function (Request $request, array $requestOptions) use (&$options) {
+            $options = $requestOptions;
+
+            return Http::response(self::PRODUCT_PAGE);
+        });
+
+        ScrapeUrl::new('https://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store]);
+
+        $this->assertSame('socks5://proxy.example.com:1080', $options['proxy'] ?? null);
+        $this->assertSame(['shop.example.com:443:93.184.216.34'], $options['curl'][CURLOPT_RESOLVE] ?? null);
+    }
+
+    public function test_a_socks5h_proxy_that_resolves_the_target_is_refused_without_explicit_trust(): void
+    {
+        $store = $this->makeStore('socks5h://proxy.example.com:1080');
+
+        Http::fake(['*' => Http::response(self::PRODUCT_PAGE)]);
+
+        $result = ScrapeUrl::new('https://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store]);
+
+        Http::assertNothingSent();
+        $this->assertStringContainsString('Proxy must enforce the target address check', (string) data_get($result, 'errors.0.message'));
     }
 
     public function test_a_store_without_a_proxy_is_scraped_direct(): void
@@ -86,12 +131,18 @@ class ScrapeUrlProxyTest extends TestCase
 
     public function test_a_page_fetched_through_a_proxy_is_not_served_from_the_direct_cache(): void
     {
+        config()->set('price_buddy.trust_proxy_target_resolution', true);
+
         Http::fake(function (Request $request, array $requestOptions) {
             return Http::response(isset($requestOptions['proxy']) ? 'through the proxy' : 'direct');
         });
 
         $direct = WebScraper::http()->from('https://shop.example.com/product')->get();
-        $proxied = WebScraper::http()->from('https://shop.example.com/product')->setProxy('http://proxy.example.com:3128')->get();
+
+        /** @var Utf8WebScraperHttp $proxied */
+        $proxied = WebScraper::http()->from('https://shop.example.com/product');
+        $proxied->setProxy('http://proxy.example.com:3128');
+        $proxied = $proxied->get();
 
         $this->assertSame('direct', $direct->getBody());
         $this->assertSame('through the proxy', $proxied->getBody());
