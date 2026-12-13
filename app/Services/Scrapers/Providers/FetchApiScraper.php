@@ -10,6 +10,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Jez500\WebScraperForLaravel\AbstractWebScraper;
 
 /**
@@ -92,7 +93,7 @@ class FetchApiScraper extends AbstractWebScraper
         // A null body is not cached, so the next scrape asks the API again.
         $body = $this->useCache === true
             ? Cache::remember(
-                $this->getCacheKey($this->provider->key().':'.$this->url),
+                $this->requestCacheKey(),
                 now()->addMinutes($this->cacheMinsTtl),
                 fn () => $this->fetchHtml()
             )
@@ -101,6 +102,27 @@ class FetchApiScraper extends AbstractWebScraper
         $this->body = $body ?? '';
 
         return $this;
+    }
+
+    /**
+     * The cache key: the provider key, the target URL and a hash of the settings
+     * and params that change the result. It never holds the key or the password.
+     */
+    public function requestCacheKey(): string
+    {
+        $fingerprint = [
+            'endpoint' => $this->splitEndpoint($this->provider->endpoint())[0],
+            'method' => strtoupper($this->provider->method()),
+            'request_format' => $this->provider->requestFormat(),
+            'url_param' => $this->provider->urlParam(),
+            'params' => [...$this->provider->extraParams(), ...$this->options],
+            'response_format' => $this->provider->responseFormat(),
+            'html_path' => $this->provider->htmlPath(),
+            'html_base64' => $this->provider->htmlBase64(),
+            'target_status' => $this->provider->targetStatus(),
+        ];
+
+        return $this->getCacheKey($this->provider->key().':'.$this->url.':'.md5((string) json_encode($fingerprint)));
     }
 
     public function getRequest(): PendingRequest
@@ -136,7 +158,9 @@ class FetchApiScraper extends AbstractWebScraper
 
         $targetStatus = $this->readTargetStatus($response);
 
-        if ($response->failed() && ! in_array($targetStatus ?? $response->status(), self::PARSED_ERROR_STATUSES, true)) {
+        // The request does not follow redirects, so a redirect cannot reach an internal host.
+        // A failed response whose target status is missing is an API error.
+        if ($response->redirect() || ($response->failed() && ! in_array($targetStatus, self::PARSED_ERROR_STATUSES, true))) {
             $this->addApiError($response);
 
             return null;
@@ -180,11 +204,11 @@ class FetchApiScraper extends AbstractWebScraper
 
         $params = [
             ...$this->provider->extraParams(),
-            ...($json ? array_map($this->jsonValue(...), $this->options) : $this->options),
+            ...($json ? array_map(FetchApiProvider::jsonValue(...), $this->options) : $this->options),
             $this->provider->urlParam() => (string) $this->url,
         ];
 
-        $request = $this->getRequest();
+        $request = $this->getRequest()->withOptions(['allow_redirects' => false]);
         $auth = $this->provider->auth();
         $key = (string) $this->provider->apiKey();
 
@@ -203,6 +227,10 @@ class FetchApiScraper extends AbstractWebScraper
             case 'basic_key':
                 $request = $request->withBasicAuth($key, '');
                 break;
+            case 'none':
+                break;
+            default:
+                throw new InvalidArgumentException('Unknown auth type "'.$auth['type'].'"');
         }
 
         $options = [];
@@ -247,21 +275,6 @@ class FetchApiScraper extends AbstractWebScraper
         }
 
         return [$parts[0], $query];
-    }
-
-    /**
-     * A store option value for a JSON body: valid JSON (true, 5, ["a"]) is sent
-     * as JSON, any other text as a string.
-     */
-    protected function jsonValue(mixed $value): mixed
-    {
-        if (! is_string($value)) {
-            return $value;
-        }
-
-        $decoded = json_decode($value, true);
-
-        return json_last_error() === JSON_ERROR_NONE && ! is_string($decoded) ? $decoded : $value;
     }
 
     protected function readTargetStatus(Response $response): ?int
@@ -353,14 +366,18 @@ class FetchApiScraper extends AbstractWebScraper
     }
 
     /**
-     * Remove the API key and the basic auth password from a text.
+     * Remove the API key, the basic auth password and the basic auth header
+     * values from a text.
      */
     protected function hideSecrets(string $text): string
     {
         $secrets = [];
+        $key = (string) $this->provider->apiKey();
+        $password = (string) $this->provider->basicPassword();
+        $basic = $key !== '' ? [base64_encode($key.':'.$password), base64_encode($key.':')] : [];
 
-        foreach ([$this->provider->apiKey(), $this->provider->basicPassword()] as $secret) {
-            if (is_string($secret) && $secret !== '') {
+        foreach ([$key, $password, ...$basic] as $secret) {
+            if ($secret !== '') {
                 $secrets[] = $secret;
                 $secrets[] = rawurlencode($secret);
                 $secrets[] = urlencode($secret);

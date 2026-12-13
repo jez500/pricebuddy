@@ -150,6 +150,24 @@ class CustomFetchApiProviderTest extends TestCase
         $this->assertSame('user', Crypt::decryptString($stored['api_key']));
     }
 
+    public function test_custom_fetch_api_is_billed_unless_the_toggle_is_off(): void
+    {
+        $settings = ['endpoint' => 'https://scrape.example.net/v1', 'auth_type' => 'none'];
+
+        $this->assertTrue($this->configure($settings)->isBilled());
+        $this->assertTrue($this->configure([...$settings, 'billed' => true])->isBilled());
+        $this->assertFalse($this->configure([...$settings, 'billed' => false])->isBilled());
+    }
+
+    public function test_a_secret_field_keeps_its_own_helper_text(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $this->configure(['endpoint' => 'https://scrape.example.net/v1', 'auth_type' => 'basic']);
+
+        Livewire::test(AppSettingsPage::class)
+            ->assertSee('Only for "Basic auth, user and password". Leave blank to keep the current key.');
+    }
+
     public function test_custom_fetch_api_is_not_configured_without_an_endpoint(): void
     {
         $provider = $this->configure([

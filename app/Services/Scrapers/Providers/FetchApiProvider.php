@@ -37,7 +37,9 @@ abstract class FetchApiProvider extends AbstractScraperProvider
      * `basic` sends the key as user and basicPassword(), `basic_key` sends the
      * key as user with an empty password.
      *
-     * @return array{type: string, param?: string}
+     * `none` sends no key.
+     *
+     * @return array{type: 'none'|'query'|'bearer'|'basic'|'basic_key', param?: string}
      */
     public function auth(): array
     {
@@ -116,6 +118,21 @@ abstract class FetchApiProvider extends AbstractScraperProvider
     public function isConfigured(): bool
     {
         return filled($this->apiKey());
+    }
+
+    /**
+     * A value for a JSON body: text that is valid JSON (true, 5, ["a"]) becomes
+     * that JSON value, any other text stays a string.
+     */
+    public static function jsonValue(mixed $value): mixed
+    {
+        if (! is_string($value)) {
+            return $value;
+        }
+
+        $decoded = json_decode($value, true);
+
+        return json_last_error() === JSON_ERROR_NONE && ! is_string($decoded) ? $decoded : $value;
     }
 
     public function makeScraper(): WebScraperInterface

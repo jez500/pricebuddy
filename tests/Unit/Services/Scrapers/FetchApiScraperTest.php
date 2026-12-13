@@ -3,6 +3,7 @@
 namespace Tests\Unit\Services\Scrapers;
 
 use App\Services\Scrapers\Providers\FetchApiProvider;
+use App\Services\Scrapers\Providers\FetchApiScraper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Log\Events\MessageLogged;
@@ -434,7 +435,18 @@ class FetchApiScraperTest extends TestCase
         ]);
 
         $provider = $this->makeProvider(['auth' => ['type' => 'query', 'param' => 'api_key']]);
-        $cacheKey = 'web_scraper:FetchApiScraper:'.md5('test_fetch_api:'.self::TARGET);
+        $scraper = $provider->makeScraper()->from(self::TARGET);
+        $this->assertInstanceOf(FetchApiScraper::class, $scraper);
+        $cacheKey = $scraper->requestCacheKey();
+
+        $this->assertStringStartsWith('web_scraper:FetchApiScraper:', $cacheKey);
+        $this->assertSecretsAbsent($cacheKey);
+
+        // The key and the password are not part of the cache key.
+        $otherKey = $this->makeProvider(['auth' => ['type' => 'query', 'param' => 'api_key'], 'api_key' => 'other', 'password' => 'p']);
+        $otherScraper = $otherKey->makeScraper()->from(self::TARGET);
+        $this->assertInstanceOf(FetchApiScraper::class, $otherScraper);
+        $this->assertSame($cacheKey, $otherScraper->requestCacheKey());
 
         $failed = $this->scrape($provider, cache: true);
         $this->assertNotEmpty($failed->getErrors());
@@ -445,6 +457,97 @@ class FetchApiScraperTest extends TestCase
 
         $this->assertSame(self::PAGE, $this->scrape($provider, cache: true)->getBody());
         Http::assertSentCount(2);
+    }
+
+    public function test_store_options_change_the_cache_key(): void
+    {
+        Http::fake(['*' => Http::response(self::PAGE)]);
+
+        $provider = $this->makeProvider(['store_option_keys' => ['country_code']]);
+
+        $this->scrape($provider, options: ['country_code' => 'de'], cache: true);
+        $this->scrape($provider, options: ['country_code' => 'us'], cache: true);
+        $this->scrape($provider, options: ['country_code' => 'us'], cache: true);
+
+        Http::assertSentCount(2);
+        $countries = collect(Http::recorded())->map(fn (array $pair) => $this->queryOf($pair[0])['country_code'] ?? null)->all();
+        $this->assertSame(['de', 'us'], $countries);
+    }
+
+    public function test_an_api_redirect_is_an_error_and_is_not_followed(): void
+    {
+        $options = [];
+        Http::fake(function (Request $request, array $requestOptions) use (&$options) {
+            $options = $requestOptions;
+
+            return str_contains($request->url(), '169.254.169.254')
+                ? Http::response('metadata secret')
+                : Http::response('', 302, ['Location' => 'http://169.254.169.254/latest/meta-data/']);
+        });
+
+        $scraper = $this->scrape($this->makeProvider(), cache: true);
+
+        Http::assertSentCount(1);
+        $this->assertFalse($options['allow_redirects']);
+        $this->assertSame('', $scraper->getBody());
+        $this->assertSame(302, data_get($scraper->getErrors(), '0.code'));
+        $this->assertStringContainsString('302', data_get($scraper->getErrors(), '0.message'));
+    }
+
+    public function test_a_failed_api_response_without_the_target_status_is_an_api_error(): void
+    {
+        Http::fake(['*' => Http::sequence()
+            ->push('<html><title>Not found</title></html>', 404)
+            ->push(self::PAGE, 200, ['Ant-Page-Status-Code' => '200']),
+        ]);
+
+        $provider = $this->makeProvider(['target_status' => ['type' => 'header', 'name' => 'Ant-Page-Status-Code']]);
+
+        $scraper = $this->scrape($provider, cache: true);
+
+        $this->assertSame('', $scraper->getBody());
+        $this->assertSame(404, data_get($scraper->getErrors(), '0.code'));
+        $this->assertStringContainsString('Acme', data_get($scraper->getErrors(), '0.message'));
+
+        // The error was not cached, so the next scrape asks the API again.
+        $this->assertSame(self::PAGE, $this->scrape($provider, cache: true)->getBody());
+        Http::assertSentCount(2);
+    }
+
+    public function test_basic_auth_header_values_are_hidden_from_errors(): void
+    {
+        $logged = $this->captureLogs();
+        $userPass = base64_encode('user:pass');
+        $keyOnly = base64_encode('user:');
+
+        Http::fake(['*' => Http::sequence()
+            ->push(['message' => 'Bad credentials: Basic '.$userPass], 401)
+            ->push(['detail' => 'Bad credentials: Basic '.$keyOnly], 401),
+        ]);
+
+        $basic = $this->scrape($this->makeProvider(['auth' => ['type' => 'basic'], 'api_key' => 'user', 'password' => 'pass']));
+        $basicKey = $this->scrape($this->makeProvider(['auth' => ['type' => 'basic_key'], 'api_key' => 'user']));
+
+        foreach ([$basic, $basicKey] as $scraper) {
+            $message = data_get($scraper->getErrors(), '0.message');
+
+            $this->assertStringContainsString('Bad credentials', $message);
+            $this->assertStringNotContainsString($userPass, $message);
+            $this->assertStringNotContainsString($keyOnly, $message);
+        }
+
+        $this->assertStringNotContainsString($userPass, (string) json_encode($logged->map(fn (MessageLogged $event) => [$event->message, $event->context])));
+    }
+
+    public function test_an_unknown_auth_type_is_an_error_and_sends_nothing(): void
+    {
+        Http::fake(['*' => Http::response(self::PAGE)]);
+
+        $scraper = $this->scrape($this->makeProvider(['auth' => ['type' => 'digest']]));
+
+        Http::assertNothingSent();
+        $this->assertSame('', $scraper->getBody());
+        $this->assertStringContainsString('Unknown auth type', data_get($scraper->getErrors(), '0.message'));
     }
 
     public function test_the_body_is_converted_to_utf8(): void

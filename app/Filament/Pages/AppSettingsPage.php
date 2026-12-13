@@ -762,7 +762,8 @@ class AppSettingsPage extends SettingsPage
     }
 
     /**
-     * Mask secret inputs and tell the user a blank value keeps the stored one.
+     * Mask secret inputs and tell the user a blank value keeps the stored one. A
+     * field's own helper text is kept before that hint.
      *
      * @param  array<int, mixed>  $fields
      * @param  array<int, string>  $secretFields
@@ -772,7 +773,12 @@ class AppSettingsPage extends SettingsPage
     {
         foreach ($fields as $field) {
             if ($field instanceof TextInput && in_array($field->getName(), $secretFields, true)) {
-                $field->password()->revealable()->helperText(__('Leave blank to keep the current key.'));
+                $ownHelperText = $field->getHelperText();
+                $keepHint = __('Leave blank to keep the current key.');
+
+                $field->password()->revealable()->helperText(
+                    filled($ownHelperText) ? $ownHelperText.' '.$keepHint : $keepHint
+                );
             }
         }
 

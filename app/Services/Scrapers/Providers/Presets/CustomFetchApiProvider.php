@@ -85,7 +85,7 @@ class CustomFetchApiProvider extends FetchApiProvider
                 continue;
             }
 
-            $params[$name] = $this->requestFormat() === 'json' ? $this->decodeJsonValue($value) : $value;
+            $params[$name] = $this->requestFormat() === 'json' ? self::jsonValue($value) : $value;
         }
 
         return $params;
@@ -136,6 +136,11 @@ class CustomFetchApiProvider extends FetchApiProvider
             ->unique()
             ->values()
             ->all();
+    }
+
+    public function isBilled(): bool
+    {
+        return (bool) $this->setting('billed', true);
     }
 
     public function secretFields(): array
@@ -230,18 +235,16 @@ class CustomFetchApiProvider extends FetchApiProvider
                 ->label(__('Timeout (seconds)'))
                 ->numeric()
                 ->minValue(1),
+            Toggle::make('billed')
+                ->label(__('Each request costs money'))
+                ->default(true)
+                ->columnSpanFull()
+                ->helperText(__('Turn this off for a free or self-hosted service. For a paid service, only an admin can pick it for a store, and a failed scrape is not retried.')),
             TextInput::make('store_option_keys')
                 ->label(__('Allowed store options'))
                 ->placeholder('country_code, render_js')
                 ->columnSpanFull()
                 ->helperText(__('Separate keys with commas. A store can set only these keys in its scraper service settings. Other keys are ignored.')),
         ];
-    }
-
-    protected function decodeJsonValue(string $value): mixed
-    {
-        $decoded = json_decode($value, true);
-
-        return json_last_error() === JSON_ERROR_NONE && ! is_string($decoded) ? $decoded : $value;
     }
 }

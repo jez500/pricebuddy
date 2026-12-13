@@ -1068,5 +1068,7 @@
     ":provider API error (:status)": ":provider-API-Fehler (:status)",
     ":provider API error (:status): :detail": ":provider-API-Fehler (:status): :detail",
     ":provider API request failed: :reason": "Anfrage an die :provider-API fehlgeschlagen: :reason",
-    ":provider API response has no page HTML": "Die Antwort der :provider-API enthält kein HTML der Seite"
+    ":provider API response has no page HTML": "Die Antwort der :provider-API enthält kein HTML der Seite",
+    "Each request costs money": "Jede Anfrage kostet Geld",
+    "Turn this off for a free or self-hosted service. For a paid service, only an admin can pick it for a store, and a failed scrape is not retried.": "Schalte das für einen kostenlosen oder selbst gehosteten Dienst aus. Einen kostenpflichtigen Dienst kann nur ein Admin für einen Shop wählen, und ein fehlgeschlagener Abruf wird nicht wiederholt."
 }

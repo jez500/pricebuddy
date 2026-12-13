@@ -1112,5 +1112,7 @@
     ":provider API error (:status)": "خطأ في واجهة :provider (:status)",
     ":provider API error (:status): :detail": "خطأ في واجهة :provider (:status): :detail",
     ":provider API request failed: :reason": "فشل طلب واجهة :provider: :reason",
-    ":provider API response has no page HTML": "استجابة واجهة :provider لا تحتوي على HTML الصفحة"
+    ":provider API response has no page HTML": "استجابة واجهة :provider لا تحتوي على HTML الصفحة",
+    "Each request costs money": "كل طلب يكلّف مالًا",
+    "Turn this off for a free or self-hosted service. For a paid service, only an admin can pick it for a store, and a failed scrape is not retried.": "أوقف هذا لخدمة مجانية أو مستضافة ذاتيًا. الخدمة المدفوعة لا يختارها للمتجر إلا مسؤول، ولا تُعاد محاولة الكشط الفاشل."
 }
