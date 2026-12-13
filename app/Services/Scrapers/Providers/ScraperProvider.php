@@ -36,6 +36,12 @@ interface ScraperProvider
     public function isEnabled(): bool;
 
     /**
+     * Whether the toggle is on but a stored secret cannot be decrypted, for example
+     * after APP_KEY changed.
+     */
+    public function hasUndecryptableSecret(): bool;
+
+    /**
      * Store option keys this provider accepts.
      *
      * @return list<string>

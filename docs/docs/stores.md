@@ -626,6 +626,11 @@ that are on are listed. A store that already uses a provider that is later turne
 off keeps showing it as "not enabled", and its scrapes fail with a clear error until
 you turn the provider on again.
 
+API keys are stored encrypted with the app key (`APP_KEY`). If the app key
+changes, the stored keys cannot be decrypted. The provider still shows as on,
+but its scrapes fail with an error that asks you to enter the API key again.
+Enter the key again in **Settings > Scraping > Scraper providers** and save.
+
 #### Provider options
 
 Some providers take options per store, for example a country or a switch for

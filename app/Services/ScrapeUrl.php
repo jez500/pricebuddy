@@ -281,6 +281,7 @@ class ScrapeUrl
 
         return match (true) {
             ! $provider instanceof ScraperProvider => __('Scraper provider ":key" is not registered', ['key' => $service]),
+            $provider->hasUndecryptableSecret() => ScraperProviderUnavailableException::undecryptableSecret($provider->label())->getMessage(),
             ! $provider->isEnabled() => ScraperProviderUnavailableException::notEnabled($provider->key())->getMessage(),
             ! $provider->supportsUrl($this->url) => __('This scraper provider cannot read this URL'),
             default => null,

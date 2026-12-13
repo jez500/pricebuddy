@@ -52,6 +52,25 @@ abstract class AbstractScraperProvider implements ScraperProvider
         return (bool) $this->setting('enabled') && $this->isConfigured();
     }
 
+    public function hasUndecryptableSecret(): bool
+    {
+        $stored = IntegrationHelper::getScraperProviderSettings($this->key());
+
+        if (! data_get($stored, 'enabled')) {
+            return false;
+        }
+
+        foreach ($this->secretFields() as $field) {
+            $value = $stored[$field] ?? null;
+
+            if (is_string($value) && filled($value) && SecretSettingsHelper::decrypt($value) === null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Stored settings with secret fields decrypted.
      *

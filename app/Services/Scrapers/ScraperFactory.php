@@ -19,6 +19,10 @@ class ScraperFactory extends WebScraperFactory
             return parent::driver($driver);
         }
 
+        if ($provider->hasUndecryptableSecret()) {
+            throw ScraperProviderUnavailableException::undecryptableSecret($provider->label());
+        }
+
         if (! $provider->isEnabled()) {
             throw ScraperProviderUnavailableException::notEnabled($driver);
         }

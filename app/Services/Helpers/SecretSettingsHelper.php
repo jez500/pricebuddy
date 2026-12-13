@@ -42,10 +42,26 @@ class SecretSettingsHelper
         try {
             return Crypt::decryptString($value);
         } catch (Throwable) {
-            Log::warning('A stored secret setting could not be decrypted; check APP_KEY and the stored credentials.');
+            self::warnUndecryptable($value);
 
             return null;
         }
+    }
+
+    /**
+     * Log that $value cannot be decrypted, once for each value in a request. A form
+     * render reads the settings many times. once() tells the values apart by the
+     * variables the closure uses, so it uses a hash of the value.
+     */
+    protected static function warnUndecryptable(string $value): void
+    {
+        $valueHash = hash('xxh128', $value);
+
+        once(function () use ($valueHash): string {
+            Log::warning('A stored secret setting could not be decrypted; check APP_KEY and the stored credentials.');
+
+            return $valueHash;
+        });
     }
 
     /**
