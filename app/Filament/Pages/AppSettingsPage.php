@@ -748,7 +748,7 @@ class AppSettingsPage extends SettingsPage
                 $provider->label(),
                 self::INTEGRATED_SERVICES_KEY.'.'.IntegratedServices::ScraperProviders->value,
                 $provider->key(),
-                $this->prepareProviderFields($provider->settingsFields(), $provider->secretFields()),
+                $this->prepareProviderFields($provider->key(), $provider->settingsFields(), $provider->secretFields()),
                 $provider->description(),
             )->collapsible())
             ->values()
@@ -763,16 +763,26 @@ class AppSettingsPage extends SettingsPage
 
     /**
      * Mask secret inputs and tell the user a blank value keeps the stored one. A
-     * field's own helper text is kept before that hint.
+     * field's own helper text is kept before that hint. A required secret is
+     * required only while nothing is stored for it, because the form is filled
+     * with a blank value and a blank value keeps the stored one.
      *
      * @param  array<int, mixed>  $fields
      * @param  array<int, string>  $secretFields
      * @return array<int, mixed>
      */
-    protected function prepareProviderFields(array $fields, array $secretFields): array
+    protected function prepareProviderFields(string $providerKey, array $fields, array $secretFields): array
     {
         foreach ($fields as $field) {
             if ($field instanceof TextInput && in_array($field->getName(), $secretFields, true)) {
+                $fieldName = $field->getName();
+
+                if ($field->isRequired()) {
+                    $field->required(fn (): bool => blank(
+                        data_get(IntegrationHelper::getScraperProviderSettings($providerKey), $fieldName)
+                    ));
+                }
+
                 $ownHelperText = $field->getHelperText();
                 $keepHint = __('Leave blank to keep the current key.');
 

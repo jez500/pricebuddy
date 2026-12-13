@@ -6,6 +6,7 @@ use App\Filament\Pages\AppSettingsPage;
 use App\Models\User;
 use App\Services\Helpers\IntegrationHelper;
 use App\Services\Helpers\SettingsHelper;
+use App\Services\Scrapers\Providers\Presets\ScrapingBeeProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -99,6 +100,50 @@ class AppSettingsScraperProvidersTest extends TestCase
         Livewire::test(AppSettingsPage::class)
             ->assertSet('data.integrated_services.scraper_providers.fake_provider.api_key', null)
             ->assertSet('data.integrated_services.scraper_providers.fake_provider.enabled', true);
+    }
+
+    public function test_the_page_saves_again_with_a_blank_stored_key_for_a_real_preset(): void
+    {
+        $this->useScrapingBee();
+
+        Livewire::test(AppSettingsPage::class)
+            ->fillForm([
+                'integrated_services.scraper_providers.scrapingbee.enabled' => true,
+                'integrated_services.scraper_providers.scrapingbee.api_key' => 'bee-key',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->flushSettings();
+
+        Livewire::test(AppSettingsPage::class)
+            ->assertSet('data.integrated_services.scraper_providers.scrapingbee.api_key', null)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->flushSettings();
+        $stored = data_get(IntegrationHelper::getScraperProviderSettings('scrapingbee'), 'api_key');
+        $this->assertSame('bee-key', Crypt::decryptString($stored));
+    }
+
+    public function test_enabling_a_real_preset_with_no_key_and_nothing_stored_fails_validation(): void
+    {
+        $this->useScrapingBee();
+
+        Livewire::test(AppSettingsPage::class)
+            ->fillForm([
+                'integrated_services.scraper_providers.scrapingbee.enabled' => true,
+                'integrated_services.scraper_providers.scrapingbee.api_key' => '',
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['integrated_services.scraper_providers.scrapingbee.api_key' => 'required']);
+    }
+
+    private function useScrapingBee(): void
+    {
+        $registry = new ScraperProviderRegistry;
+        $registry->register(ScrapingBeeProvider::class);
+        $this->app->instance(ScraperProviderRegistry::class, $registry);
     }
 
     public function test_with_no_providers_registered_the_section_is_hidden(): void
