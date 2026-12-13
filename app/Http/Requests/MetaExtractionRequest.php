@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\ScraperService;
 use App\Enums\ScraperStrategyType;
+use App\Rules\ProxyUrl;
 use App\Rules\PublicHttpUrl;
 use App\Rules\ScrapeStrategyValue;
 use Illuminate\Foundation\Http\FormRequest;
@@ -30,6 +31,7 @@ class MetaExtractionRequest extends FormRequest
             'store.settings' => ['sometimes', 'array'],
             'store.settings.scraper_service' => ['sometimes', 'in:'.implode(',', ScraperService::values())],
             'store.settings.scraper_service_settings' => ['nullable', 'string'],
+            'store.settings.proxy' => ['nullable', 'string', new ProxyUrl],
             'store.settings.locale_settings.locale' => ['sometimes', 'string'],
             'store.settings.locale_settings.currency' => ['sometimes', 'string'],
             'store.settings.cookies' => ['nullable', 'string'],

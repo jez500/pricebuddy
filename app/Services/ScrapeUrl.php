@@ -10,6 +10,7 @@ use App\Enums\ScraperStrategyType;
 use App\Enums\StockStatus;
 use App\Models\Store;
 use App\Services\Helpers\SettingsHelper;
+use App\Services\Scrapers\Utf8WebScraperHttp;
 use App\Settings\AppSettings;
 use Exception;
 use Filament\Notifications\Notification;
@@ -320,6 +321,12 @@ class ScrapeUrl
 
             if ($store->cookies) {
                 $scraper->setCookies($store->cookies);
+            }
+
+            // Only the HTTP scraper can go through a proxy; the browser service
+            // makes its own requests, so a store proxy is ignored for it.
+            if ($store->proxy && $scraper instanceof Utf8WebScraperHttp) {
+                $scraper->setProxy($store->proxy);
             }
 
             $page = $scraper->get();

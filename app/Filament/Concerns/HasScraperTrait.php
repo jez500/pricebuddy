@@ -6,6 +6,7 @@ use App\Enums\AiFeature;
 use App\Enums\Icons;
 use App\Enums\ScraperService;
 use App\Enums\ScraperStrategyType;
+use App\Rules\ProxyUrl;
 use App\Services\Helpers\IntegrationHelper;
 use Filament\Forms\Components\Component;
 use Filament\Forms\Components\Radio;
@@ -87,6 +88,17 @@ trait HasScraperTrait
                 ])
                 ->reactive()
                 ->default(ScraperService::Http),
+
+            TextInput::make('settings.proxy')
+                ->label(__('Proxy'))
+                ->helperText(__("Optional. Send this store's page requests through a proxy server, for example a local FlareProxy, Byparr or Flaresolvarr proxy. Only used by the fast HTTP scraper above."))
+                ->placeholder('http://proxy.example.com:3128')
+                ->rules([new ProxyUrl])
+                ->hidden(fn (Get $get) => $get('settings.scraper_service') !== ScraperService::Http->value)
+                // Switching to the browser scraper keeps the saved proxy, it is
+                // simply not used there.
+                ->dehydratedWhenHidden()
+                ->columnSpanFull(),
 
             Textarea::make('settings.scraper_service_settings')
                 ->label(__('Browser options'))

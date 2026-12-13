@@ -42,6 +42,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property array $settings
  * @property string $scraper_service
  * @property array $scraper_options
+ * @property ?string $proxy
  * @property bool $ai_extraction_enabled
  * @property string|null $ai_provider_id
  * @property bool $ai_self_healing_disabled
@@ -335,6 +336,22 @@ class Store extends Model
                         return [data_get($parts, 0) => data_get($parts, 1)];
                     })
                     ->toArray();
+            }
+        );
+    }
+
+    /**
+     * The proxy server this store's HTTP scrapes go through, or null for a direct
+     * request. Stored in settings as `proxy`, for example
+     * `http://proxy.example.com:3128` or `socks5://proxy.example.com:1080`.
+     */
+    public function proxy(): Attribute
+    {
+        return Attribute::make(
+            get: function (): ?string {
+                $proxy = trim((string) data_get($this->settings, 'proxy', ''));
+
+                return $proxy === '' ? null : $proxy;
             }
         );
     }

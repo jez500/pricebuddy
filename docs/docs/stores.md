@@ -506,6 +506,28 @@ webpage.
 It is the fastest and most reliable method, however many modern websites require 
 JavaScript to render the page. This method will not work on those sites.
 
+#### Proxy
+
+A store can send its HTTP scraper requests through a proxy server. Set **Proxy**
+under **Advanced → Scraper service** when the scraper service is HTTP, for
+example `http://proxy.example.com:3128`, `socks5://proxy.example.com:1080`, or a
+bare `proxy.example.com:3128`. Credentials can be included in the address, as in
+`http://user:password@proxy.example.com:3128`.
+
+This is per store, and is only used by the HTTP scraper. The browser based
+scraper (API) makes its own requests in its own container, so a proxy set here
+is ignored for it.
+
+One use is a local solving proxy such as
+[FlareProxy](https://github.com/mimnix/FlareProxy) forwarding to
+[Byparr](https://github.com/ThePhaseless/Byparr) or
+[Flaresolvarr](https://github.com/FlareSolverr/FlareSolverr): run it alongside
+PriceBuddy, point the store's proxy at it (for example
+`http://host.docker.internal:8080` when PriceBuddy runs in Docker), and use
+**Test** on the store page to check whether the page comes back through the
+proxy. The proxy address may be on your own network; the product URL itself is
+still checked and refused if it points at an internal or reserved host.
+
 ### Browser based request (API)
 
 This method uses a headless browser to render the page and get the HTML. This is

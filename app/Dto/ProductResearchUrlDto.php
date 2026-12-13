@@ -7,6 +7,7 @@ use App\Models\Store;
 use App\Services\AutoCreateStore;
 use App\Services\Helpers\CurrencyHelper;
 use App\Services\ScrapeUrl;
+use App\Services\Scrapers\Utf8WebScraperHttp;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Uri;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
@@ -124,10 +125,18 @@ class ProductResearchUrlDto
 
     public function getScraper(): WebScraperInterface
     {
-        return WebScraper::http()->from($this->url)
+        $scraper = WebScraper::http()->from($this->url)
             ->setConnectTimeout($this->httpTimeout)
-            ->setRequestTimeout($this->httpTimeout)
-            ->get();
+            ->setRequestTimeout($this->httpTimeout);
+
+        // Fetch through the domain store's proxy when it has one, as a store scrape would.
+        $store = $this->getStore();
+
+        if ($scraper instanceof Utf8WebScraperHttp && $store && filled($store->proxy)) {
+            $scraper->setProxy($store->proxy);
+        }
+
+        return $scraper->get();
     }
 
     public function hasStore(): bool

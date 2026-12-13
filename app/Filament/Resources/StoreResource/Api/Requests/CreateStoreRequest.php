@@ -5,6 +5,7 @@ namespace App\Filament\Resources\StoreResource\Api\Requests;
 use App\Enums\ScraperService;
 use App\Enums\ScraperStrategyType;
 use App\Enums\VariantSourceType;
+use App\Rules\ProxyUrl;
 use App\Rules\ScrapeStrategyValue;
 use App\Services\Ai\StoreHints;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -41,6 +42,7 @@ class CreateStoreRequest extends FormRequest
             'settings' => 'required|array',
             'settings.scraper_service' => 'required|in:'.implode(',', ScraperService::values()),
             'settings.scraper_service_settings' => 'nullable|string',
+            'settings.proxy' => ['nullable', 'string', new ProxyUrl],
             'settings.ai_hints' => 'nullable|string|max:'.StoreHints::MAX_LENGTH,
             'settings.locale_settings.locale' => 'nullable|string',
             'settings.locale_settings.currency' => 'nullable|string',

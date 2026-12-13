@@ -23,6 +23,10 @@ use RuntimeException;
  *
  * PublicUrlGuard checks the URL before each request, and again for each redirect.
  * The request connects only to an address the guard checked (SSRF protection).
+ *
+ * A proxy can be set per store (see setProxy()). The request then connects to the
+ * proxy instead of the checked address, so the DNS pinning is skipped; the guard
+ * still checks the target URL before the request is sent.
  */
 class Utf8WebScraperHttp extends WebScraperHttp
 {
@@ -36,6 +40,34 @@ class Utf8WebScraperHttp extends WebScraperHttp
      * The most redirects one fetch follows. Guzzle's default is also 5.
      */
     protected const int MAX_REDIRECTS = 5;
+
+    protected ?string $proxy = null;
+
+    /**
+     * Send requests through this proxy server, for example
+     * `http://proxy.example.com:3128` or `socks5://proxy.example.com:1080`.
+     * A bare `host:port` is treated as an http proxy. Null or an empty string
+     * clears the proxy, so requests go direct.
+     */
+    public function setProxy(?string $proxy): self
+    {
+        $proxy = trim((string) $proxy);
+
+        if ($proxy === '') {
+            $this->proxy = null;
+        } elseif (preg_match('#^[a-z][a-z0-9+.-]*://#i', $proxy) === 1) {
+            $this->proxy = $proxy;
+        } else {
+            $this->proxy = 'http://'.$proxy;
+        }
+
+        return $this;
+    }
+
+    public function getProxy(): ?string
+    {
+        return $this->proxy;
+    }
 
     public function get(): self
     {
@@ -104,8 +136,18 @@ class Utf8WebScraperHttp extends WebScraperHttp
         for ($redirects = 0; ; $redirects++) {
             $ips = $guard->assertPublic($url);
 
+            $options = ['allow_redirects' => false];
+
+            if ($this->proxy !== null) {
+                // The proxy connects to the target, so it resolves the host:
+                // there is no checked address to pin the request to.
+                $options['proxy'] = $this->proxy;
+            } else {
+                $options += $guard->pinnedRequestOptions($url, $ips);
+            }
+
             $response = $this->getRequestFor($cookies)
-                ->withOptions(['allow_redirects' => false] + $guard->pinnedRequestOptions($url, $ips))
+                ->withOptions($options)
                 ->get($url);
 
             $location = $response->header('Location');
@@ -142,6 +184,18 @@ class Utf8WebScraperHttp extends WebScraperHttp
         } finally {
             $this->cookies = $original;
         }
+    }
+
+    /**
+     * A page fetched through a proxy is cached separately from the same page
+     * fetched direct, so changing a store's proxy does not serve the old route's
+     * page (which may be a block page) until the cache expires.
+     */
+    protected function getCacheKey(string $url): string
+    {
+        $key = parent::getCacheKey($url);
+
+        return $this->proxy === null ? $key : $key.':proxy:'.md5($this->proxy);
     }
 
     protected function refuse(UnsafeUrlException $exception): void

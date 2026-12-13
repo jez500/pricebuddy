@@ -6,6 +6,7 @@ use App\Dto\StandardStrategyDto;
 use App\Enums\ScraperService;
 use App\Models\Store;
 use App\Services\ExtractionBudget;
+use App\Services\Scrapers\Utf8WebScraperHttp;
 use App\Services\StrategyExtractor;
 use Illuminate\Support\Str;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
@@ -89,6 +90,12 @@ class HealingContext
 
         if (filled($this->store->cookies)) {
             $scraper->setCookies($this->store->cookies);
+        }
+
+        // Only the HTTP scraper can go through a proxy; the browser service
+        // makes its own requests, so a store proxy is ignored for it.
+        if ($scraper instanceof Utf8WebScraperHttp && filled($this->store->proxy)) {
+            $scraper->setProxy($this->store->proxy);
         }
 
         $this->html = $scraper->setOptions($this->store->scraper_options)->get()->getBody();

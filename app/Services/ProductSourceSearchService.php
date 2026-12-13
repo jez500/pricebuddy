@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Dto\StandardStrategyDto;
 use App\Models\ProductSource;
+use App\Services\Scrapers\Utf8WebScraperHttp;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Jez500\WebScraperForLaravel\Exceptions\DomSelectorException;
@@ -38,8 +39,16 @@ class ProductSourceSearchService
 
     public function makeScraper(string $query): WebScraperInterface
     {
-        return WebScraper::make($this->source->scraper_service)
+        $scraper = WebScraper::make($this->source->scraper_service)
             ->from($this->buildSearchUrl($query));
+
+        // Only the HTTP scraper can go through a proxy; the browser service
+        // makes its own requests, so a source proxy is ignored for it.
+        if ($scraper instanceof Utf8WebScraperHttp && filled($this->source->proxy)) {
+            $scraper->setProxy($this->source->proxy);
+        }
+
+        return $scraper;
     }
 
     public function search(string $query): Collection
