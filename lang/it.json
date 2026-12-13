@@ -1122,5 +1122,6 @@
     "Port": "Porta",
     "The proxy host name or IP address, without http://.": "Il nome host o l'indirizzo IP del proxy, senza http://.",
     "Verify TLS": "Verifica TLS",
-    "Turn this off when the proxy intercepts TLS. Many proxy services do this.": "Disattivalo quando il proxy intercetta il TLS. Molti servizi proxy lo fanno."
+    "Turn this off when the proxy intercepts TLS. Many proxy services do this.": "Disattivalo quando il proxy intercetta il TLS. Molti servizi proxy lo fanno.",
+    "Enter only the host name or IP address, without a user, password or path.": "Inserisci solo il nome host o l'indirizzo IP, senza utente, password o percorso."
 }

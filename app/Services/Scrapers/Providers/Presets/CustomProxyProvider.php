@@ -3,6 +3,7 @@
 namespace App\Services\Scrapers\Providers\Presets;
 
 use App\Services\Scrapers\Providers\ProxyProvider;
+use Closure;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 
@@ -33,11 +34,18 @@ class CustomProxyProvider extends ProxyProvider
                 ->label(__('Host'))
                 ->required()
                 ->placeholder('proxy.example.com')
+                ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                    $host = ProxyProvider::normaliseHost((string) $value);
+
+                    if (str_contains($host, '@') || str_contains($host, '/')) {
+                        $fail(__('Enter only the host name or IP address, without a user, password or path.'));
+                    }
+                })
                 ->helperText(__('The proxy host name or IP address, without http://.')),
             TextInput::make('port')
                 ->label(__('Port'))
                 ->required()
-                ->numeric()
+                ->integer()
                 ->minValue(1)
                 ->maxValue(65535),
             TextInput::make('username')

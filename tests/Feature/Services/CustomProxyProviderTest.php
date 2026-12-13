@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Services;
 
+use App\Filament\Pages\AppSettingsPage;
+use App\Models\User;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\Scrapers\Providers\Presets\CustomProxyProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
@@ -15,6 +17,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Once;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class CustomProxyProviderTest extends TestCase
@@ -105,6 +108,45 @@ class CustomProxyProviderTest extends TestCase
         $this->assertSame('http://proxy.test:8080', $provider->proxyUrl());
     }
 
+    public function test_a_stored_null_verify_tls_keeps_tls_checks_on(): void
+    {
+        $this->assertTrue($this->configure(['verify_tls' => null])->verifyTls());
+        $this->assertTrue($this->configure(['verify_tls' => true])->verifyTls());
+        $this->assertFalse($this->configure(['verify_tls' => false])->verifyTls());
+    }
+
+    public function test_the_host_drops_a_scheme_and_a_trailing_slash(): void
+    {
+        $this->assertSame(
+            'http://u%40x:p%3Ay@proxy.example.com:8080',
+            $this->configure(['host' => ' http://proxy.example.com/ '])->proxyUrl()
+        );
+        $this->assertSame('proxy.example.com', $this->configure(['host' => 'HTTPS://proxy.example.com//'])->host());
+    }
+
+    public function test_an_ipv6_host_is_bracketed(): void
+    {
+        $this->assertSame('http://u%40x:p%3Ay@[2001:db8::1]:8080', $this->configure(['host' => '2001:db8::1'])->proxyUrl());
+        $this->assertSame('[2001:db8::1]', $this->configure(['host' => '[2001:db8::1]'])->host());
+        $this->assertSame('203.0.113.7', $this->configure(['host' => '203.0.113.7'])->host());
+    }
+
+    public function test_the_settings_form_rejects_a_host_with_credentials_or_a_path_and_a_fractional_port(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $path = 'integrated_services.scraper_providers.custom_proxy.';
+
+        $fill = fn (string $host, string $port) => Livewire::test(AppSettingsPage::class)
+            ->fillForm([$path.'enabled' => true, $path.'host' => $host, $path.'port' => $port])
+            ->call('save');
+
+        $fill('user@proxy.example.com', '8080')->assertHasFormErrors([$path.'host']);
+        $fill('proxy.example.com/path', '8080')->assertHasFormErrors([$path.'host']);
+        $fill('proxy.example.com', '80.5')->assertHasFormErrors([$path.'port']);
+        $fill('proxy.example.com', '70000')->assertHasFormErrors([$path.'port']);
+        $fill('http://proxy.example.com/', '8080')->assertHasNoFormErrors();
+    }
+
     public function test_the_provider_needs_a_host_and_a_port(): void
     {
         $this->assertFalse($this->configure(['host' => ''])->isEnabled());
@@ -122,7 +164,7 @@ class CustomProxyProviderTest extends TestCase
         $this->assertSame(self::PAGE, $scraper->getBody());
         $this->assertCount(1, $captured);
         $this->assertSame('http://u%40x:p%3Ay@proxy.test:8080', $captured[0]['proxy']);
-        $this->assertTrue($captured[0]['verify'] ?? true);
+        $this->assertTrue($captured[0]['verify']);
         Http::assertSent(fn (Request $request): bool => $request->url() === self::TARGET);
     }
 

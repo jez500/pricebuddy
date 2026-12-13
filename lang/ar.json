@@ -1122,5 +1122,6 @@
     "Port": "المنفذ",
     "The proxy host name or IP address, without http://.": "اسم مضيف الوكيل أو عنوان IP الخاص به، بدون http://.",
     "Verify TLS": "التحقق من TLS",
-    "Turn this off when the proxy intercepts TLS. Many proxy services do this.": "أوقف هذا الخيار عندما يعترض الوكيل اتصال TLS. تفعل ذلك العديد من خدمات الوكيل."
+    "Turn this off when the proxy intercepts TLS. Many proxy services do this.": "أوقف هذا الخيار عندما يعترض الوكيل اتصال TLS. تفعل ذلك العديد من خدمات الوكيل.",
+    "Enter only the host name or IP address, without a user, password or path.": "أدخل اسم المضيف أو عنوان IP فقط، بدون مستخدم أو كلمة مرور أو مسار."
 }

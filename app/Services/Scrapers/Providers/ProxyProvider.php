@@ -12,7 +12,20 @@ abstract class ProxyProvider extends AbstractScraperProvider
 {
     public function host(): string
     {
-        return trim((string) $this->setting('host', ''));
+        return self::normaliseHost((string) $this->setting('host', ''));
+    }
+
+    /**
+     * The host as the proxy URL needs it: without a scheme or a trailing slash,
+     * and an IPv6 address in brackets.
+     */
+    public static function normaliseHost(string $host): string
+    {
+        $host = (string) preg_replace('~^[a-z][a-z0-9+.-]*://~i', '', trim($host));
+        $host = rtrim($host, '/');
+        $ip = trim($host, '[]');
+
+        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) ? '['.$ip.']' : $host;
     }
 
     public function port(): string
@@ -55,7 +68,8 @@ abstract class ProxyProvider extends AbstractScraperProvider
      */
     public function verifyTls(): bool
     {
-        return (bool) $this->setting('verify_tls', true);
+        // Only an explicit off turns the check off. A missing or null value keeps it on.
+        return $this->setting('verify_tls') !== false;
     }
 
     /**
