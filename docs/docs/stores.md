@@ -506,6 +506,51 @@ webpage.
 It is the fastest and most reliable method, however many modern websites require 
 JavaScript to render the page. This method will not work on those sites.
 
+#### Proxy
+
+A store can send its HTTP scraper requests through a proxy server. Set **Proxy**
+under **Advanced → Scraper service** when the scraper service is HTTP, for
+example `http://proxy.example.com:3128`, `socks5://proxy.example.com:1080`, or a
+bare `proxy.example.com:3128`. Credentials can be included in the address, as in
+`http://user:password@proxy.example.com:3128`.
+
+This is per store, and is only used by the HTTP scraper. The browser based
+scraper (API) makes its own requests in its own container, so a proxy set here
+is ignored for it.
+
+One use is a local solving proxy such as
+[FlareProxy](https://github.com/mimnix/FlareProxy) forwarding to
+[Byparr](https://github.com/ThePhaseless/Byparr) or
+[Flaresolvarr](https://github.com/FlareSolverr/FlareSolverr): run it alongside
+PriceBuddy, point the store's proxy at it (for example
+`http://host.docker.internal:8080` when PriceBuddy runs in Docker), and use
+**Test** on the store page to check whether the page comes back through the
+proxy. The proxy address may be on your own network; the product URL itself is
+still checked and refused if it points at an internal or reserved host.
+
+PriceBuddy checks the product URL before every request, including each redirect.
+With a `socks4` or `socks5` proxy, curl resolves the target locally, so the
+request is pinned to the address PriceBuddy checked, just like a direct request.
+`http`, `https`, `socks4a` and `socks5h` proxies resolve the target themselves:
+PriceBuddy still checks the URL's own resolution, but it cannot see the address
+the proxy actually connects to. Only use those when the proxy itself refuses
+internal, loopback, link-local and reserved targets, and acknowledge that by
+setting:
+
+```dotenv
+SCRAPER_TRUST_PROXY_TARGET_RESOLUTION=true
+```
+
+Trust applies only to proxy endpoints the operator controls: a public proxy
+host, or one listed in `SCRAPER_TRUSTED_PROXY_HOSTS`. A proxy that resolves the
+target is refused when its host is private or loopback, since anyone who can
+edit a store could point it at an internal service. If your trusted proxy runs
+on your own network, allow it explicitly:
+
+```dotenv
+SCRAPER_TRUSTED_PROXY_HOSTS=host.docker.internal,192.168.1.10
+```
+
 ### Browser based request (API)
 
 This method uses a headless browser to render the page and get the HTML. This is

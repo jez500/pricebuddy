@@ -4,9 +4,14 @@ namespace App\Http\Requests;
 
 use App\Enums\ScraperService;
 use App\Enums\ScraperStrategyType;
+use App\Models\Store;
+use App\Rules\ConfiguredProxyUrl;
+use App\Rules\ProxyUrl;
 use App\Rules\PublicHttpUrl;
 use App\Rules\ScrapeStrategyValue;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Uri;
+use Throwable;
 
 class MetaExtractionRequest extends FormRequest
 {
@@ -30,6 +35,15 @@ class MetaExtractionRequest extends FormRequest
             'store.settings' => ['sometimes', 'array'],
             'store.settings.scraper_service' => ['sometimes', 'in:'.implode(',', ScraperService::values())],
             'store.settings.scraper_service_settings' => ['nullable', 'string'],
+            // A caller may reuse the proxy an operator configured for the store,
+            // but cannot introduce one: a per-request proxy would let an API token
+            // make the server connect to an arbitrary (for example loopback) host.
+            'store.settings.proxy' => [
+                'nullable',
+                'string',
+                new ProxyUrl,
+                new ConfiguredProxyUrl($this->filled('store.settings.proxy') ? $this->configuredStoreProxy() : null),
+            ],
             'store.settings.locale_settings.locale' => ['sometimes', 'string'],
             'store.settings.locale_settings.currency' => ['sometimes', 'string'],
             'store.settings.cookies' => ['nullable', 'string'],
@@ -58,5 +72,33 @@ class MetaExtractionRequest extends FormRequest
     protected function scrapeStrategyValueRules(): array
     {
         return [new ScrapeStrategyValue];
+    }
+
+    /**
+     * The proxy an operator has configured for the store that owns the URL, if
+     * any. This is the only proxy a meta-extraction caller may override with.
+     */
+    protected function configuredStoreProxy(): ?string
+    {
+        $url = $this->input('url');
+
+        if (! is_string($url)) {
+            return null;
+        }
+
+        // Same conversion as the extraction itself (MetaExtractionService::resolveStore):
+        // Uri normalises an internationalised hostname to its ASCII form, which is how
+        // the store domain is stored. A malformed URL is rejected by the url rule.
+        try {
+            $host = Uri::of($url)->host();
+        } catch (Throwable) {
+            return null;
+        }
+
+        if (! is_string($host) || $host === '') {
+            return null;
+        }
+
+        return Store::query()->domainFilter($host)->oldest()->first()?->proxy;
     }
 }

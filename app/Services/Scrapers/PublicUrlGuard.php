@@ -112,6 +112,68 @@ class PublicUrlGuard
     }
 
     /**
+     * Whether the host is one the scrapers may reach: not an internal, loopback,
+     * link-local or reserved address. A hostname must resolve, and every address
+     * it resolves to must be public. Unlike assertPublic() this returns a boolean
+     * and does not look at a scheme.
+     */
+    public function hostIsPublic(string $host): bool
+    {
+        return $this->hostPublicIps($host) !== [];
+    }
+
+    /**
+     * The public IP addresses a host resolves to, or an empty array when the
+     * host is empty, a blocked hostname, does not resolve, or resolves to any
+     * internal, loopback, link-local or reserved address. Returning the
+     * addresses lets callers pin a connection to a checked address instead
+     * of letting a second DNS answer send it elsewhere.
+     *
+     * @return array<int, string>
+     */
+    public function hostPublicIps(string $host): array
+    {
+        $host = $this->normaliseHost($host);
+
+        if ($host === '' || $this->isBlockedHostname($host)) {
+            return [];
+        }
+
+        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : $this->resolver->resolve($host);
+
+        if ($ips === []) {
+            return [];
+        }
+
+        foreach ($ips as $ip) {
+            if (! $this->isPublicIp($ip)) {
+                return [];
+            }
+        }
+
+        return $ips;
+    }
+
+    /**
+     * The IP addresses a host resolves to, without a public/private check.
+     * An IP literal resolves to itself. Callers use this for a host they
+     * already trust (for example an operator-allowed proxy endpoint), so
+     * they can pin the connection to the address resolved here.
+     *
+     * @return array<int, string>
+     */
+    public function resolveHostIps(string $host): array
+    {
+        $host = $this->normaliseHost($host);
+
+        if ($host === '') {
+            return [];
+        }
+
+        return filter_var($host, FILTER_VALIDATE_IP) ? [$host] : $this->resolver->resolve($host);
+    }
+
+    /**
      * Build the cURL options that make the request connect to an IP address the
      * guard checked, instead of a fresh DNS answer. Without this, a host with a
      * short DNS TTL could pass the check and then resolve to an internal address.
@@ -129,6 +191,38 @@ class PublicUrlGuard
         }
 
         $port = $parts['port'] ?? (strtolower($parts['scheme'] ?? '') === 'https' ? 443 : 80);
+        $ip = $ips[0];
+        $address = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) ? '['.$ip.']' : $ip;
+
+        return ['curl' => [CURLOPT_RESOLVE => [$host.':'.$port.':'.$address]]];
+    }
+
+    /**
+     * Build the cURL options that make the connection to a proxy endpoint use
+     * an address that was checked here, instead of a fresh DNS answer for the
+     * proxy hostname. Without this a proxy hostname could resolve to a public
+     * address at check time and to an internal service at connect time. An IP
+     * literal proxy needs no pinning: it is already the address that was checked.
+     *
+     * @param  array<int, string>  $ips  The addresses the proxy host resolved to when checked.
+     * @return array<string, mixed> Guzzle request options.
+     */
+    public function pinnedProxyRequestOptions(string $proxy, array $ips): array
+    {
+        $parts = parse_url($proxy);
+        $host = is_array($parts) ? $this->normaliseHost((string) ($parts['host'] ?? '')) : '';
+
+        if ($ips === [] || $host === '' || filter_var($host, FILTER_VALIDATE_IP)) {
+            return [];
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $defaultPort = match ($scheme) {
+            'https' => 443,
+            'socks4', 'socks4a', 'socks5', 'socks5h' => 1080,
+            default => 80,
+        };
+        $port = $parts['port'] ?? $defaultPort;
         $ip = $ips[0];
         $address = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) ? '['.$ip.']' : $ip;
 
@@ -187,22 +281,25 @@ class PublicUrlGuard
     }
 
     /**
-     * Convert an IPv4-mapped IPv6 address (::ffff:1.2.3.4) to its IPv4 form so it
-     * is checked against the IPv4 block list.
+     * Convert an IPv4-mapped IPv6 address to its IPv4 form so it is checked
+     * against the IPv4 block list. Mapped addresses may be spelled in many
+     * textual forms (::ffff:127.0.0.1, ::ffff:7f00:1 or the fully expanded
+     * 0:0:0:0:0:ffff:7f00:1), so the prefix is recognised in the packed
+     * bytes: 80 bits of zero followed by 16 bits of one.
      */
     protected function unwrapMappedIpv4(string $ip): string
     {
-        if (stripos($ip, '::ffff:') === 0) {
-            $tail = substr($ip, 7);
+        $packed = @inet_pton($ip);
 
-            if (filter_var($tail, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
-                return $tail;
-            }
+        if ($packed === false || strlen($packed) !== 16) {
+            return $ip;
+        }
 
-            $packed = @inet_pton($ip);
+        if (substr($packed, 0, 10) === str_repeat("\0", 10) && substr($packed, 10, 2) === "\xff\xff") {
+            $ipv4 = inet_ntop(substr($packed, 12));
 
-            if ($packed !== false && strlen($packed) === 16) {
-                return inet_ntop(substr($packed, 12));
+            if (is_string($ipv4) && $ipv4 !== '') {
+                return $ipv4;
             }
         }
 

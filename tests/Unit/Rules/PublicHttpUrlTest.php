@@ -38,6 +38,7 @@ class PublicHttpUrlTest extends TestCase
             'public ipv4 literal' => ['http://93.184.216.34/'],
             'public ipv4 literal https' => ['https://1.1.1.1/'],
             'public ipv6 literal' => ['http://[2606:2800:220:1:248:1893:25c8:1946]/'],
+            'ipv4 mapped public ipv6 literal' => ['http://[0:0:0:0:0:ffff:5db8:d822]/'],
         ];
     }
 
@@ -73,6 +74,8 @@ class PublicHttpUrlTest extends TestCase
             'cgnat 100.64' => ['http://100.64.0.1/'],
             'ula ipv6' => ['http://[fc00::1]/'],
             'ipv4 mapped loopback' => ['http://[::ffff:127.0.0.1]/'],
+            'ipv4 mapped loopback expanded' => ['http://[0:0:0:0:0:ffff:7f00:1]/'],
+            'ipv4 mapped loopback hex' => ['http://[::ffff:7f00:1]/'],
             'broadcast' => ['http://255.255.255.255/'],
         ];
     }

@@ -19,6 +19,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property string $name
  * @property string $search_url
  * @property string $scraper_service
+ * @property ?string $proxy
  * @property string $type_label
  * @property ?ProductSourceType $type
  * @property ?int $user_id
@@ -79,6 +80,17 @@ class ProductSource extends Model
     public function getScraperServiceAttribute(): string
     {
         return data_get($this->settings, 'scraper_service', ScraperService::Http->value);
+    }
+
+    /**
+     * The proxy server search scrapes go through: this source's own `proxy`
+     * setting, else its store's, else null for a direct request.
+     */
+    public function getProxyAttribute(): ?string
+    {
+        $proxy = trim((string) data_get($this->settings, 'proxy', ''));
+
+        return $proxy === '' ? $this->store?->proxy : $proxy;
     }
 
     public function getTypeLabelAttribute(): string
