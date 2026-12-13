@@ -2,7 +2,7 @@
 
 namespace App\Rules;
 
-use App\Enums\ScraperService;
+use App\Services\Helpers\ScraperServiceOptions;
 use Closure;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -35,7 +35,7 @@ class ImportStore implements DataAwareRule, ValidationRule
             $fail('The JSON is missing a price strategy');
         }
 
-        if (! in_array(data_get($json, 'settings.scraper_service'), ScraperService::values())) {
+        if (! in_array(data_get($json, 'settings.scraper_service'), ScraperServiceOptions::values(), true)) {
             $fail('The scraper service is invalid');
         }
     }

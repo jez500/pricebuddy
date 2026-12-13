@@ -618,10 +618,16 @@ class AiConfigHealer
     }
 
     /**
-     * Switch a store to the browser scraper service (in memory; caller persists).
+     * Switch a store from the HTTP scraper to the browser scraper service (in memory;
+     * caller persists).
      */
     protected function useBrowserScraper(Store $store): void
     {
+        // Healing never moves a store off a scraper provider.
+        if ($store->scraper_service !== ScraperService::Http->value) {
+            return;
+        }
+
         $settings = $store->settings ?? [];
         $settings['scraper_service'] = ScraperService::Api->value;
         $store->settings = $settings;

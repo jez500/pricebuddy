@@ -7,6 +7,9 @@ use App\Enums\Icons;
 use App\Enums\ScraperService;
 use App\Enums\ScraperStrategyType;
 use App\Services\Helpers\IntegrationHelper;
+use App\Services\Helpers\ScraperServiceOptions;
+use App\Services\Scrapers\Providers\ScraperProvider;
+use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use Filament\Forms\Components\Component;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Section;
@@ -15,6 +18,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Get;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 
 trait HasScraperTrait
@@ -73,6 +77,25 @@ trait HasScraperTrait
     }
 
     /**
+     * The hint for the scraper service options: the browser docs for `api`, the
+     * option names a provider reads for a provider.
+     */
+    protected static function scraperServiceSettingsHint(mixed $service): HtmlString
+    {
+        $provider = is_string($service) ? resolve(ScraperProviderRegistry::class)->get($service) : null;
+
+        if (! $provider instanceof ScraperProvider) {
+            return new HtmlString(e(__('One option per line.')).' <a href="https://github.com/jez500/seleniumbase-scrapper#api-endpoints" target="_blank" class="underline">'.e(__('Read the docs')).'</a>');
+        }
+
+        $keys = $provider->storeOptionKeys();
+
+        return new HtmlString(e($keys === []
+            ? __('One option per line.')
+            : __('One option per line. Options: :options', ['options' => implode(', ', $keys)])));
+    }
+
+    /**
      * @return array<int, Component>
      */
     protected static function getScraperSettingsFields(): array
@@ -80,20 +103,19 @@ trait HasScraperTrait
         return [
             Radio::make('settings.scraper_service')
                 ->label(__('Scraper service'))
-                ->options(ScraperService::class)
-                ->descriptions([
-                    ScraperService::Http->value => 'Fast. Reads the HTML that the store sends. Use it for the JSON strategy',
-                    ScraperService::Api->value => 'Slower. Loads the page in a browser, for pages that build their content with JavaScript',
-                ])
+                ->options(fn (?Model $record): array => ScraperServiceOptions::options(data_get($record, 'settings.scraper_service')))
+                ->descriptions(fn (): array => ScraperServiceOptions::descriptions())
+                ->disableOptionWhen(fn (string $value): bool => in_array($value, ScraperServiceOptions::disabledFor(auth()->user()), true))
                 ->reactive()
                 ->default(ScraperService::Http),
 
             Textarea::make('settings.scraper_service_settings')
-                ->label(__('Browser options'))
-                ->hint(new HtmlString('One option per line. <a href="https://github.com/jez500/seleniumbase-scrapper#api-endpoints" target="_blank" class="underline">Read the docs</a>'))
-                ->hidden(fn (Get $get) => $get('settings.scraper_service') !== ScraperService::Api->value)
+                ->label(fn (Get $get): string => ScraperServiceOptions::isProvider($get('settings.scraper_service')) ? __('Provider options') : __('Browser options'))
+                ->hint(fn (Get $get): HtmlString => self::scraperServiceSettingsHint($get('settings.scraper_service')))
+                ->hidden(fn (Get $get): bool => $get('settings.scraper_service') !== ScraperService::Api->value
+                    && ! ScraperServiceOptions::isProvider($get('settings.scraper_service')))
                 ->rows(4)
-                ->placeholder("device=Desktop Firefox\nsleep=1000"),
+                ->placeholder(fn (Get $get): ?string => $get('settings.scraper_service') === ScraperService::Api->value ? "device=Desktop Firefox\nsleep=1000" : null),
 
             Toggle::make('settings.ai_extraction_enabled')
                 ->label(__('Use AI to find a missing price'))

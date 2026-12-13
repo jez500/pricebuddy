@@ -1,0 +1,137 @@
+<?php
+
+namespace App\Services\Helpers;
+
+use App\Enums\ScraperService;
+use App\Models\Store;
+use App\Models\User;
+use App\Services\Scrapers\Providers\ScraperProvider;
+use App\Services\Scrapers\Providers\ScraperProviderRegistry;
+use Closure;
+use Filament\Support\Colors\Color;
+
+/**
+ * The scraper services a store can use: the built-in `http` and `api`, and the
+ * registered scraper providers.
+ */
+class ScraperServiceOptions
+{
+    /**
+     * Labels by value: `http`, `api` and every enabled provider. $current is added when
+     * it is a registered provider that is not enabled, so a store keeps its value.
+     *
+     * @return array<string, string>
+     */
+    public static function options(?string $current = null): array
+    {
+        $options = [];
+
+        foreach (ScraperService::cases() as $service) {
+            $options[$service->value] = $service->getLabel();
+        }
+
+        foreach (self::registry()->enabled() as $key => $provider) {
+            $options[$key] = $provider->label();
+        }
+
+        $currentProvider = $current === null ? null : self::registry()->get($current);
+
+        if ($currentProvider instanceof ScraperProvider && ! array_key_exists($current, $options)) {
+            $options[$current] = __(':label (not enabled)', ['label' => $currentProvider->label()]);
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function descriptions(): array
+    {
+        $descriptions = [
+            ScraperService::Http->value => __('Fast. Reads the HTML that the store sends. Use it for the JSON strategy'),
+            ScraperService::Api->value => __('Slower. Loads the page in a browser, for pages that build their content with JavaScript'),
+        ];
+
+        foreach (self::registry()->all() as $key => $provider) {
+            $descriptions[$key] = $provider->description();
+        }
+
+        return $descriptions;
+    }
+
+    /**
+     * Every value validation accepts: `http`, `api` and every registered provider,
+     * enabled or not.
+     *
+     * @return list<string>
+     */
+    public static function values(): array
+    {
+        return [...ScraperService::values(), ...array_keys(self::registry()->all())];
+    }
+
+    /**
+     * Whether $service (a form state, so maybe a ScraperService case) is a registered provider.
+     */
+    public static function isProvider(mixed $service): bool
+    {
+        return is_string($service) && self::registry()->has($service);
+    }
+
+    /**
+     * Whether $service is a provider that charges for each request.
+     */
+    public static function isBilled(?string $service): bool
+    {
+        return $service !== null && (self::registry()->get($service)?->isBilled() ?? false);
+    }
+
+    /**
+     * The billed provider keys that $user cannot pick. Empty for an admin or no user,
+     * see Store::canChangeBilledScraperService().
+     *
+     * @return list<string>
+     */
+    public static function disabledFor(?User $user): array
+    {
+        if (! $user instanceof User || $user->isAdmin()) {
+            return [];
+        }
+
+        return array_keys(array_filter(
+            self::registry()->all(),
+            fn (ScraperProvider $provider): bool => $provider->isBilled(),
+        ));
+    }
+
+    /**
+     * A validation rule: only an admin can move a store to or from a billed provider.
+     * $saved is the store's saved value, or null for a new store.
+     */
+    public static function billedChangeRule(?string $saved): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($saved): void {
+            if (Store::canChangeBilledScraperService() || $value === $saved) {
+                return;
+            }
+
+            if (self::isBilled(is_string($value) ? $value : null) || self::isBilled($saved)) {
+                $fail(__('Only an admin can change a paid scraper provider.'));
+            }
+        };
+    }
+
+    /**
+     * @return array<int|string, string>
+     */
+    public static function color(string $service): array
+    {
+        return ScraperService::tryFrom($service)?->getColor() ?? Color::Emerald;
+    }
+
+    protected static function registry(): ScraperProviderRegistry
+    {
+        return resolve(ScraperProviderRegistry::class);
+    }
+}

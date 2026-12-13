@@ -2,12 +2,14 @@
 
 namespace App\Filament\Resources\StoreResource\Api\Requests;
 
-use App\Enums\ScraperService;
 use App\Enums\ScraperStrategyType;
+use App\Models\Store;
 use App\Rules\ScrapeStrategyValue;
 use App\Services\Ai\StoreHints;
+use App\Services\Helpers\ScraperServiceOptions;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateStoreRequest extends FormRequest
 {
@@ -34,7 +36,7 @@ class UpdateStoreRequest extends FormRequest
             'domains' => 'sometimes|array',
             'domains.*.domain' => 'required_with:domains|string',
             'settings' => 'sometimes|array',
-            'settings.scraper_service' => 'sometimes|in:'.implode(',', ScraperService::values()),
+            'settings.scraper_service' => ['sometimes', 'string', Rule::in(ScraperServiceOptions::values()), ScraperServiceOptions::billedChangeRule(Store::query()->find($this->route('id'))?->scraper_service)],
             'settings.scraper_service_settings' => 'nullable|string',
             'settings.ai_hints' => 'nullable|string|max:'.StoreHints::MAX_LENGTH,
             'settings.locale_settings.locale' => 'sometimes|string',

@@ -229,7 +229,8 @@ class EditStore extends EditRecord
             data_set($this->data, 'scrape_strategy.'.$field, $slot);
         }
 
-        if (data_get($this->healPreview, 'usedBrowser')) {
+        // Healing never moves a store off a scraper provider, see AiConfigHealer::useBrowserScraper().
+        if (data_get($this->healPreview, 'usedBrowser') && data_get($this->data, 'settings.scraper_service', ScraperService::Http->value) === ScraperService::Http->value) {
             data_set($this->data, 'settings.scraper_service', ScraperService::Api->value);
         }
 

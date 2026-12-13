@@ -1062,5 +1062,12 @@
     "cookie1=value; cookie2=value": "cookie1=value; cookie2=value",
     "Scraper provider \":key\" is not enabled": "مزوّد الكشط \":key\" غير مفعّل",
     "Scraper providers": "مزودو الكشط",
-    "Paid or self-hosted services that fetch pages for a store. Turn one on here, then pick it as the scraper service of a store.": "خدمات مدفوعة أو مستضافة ذاتيًا تجلب الصفحات لمتجر. فعّل واحدة هنا، ثم اخترها كخدمة الكشط لمتجر."
+    "Paid or self-hosted services that fetch pages for a store. Turn one on here, then pick it as the scraper service of a store.": "خدمات مدفوعة أو مستضافة ذاتيًا تجلب الصفحات لمتجر. فعّل واحدة هنا، ثم اخترها كخدمة الكشط لمتجر.",
+    ":label (not enabled)": ":label (غير مفعّل)",
+    "Only an admin can change a paid scraper provider.": "يمكن للمسؤول فقط تغيير مزوّد استخراج مدفوع.",
+    "Provider options": "خيارات المزوّد",
+    "One option per line.": "خيار واحد في كل سطر.",
+    "Read the docs": "اقرأ الوثائق",
+    "One option per line. Options: :options": "خيار واحد في كل سطر. الخيارات: :options",
+    "The scraper provider :provider is not enabled. Turn it on in the settings to scrape this store.": "مزوّد الاستخراج :provider غير مفعّل. فعّله في الإعدادات لاستخراج بيانات هذا المتجر."
 }
