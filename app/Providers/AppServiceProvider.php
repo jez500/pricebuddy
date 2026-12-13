@@ -19,6 +19,7 @@ use App\Services\Helpers\QueueHelper;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\Oidc\OidcClaims;
 use App\Services\Scrapers\GuardedWebScraperApi;
+use App\Services\Scrapers\Providers\Presets\CustomFetchApiProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use App\Services\Scrapers\ScraperFactory;
 use App\Services\Scrapers\Utf8WebScraperHttp;
@@ -59,12 +60,18 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerPolicies();
+        $this->registerScraperProviders();
         $this->doNotStoreOidcTokens();
         $this->registerFilamentSettings();
         $this->setConfigFromAppSettings();
         $this->registerAbout();
         $this->configureTopbarSearch();
         $this->authorizePackages();
+    }
+
+    protected function registerScraperProviders(): void
+    {
+        $this->app->make(ScraperProviderRegistry::class)->register(CustomFetchApiProvider::class);
     }
 
     protected function registerPolicies(): void
