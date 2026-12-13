@@ -71,11 +71,30 @@ abstract class ProductApiProvider extends AbstractScraperProvider
     }
 
     /**
-     * A readable message for a failed API response. It must not hold a secret.
+     * JSON paths in an error response that can hold a readable error detail.
+     * The first string found is used.
+     *
+     * @return list<string>
      */
-    public function errorMessage(Response $response): string
+    public function errorDetailPaths(): array
     {
-        return __(':provider API error (:status)', ['provider' => $this->label(), 'status' => $response->status()]);
+        return ['error.message', 'error', 'message', 'detail'];
+    }
+
+    /**
+     * A readable message for a failed API response.
+     *
+     * @param  string|null  $detail  The error detail from errorDetailPaths(). ProductApiScraper
+     *                               removes the secrets from it before it shortens it, so
+     *                               use this text, not the raw response body.
+     */
+    public function errorMessage(Response $response, ?string $detail): string
+    {
+        $replace = ['provider' => $this->label(), 'status' => $response->status()];
+
+        return $detail === null
+            ? __(':provider API error (:status)', $replace)
+            : __(':provider API error (:status): :detail', [...$replace, 'detail' => $detail]);
     }
 
     /**

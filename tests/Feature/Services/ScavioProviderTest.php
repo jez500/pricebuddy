@@ -15,9 +15,11 @@ use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use App\Services\ScrapeUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Once;
 use Livewire\Livewire;
@@ -280,6 +282,64 @@ class ScavioProviderTest extends TestCase
         $this->assertSame($status, data_get($scraper->getErrors(), '0.code'));
         $this->assertSame($message, data_get($scraper->getErrors(), '0.message'));
         $this->assertStringNotContainsString(self::KEY, (string) json_encode($scraper->getErrors()));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function errorDetailsWithTheKey(): array
+    {
+        return [
+            'whole key in the detail' => ['Invalid API key '.self::KEY.' for this account'],
+            // Unredacted, a cut at 200 characters would keep "scavio-sec".
+            'key crosses the 200 character cut' => [str_repeat('a', 190).self::KEY.' trailing text'],
+        ];
+    }
+
+    #[DataProvider('errorDetailsWithTheKey')]
+    public function test_an_error_detail_with_the_key_never_shows_any_part_of_it(string $detail): void
+    {
+        $this->scavioStore();
+        $logged = collect();
+        Log::listen(fn (MessageLogged $event) => $logged->push([$event->message, $event->context]));
+        Http::fake(['api.scavio.dev/*' => Http::response(['error' => $detail], 401)]);
+
+        $scrape = ScrapeUrl::new(self::AMAZON_URL)->setSendUiNotifications(false)->scrape();
+
+        $errors = (string) json_encode($scrape['errors'] ?? null);
+        $this->assertStringContainsString('Scavio API rejected the key (401)', $errors);
+        $this->assertNotEmpty($logged);
+
+        foreach ([$errors, (string) json_encode($logged->all())] as $text) {
+            for ($start = 0; $start <= strlen(self::KEY) - 8; $start++) {
+                $this->assertStringNotContainsString(substr(self::KEY, $start, 8), $text);
+            }
+        }
+    }
+
+    public function test_the_options_box_is_hidden_for_a_provider_without_store_options(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        SettingsHelper::setSetting('integrated_services', [
+            'scraper_providers' => [
+                'scavio' => ['enabled' => true, 'api_key' => Crypt::encryptString(self::KEY)],
+                'scrapingbee' => ['enabled' => true, 'api_key' => Crypt::encryptString('bee-key')],
+            ],
+        ]);
+        SettingsHelper::$settings = null;
+        Cache::flush();
+        Once::flush();
+        $store = Store::factory()->create([
+            'settings' => ['scraper_service' => 'http', 'locale_settings' => ['locale' => 'en_US', 'currency' => 'USD']],
+        ]);
+
+        Livewire::test(EditStore::class, ['record' => $store->getKey()])
+            ->fillForm(['settings.scraper_service' => 'scavio'])
+            ->assertFormFieldIsHidden('settings.scraper_service_settings')
+            ->fillForm(['settings.scraper_service' => 'scrapingbee'])
+            ->assertFormFieldIsVisible('settings.scraper_service_settings')
+            ->fillForm(['settings.scraper_service' => 'api'])
+            ->assertFormFieldIsVisible('settings.scraper_service_settings');
     }
 
     public function test_picking_scavio_in_the_store_form_sets_schema_org_strategies(): void

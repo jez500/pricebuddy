@@ -273,9 +273,7 @@ class ProductApiScraperTest extends TestCase
 
         $error = data_get($this->scrape($this->makeProvider())->getErrors(), '0.message');
 
-        $this->assertIsString($error);
-        $this->assertStringContainsString('Acme', $error);
-        $this->assertStringNotContainsString(self::KEY, $error);
+        $this->assertSame('Acme API error (401): bad key [hidden]', $error);
     }
 
     public function test_a_connection_failure_is_a_readable_error(): void

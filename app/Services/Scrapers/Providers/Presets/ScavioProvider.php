@@ -7,7 +7,6 @@ use Filament\Forms\Components\TextInput;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
 
 /**
  * Scavio (https://scavio.dev) reads Amazon and Walmart products by ID. Amazon
@@ -56,11 +55,6 @@ class ScavioProvider extends ProductApiProvider
     protected const string AMAZON_ASIN_PATTERN = '~/(?:dp|gp/product|gp/aw/d|o/ASIN|exec/obidos/ASIN)/([A-Z0-9]{10})(?:/|$)~i';
 
     protected const string WALMART_ITEM_PATTERN = '~^/ip/(?:[^/]+/)?(\d+)/?$~';
-
-    /**
-     * The most characters of an API error detail that a message shows.
-     */
-    protected const int MAX_DETAIL_LENGTH = 200;
 
     public function key(): string
     {
@@ -154,7 +148,7 @@ class ScavioProvider extends ProductApiProvider
         return __(':provider does not support this URL. Supported: Amazon and Walmart (walmart.com) product pages.', ['provider' => $this->label()]);
     }
 
-    public function errorMessage(Response $response): string
+    public function errorMessage(Response $response, ?string $detail): string
     {
         $status = $response->status();
         $replace = ['provider' => $this->label(), 'status' => $status];
@@ -167,12 +161,8 @@ class ScavioProvider extends ProductApiProvider
             default => __(':provider API error (:status)', $replace),
         };
 
-        $detail = data_get($response->json(), 'error');
-
-        if (! is_string($detail) || trim($detail) === '') {
-            return $message;
-        }
-
-        return __(':message: :detail', ['message' => $message, 'detail' => Str::limit(trim($detail), self::MAX_DETAIL_LENGTH)]);
+        return $detail === null
+            ? $message
+            : __(':message: :detail', ['message' => $message, 'detail' => $detail]);
     }
 }

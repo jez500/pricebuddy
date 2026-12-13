@@ -105,6 +105,16 @@ trait HasScraperTrait
     }
 
     /**
+     * Whether the provider for a service key accepts any store options.
+     */
+    protected static function providerHasStoreOptions(mixed $service): bool
+    {
+        $provider = is_string($service) ? resolve(ScraperProviderRegistry::class)->get($service) : null;
+
+        return $provider instanceof ScraperProvider && $provider->storeOptionKeys() !== [];
+    }
+
+    /**
      * When the user picks a provider that returns no page HTML, such as a product
      * API, set the title, price, image and availability strategies to Schema.org,
      * the way a preset fills the form. The user can still change them.
@@ -152,7 +162,12 @@ trait HasScraperTrait
             Textarea::make('settings.scraper_service_settings')
                 ->label(fn (Get $get): string => $isProvider($get) ? __('Provider options') : __('Browser options'))
                 ->hint(fn (Get $get): HtmlString => self::scraperServiceSettingsHint($isProvider($get) ? $get('settings.scraper_service') : null))
-                ->hidden(fn (Get $get): bool => $get('settings.scraper_service') !== ScraperService::Api->value && ! $isProvider($get))
+                // A provider reads only its storeOptionKeys(), so the box shows only when it has some.
+                ->hidden(fn (Get $get): bool => $isProvider($get)
+                    ? ! self::providerHasStoreOptions($get('settings.scraper_service'))
+                    : $get('settings.scraper_service') !== ScraperService::Api->value)
+                // A provider store keeps its saved options while the box is hidden, as before.
+                ->dehydratedWhenHidden(fn (Get $get): bool => $isProvider($get))
                 ->rows(4)
                 ->placeholder(fn (Get $get): ?string => $get('settings.scraper_service') === ScraperService::Api->value ? "device=Desktop Firefox\nsleep=1000" : null),
 

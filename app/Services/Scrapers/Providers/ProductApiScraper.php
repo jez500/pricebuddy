@@ -10,6 +10,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Jez500\WebScraperForLaravel\AbstractWebScraper;
 
 /**
@@ -24,6 +25,11 @@ use Jez500\WebScraperForLaravel\AbstractWebScraper;
  */
 class ProductApiScraper extends AbstractWebScraper
 {
+    /**
+     * The most characters of an API error detail that the error message shows.
+     */
+    protected const int MAX_DETAIL_LENGTH = 200;
+
     public function __construct(protected ProductApiProvider $provider)
     {
         parent::__construct();
@@ -187,13 +193,36 @@ class ProductApiScraper extends AbstractWebScraper
     protected function addApiError(Response $response): void
     {
         $this->errors[] = [
-            'message' => $this->hideSecrets($this->provider->errorMessage($response)),
+            'message' => $this->hideSecrets($this->provider->errorMessage($response, $this->errorDetail($response))),
             'code' => $response->status(),
         ];
         logger()->error('Scraper provider API error', [
             'provider' => $this->provider->key(),
             'status' => $response->status(),
         ]);
+    }
+
+    /**
+     * The error detail of a JSON error body. The secrets are removed before the
+     * text is shortened, so a cut cannot leave part of a secret behind.
+     */
+    protected function errorDetail(Response $response): ?string
+    {
+        $json = $response->json();
+
+        if (! is_array($json)) {
+            return null;
+        }
+
+        foreach ($this->provider->errorDetailPaths() as $path) {
+            $value = data_get($json, $path);
+
+            if (is_string($value) && trim($value) !== '') {
+                return Str::limit($this->hideSecrets(trim($value)), self::MAX_DETAIL_LENGTH);
+            }
+        }
+
+        return null;
     }
 
     /**
