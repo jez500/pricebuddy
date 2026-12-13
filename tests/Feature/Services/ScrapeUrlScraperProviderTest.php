@@ -182,6 +182,24 @@ class ScrapeUrlScraperProviderTest extends TestCase
         $this->assertNotNull($scrapeUrl);
     }
 
+    public function test_a_lower_caller_timeout_wins_over_the_provider_timeout(): void
+    {
+        $this->provider->timeout = 90;
+
+        ScrapeUrl::new('https://example.com/p')->setRequestTimeout(12)->setScraper(self::PROVIDER);
+
+        $this->assertSame(12, $this->provider->scraper->getRequestTimeout());
+    }
+
+    public function test_a_higher_caller_timeout_keeps_the_provider_timeout(): void
+    {
+        $this->provider->timeout = 90;
+
+        ScrapeUrl::new('https://example.com/p')->setRequestTimeout(120)->setScraper(self::PROVIDER);
+
+        $this->assertSame(90, $this->provider->scraper->getRequestTimeout());
+    }
+
     public function test_healing_is_disabled_for_a_provider_that_returns_no_html(): void
     {
         $this->provider->html = false;

@@ -177,6 +177,11 @@ class ScrapeUrl
 
     protected int $scraperRequestTimeout = 30;
 
+    /**
+     * Whether the caller set the request timeout, for example to fit a time budget.
+     */
+    protected bool $requestTimeoutSetByCaller = false;
+
     protected int $scraperConnectTimeout = 30;
 
     protected string $scraperService = 'api';
@@ -237,10 +242,9 @@ class ScrapeUrl
     public function setScraper(string $scraper): self
     {
         $this->scraperService = $scraper;
-        $providerTimeout = resolve(ScraperProviderRegistry::class)->get($this->scraperService)?->requestTimeout();
         $scraper = WebScraper::make($this->scraperService)
             ->setConnectTimeout($this->getConnectTimeout())
-            ->setRequestTimeout($providerTimeout ?? $this->getRequestTimeout());
+            ->setRequestTimeout($this->requestTimeoutFor($this->scraperService));
 
         if ($this->scraperService === ScraperService::Api->value) {
             /** @var WebScraperApi $scraper */
@@ -840,8 +844,24 @@ class ScrapeUrl
     public function setRequestTimeout(int $scraperRequestTimeout): self
     {
         $this->scraperRequestTimeout = $scraperRequestTimeout;
+        $this->requestTimeoutSetByCaller = true;
 
         return $this;
+    }
+
+    /**
+     * The request timeout for a service. A provider's own timeout replaces the
+     * default, but not a lower timeout that the caller set.
+     */
+    protected function requestTimeoutFor(string $service): int
+    {
+        $providerTimeout = resolve(ScraperProviderRegistry::class)->get($service)?->requestTimeout();
+
+        if ($providerTimeout === null) {
+            return $this->getRequestTimeout();
+        }
+
+        return $this->requestTimeoutSetByCaller ? min($providerTimeout, $this->getRequestTimeout()) : $providerTimeout;
     }
 
     public function getConnectTimeout(): int
