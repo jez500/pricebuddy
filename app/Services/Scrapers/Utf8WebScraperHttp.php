@@ -202,13 +202,34 @@ class Utf8WebScraperHttp extends WebScraperHttp
      */
     protected function assertProxyMayResolveTarget(PublicUrlGuard $guard, string $url): void
     {
-        if ($this->proxyResolvesTargetLocally()
-            || $guard->allowsPrivateHosts()
-            || config('price_buddy.trust_proxy_target_resolution', false)) {
+        if ($this->proxyResolvesTargetLocally() || $guard->allowsPrivateHosts()) {
+            return;
+        }
+
+        if (config('price_buddy.trust_proxy_target_resolution', false) && $this->proxyEndpointIsTrusted($guard)) {
             return;
         }
 
         throw new UnsafeUrlException(UnsafeUrlException::REASON_PROXY_UNTRUSTED, $url);
+    }
+
+    /**
+     * The trust flag covers only proxy endpoints the operator controls. A store
+     * editor can set the proxy, so a trusted proxy must be a public host or one
+     * the operator listed in SCRAPER_TRUSTED_PROXY_HOSTS; otherwise it could be
+     * a loopback or private service. See PublicUrlGuard::hostIsPublic().
+     */
+    protected function proxyEndpointIsTrusted(PublicUrlGuard $guard): bool
+    {
+        $host = strtolower(trim((string) parse_url((string) $this->proxy, PHP_URL_HOST), '[]'));
+
+        if ($host === '') {
+            return false;
+        }
+
+        $allowed = array_map('strtolower', (array) config('price_buddy.trusted_proxy_hosts', []));
+
+        return in_array($host, $allowed, true) || $guard->hostIsPublic($host);
     }
 
     /**

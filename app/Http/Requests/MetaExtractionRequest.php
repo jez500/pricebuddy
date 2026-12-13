@@ -10,6 +10,8 @@ use App\Rules\ProxyUrl;
 use App\Rules\PublicHttpUrl;
 use App\Rules\ScrapeStrategyValue;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Uri;
+use Throwable;
 
 class MetaExtractionRequest extends FormRequest
 {
@@ -84,7 +86,14 @@ class MetaExtractionRequest extends FormRequest
             return null;
         }
 
-        $host = parse_url($url, PHP_URL_HOST);
+        // Same conversion as the extraction itself (MetaExtractionService::resolveStore):
+        // Uri normalises an internationalised hostname to its ASCII form, which is how
+        // the store domain is stored. A malformed URL is rejected by the url rule.
+        try {
+            $host = Uri::of($url)->host();
+        } catch (Throwable) {
+            return null;
+        }
 
         if (! is_string($host) || $host === '') {
             return null;

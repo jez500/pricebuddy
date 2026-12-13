@@ -102,6 +102,54 @@ class ScrapeUrlProxyTest extends TestCase
         $this->assertStringContainsString('Proxy must enforce the target address check', (string) data_get($result, 'errors.0.message'));
     }
 
+    public function test_a_trusted_proxy_must_not_point_at_a_private_endpoint(): void
+    {
+        config()->set('price_buddy.trust_proxy_target_resolution', true);
+
+        $store = $this->makeStore('http://127.0.0.1:8080');
+
+        Http::fake(['*' => Http::response(self::PRODUCT_PAGE)]);
+
+        $result = ScrapeUrl::new('https://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store]);
+
+        Http::assertNothingSent();
+        $this->assertStringContainsString('Proxy must enforce the target address check', (string) data_get($result, 'errors.0.message'));
+    }
+
+    public function test_a_trusted_proxy_hostname_resolving_to_a_private_address_is_refused(): void
+    {
+        config()->set('price_buddy.trust_proxy_target_resolution', true);
+        $this->fakeHostResolution(['proxy.internal' => ['10.0.0.5']]);
+
+        $store = $this->makeStore('http://proxy.internal:3128');
+
+        Http::fake(['*' => Http::response(self::PRODUCT_PAGE)]);
+
+        $result = ScrapeUrl::new('https://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store]);
+
+        Http::assertNothingSent();
+        $this->assertStringContainsString('Proxy must enforce the target address check', (string) data_get($result, 'errors.0.message'));
+    }
+
+    public function test_an_operator_allowed_private_proxy_endpoint_is_trusted(): void
+    {
+        config()->set('price_buddy.trust_proxy_target_resolution', true);
+        config()->set('price_buddy.trusted_proxy_hosts', ['127.0.0.1']);
+
+        $store = $this->makeStore('http://127.0.0.1:8080');
+        $options = [];
+
+        Http::fake(function (Request $request, array $requestOptions) use (&$options) {
+            $options = $requestOptions;
+
+            return Http::response(self::PRODUCT_PAGE);
+        });
+
+        ScrapeUrl::new('https://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store]);
+
+        $this->assertSame('http://127.0.0.1:8080', $options['proxy'] ?? null);
+    }
+
     public function test_a_store_without_a_proxy_is_scraped_direct(): void
     {
         $store = $this->makeStore(null);

@@ -53,6 +53,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Proxy endpoints allowed to resolve the scrape target.
+    |--------------------------------------------------------------------------
+    |
+    | A store editor can set a store's proxy, so trusting a proxy to resolve the
+    | target must not let them reach a private or loopback service. When the
+    | trust above is enabled, only proxies whose host is public are trusted,
+    | unless the host is listed here. Add hosts (comma separated) for a proxy on
+    | your own network, for example a local solving proxy.
+    |
+    */
+    'trusted_proxy_hosts' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('SCRAPER_TRUSTED_PROXY_HOSTS', ''))
+    ))),
+
+    /*
+    |--------------------------------------------------------------------------
     | Meta extraction (POST /api/meta-extraction).
     |--------------------------------------------------------------------------
     |

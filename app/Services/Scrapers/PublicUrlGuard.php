@@ -112,6 +112,35 @@ class PublicUrlGuard
     }
 
     /**
+     * Whether the host is one the scrapers may reach: not an internal, loopback,
+     * link-local or reserved address. A hostname must resolve, and every address
+     * it resolves to must be public. Unlike assertPublic() this returns a boolean
+     * and does not look at a scheme.
+     */
+    public function hostIsPublic(string $host): bool
+    {
+        $host = $this->normaliseHost($host);
+
+        if ($host === '' || $this->isBlockedHostname($host)) {
+            return false;
+        }
+
+        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : $this->resolver->resolve($host);
+
+        if ($ips === []) {
+            return false;
+        }
+
+        foreach ($ips as $ip) {
+            if (! $this->isPublicIp($ip)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Build the cURL options that make the request connect to an IP address the
      * guard checked, instead of a fresh DNS answer. Without this, a host with a
      * short DNS TTL could pass the check and then resolve to an internal address.

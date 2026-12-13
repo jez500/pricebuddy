@@ -190,6 +190,53 @@ class MetaExtractionApiTest extends TestCase
             ->assertJsonMissingValidationErrors(['store.settings.proxy']);
     }
 
+    public function test_a_proxy_override_matches_a_punycode_store_domain_from_a_unicode_url(): void
+    {
+        Store::factory()->create([
+            'user_id' => $this->user->id,
+            'domains' => [['domain' => 'xn--bcher-kva.example']],
+            'settings' => [
+                'scraper_service' => 'http',
+                'scraper_service_settings' => '',
+                'proxy' => 'socks5://proxy.example.com:1080',
+            ],
+        ]);
+
+        $this->mockScrape('$10.00', 'Example product');
+
+        $this->postJson('/api/meta-extraction', [
+            'url' => 'https://bücher.example/product/123',
+            'store' => [
+                'settings' => ['proxy' => 'socks5://proxy.example.com:1080'],
+            ],
+        ])
+            ->assertOk()
+            ->assertJsonMissingValidationErrors(['store.settings.proxy']);
+    }
+
+    public function test_extraction_does_not_expose_store_proxy_credentials(): void
+    {
+        Store::factory()->create([
+            'user_id' => $this->user->id,
+            'domains' => [['domain' => parse_url($this->url, PHP_URL_HOST)]],
+            'settings' => [
+                'scraper_service' => 'http',
+                'scraper_service_settings' => '',
+                'proxy' => 'socks5://user:secret@proxy.example.com:1080',
+            ],
+        ]);
+
+        $this->mockScrape('$10.00', 'Example product');
+
+        $response = $this->postJson('/api/meta-extraction', ['url' => $this->url]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.store.settings.scraper_service', 'http');
+
+        $this->assertArrayNotHasKey('proxy', $response->json('data.store.settings'));
+        $this->assertStringNotContainsString('secret', $response->getContent());
+    }
+
     public function test_can_extract_meta_using_schema_org_strategies_with_null_values(): void
     {
         $this->mockScrapeSchema('$42.50', 'Schema product', 'https://example.com/schema.jpg');
@@ -278,6 +325,13 @@ class MetaExtractionApiTest extends TestCase
                 ->assertUnprocessable()
                 ->assertJsonValidationErrors(['url']);
         }
+    }
+
+    public function test_a_malformed_url_is_rejected_without_a_server_error(): void
+    {
+        $this->postJson('/api/meta-extraction', ['url' => 'http://'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['url']);
     }
 
     public function test_heals_an_existing_store_via_the_agent_when_scrape_finds_no_price(): void

@@ -541,6 +541,16 @@ setting:
 SCRAPER_TRUST_PROXY_TARGET_RESOLUTION=true
 ```
 
+Trust applies only to proxy endpoints the operator controls: a public proxy
+host, or one listed in `SCRAPER_TRUSTED_PROXY_HOSTS`. A proxy that resolves the
+target is refused when its host is private or loopback, since anyone who can
+edit a store could point it at an internal service. If your trusted proxy runs
+on your own network, allow it explicitly:
+
+```dotenv
+SCRAPER_TRUSTED_PROXY_HOSTS=host.docker.internal,192.168.1.10
+```
+
 ### Browser based request (API)
 
 This method uses a headless browser to render the page and get the HTML. This is
