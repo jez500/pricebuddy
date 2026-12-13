@@ -20,6 +20,11 @@ use App\Services\Helpers\SettingsHelper;
 use App\Services\Oidc\OidcClaims;
 use App\Services\Scrapers\GuardedWebScraperApi;
 use App\Services\Scrapers\Providers\Presets\CustomFetchApiProvider;
+use App\Services\Scrapers\Providers\Presets\FirecrawlProvider;
+use App\Services\Scrapers\Providers\Presets\ScraperApiProvider;
+use App\Services\Scrapers\Providers\Presets\ScrapflyProvider;
+use App\Services\Scrapers\Providers\Presets\ScrapingBeeProvider;
+use App\Services\Scrapers\Providers\Presets\ZenRowsProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use App\Services\Scrapers\ScraperFactory;
 use App\Services\Scrapers\Utf8WebScraperHttp;
@@ -71,7 +76,18 @@ class AppServiceProvider extends ServiceProvider
 
     protected function registerScraperProviders(): void
     {
-        $this->app->make(ScraperProviderRegistry::class)->register(CustomFetchApiProvider::class);
+        $registry = $this->app->make(ScraperProviderRegistry::class);
+
+        foreach ([
+            CustomFetchApiProvider::class,
+            ScrapingBeeProvider::class,
+            ZenRowsProvider::class,
+            ScraperApiProvider::class,
+            ScrapflyProvider::class,
+            FirecrawlProvider::class,
+        ] as $provider) {
+            $registry->register($provider);
+        }
     }
 
     protected function registerPolicies(): void

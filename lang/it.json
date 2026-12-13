@@ -1114,5 +1114,6 @@
     ":provider API request failed: :reason": "Richiesta all'API di :provider non riuscita: :reason",
     ":provider API response has no page HTML": "La risposta dell'API di :provider non contiene l'HTML della pagina",
     "Each request costs money": "Ogni richiesta ha un costo",
-    "Turn this off for a free or self-hosted service. For a paid service, only an admin can pick it for a store, and a failed scrape is not retried.": "Disattivalo per un servizio gratuito o self-hosted. Un servizio a pagamento può essere scelto per un negozio solo da un amministratore, e uno scraping non riuscito non viene ripetuto."
+    "Turn this off for a free or self-hosted service. For a paid service, only an admin can pick it for a store, and a failed scrape is not retried.": "Disattivalo per un servizio gratuito o self-hosted. Un servizio a pagamento può essere scelto per un negozio solo da un amministratore, e uno scraping non riuscito non viene ripetuto.",
+    "Each request is billed by :vendor. See the docs:": "Ogni richiesta viene fatturata da :vendor. Vedi la documentazione:"
 }
