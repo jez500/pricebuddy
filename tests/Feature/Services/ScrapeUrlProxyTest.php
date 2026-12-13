@@ -54,9 +54,10 @@ class ScrapeUrlProxyTest extends TestCase
 
         $this->assertSame('Test product', $result['title'] ?? null);
         $this->assertSame('http://proxy.example.com:3128', $options['proxy'] ?? null);
-        // An http proxy resolves the host itself, so the request is not pinned
-        // to the address the guard checked.
-        $this->assertArrayNotHasKey('curl', $options);
+        // An http proxy resolves the target itself, so the target is not
+        // pinned, but the proxy endpoint is pinned to the address the guard
+        // checked, so it cannot rebind to a private address after the check.
+        $this->assertSame(['proxy.example.com:3128:93.184.216.34'], $options['curl'][CURLOPT_RESOLVE] ?? null);
     }
 
     public function test_a_proxy_that_resolves_the_target_is_refused_without_explicit_trust(): void
@@ -87,7 +88,11 @@ class ScrapeUrlProxyTest extends TestCase
         ScrapeUrl::new('https://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store]);
 
         $this->assertSame('socks5://proxy.example.com:1080', $options['proxy'] ?? null);
-        $this->assertSame(['shop.example.com:443:93.184.216.34'], $options['curl'][CURLOPT_RESOLVE] ?? null);
+        // Both the target and the proxy endpoint are pinned to checked addresses.
+        $this->assertSame([
+            'shop.example.com:443:93.184.216.34',
+            'proxy.example.com:1080:93.184.216.34',
+        ], $options['curl'][CURLOPT_RESOLVE] ?? null);
     }
 
     public function test_a_socks5h_proxy_that_resolves_the_target_is_refused_without_explicit_trust(): void
@@ -120,6 +125,112 @@ class ScrapeUrlProxyTest extends TestCase
     {
         config()->set('price_buddy.trust_proxy_target_resolution', true);
         $this->fakeHostResolution(['proxy.internal' => ['10.0.0.5']]);
+
+        $store = $this->makeStore('http://proxy.internal:3128');
+
+        Http::fake(['*' => Http::response(self::PRODUCT_PAGE)]);
+
+        $result = ScrapeUrl::new('https://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store]);
+
+        Http::assertNothingSent();
+        $this->assertStringContainsString('Proxy must enforce the target address check', (string) data_get($result, 'errors.0.message'));
+    }
+
+    public function test_a_trusted_proxy_hostname_is_pinned_to_the_checked_address(): void
+    {
+        config()->set('price_buddy.trust_proxy_target_resolution', true);
+        $this->fakeHostResolution(['proxy.example.com' => ['8.8.8.8']]);
+
+        $store = $this->makeStore('http://proxy.example.com:3128');
+        $options = [];
+
+        Http::fake(function (Request $request, array $requestOptions) use (&$options) {
+            $options = $requestOptions;
+
+            return Http::response(self::PRODUCT_PAGE);
+        });
+
+        ScrapeUrl::new('https://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store]);
+
+        $this->assertSame('http://proxy.example.com:3128', $options['proxy'] ?? null);
+        $this->assertSame(['proxy.example.com:3128:8.8.8.8'], $options['curl'][CURLOPT_RESOLVE] ?? null);
+    }
+
+    public function test_a_trusted_proxy_hostname_that_cannot_be_resolved_is_refused(): void
+    {
+        config()->set('price_buddy.trust_proxy_target_resolution', true);
+        $this->fakeHostResolution(['proxy.example.com' => []]);
+
+        $store = $this->makeStore('http://proxy.example.com:3128');
+
+        Http::fake(['*' => Http::response(self::PRODUCT_PAGE)]);
+
+        $result = ScrapeUrl::new('https://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store]);
+
+        Http::assertNothingSent();
+        $this->assertStringContainsString('Proxy must enforce the target address check', (string) data_get($result, 'errors.0.message'));
+    }
+
+    public function test_a_trusted_proxy_with_an_ipv4_mapped_loopback_address_is_refused(): void
+    {
+        config()->set('price_buddy.trust_proxy_target_resolution', true);
+
+        // 0:0:0:0:0:ffff:7f00:1 encodes 127.0.0.1 in expanded form.
+        $store = $this->makeStore('http://[0:0:0:0:0:ffff:7f00:1]:8080');
+
+        Http::fake(['*' => Http::response(self::PRODUCT_PAGE)]);
+
+        $result = ScrapeUrl::new('https://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store]);
+
+        Http::assertNothingSent();
+        $this->assertStringContainsString('Proxy must enforce the target address check', (string) data_get($result, 'errors.0.message'));
+    }
+
+    public function test_a_trusted_proxy_with_an_ipv4_mapped_public_address_is_allowed(): void
+    {
+        config()->set('price_buddy.trust_proxy_target_resolution', true);
+
+        // 0:0:0:0:0:ffff:5db8:d822 encodes the public address 93.184.216.34.
+        $store = $this->makeStore('http://[0:0:0:0:0:ffff:5db8:d822]:8080');
+        $options = [];
+
+        Http::fake(function (Request $request, array $requestOptions) use (&$options) {
+            $options = $requestOptions;
+
+            return Http::response(self::PRODUCT_PAGE);
+        });
+
+        ScrapeUrl::new('https://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store]);
+
+        $this->assertSame('http://[0:0:0:0:0:ffff:5db8:d822]:8080', $options['proxy'] ?? null);
+    }
+
+    public function test_an_operator_allowed_private_proxy_hostname_is_pinned_to_the_checked_address(): void
+    {
+        config()->set('price_buddy.trust_proxy_target_resolution', true);
+        config()->set('price_buddy.trusted_proxy_hosts', ['proxy.internal']);
+        $this->fakeHostResolution(['proxy.internal' => ['10.0.0.5']]);
+
+        $store = $this->makeStore('http://proxy.internal:3128');
+        $options = [];
+
+        Http::fake(function (Request $request, array $requestOptions) use (&$options) {
+            $options = $requestOptions;
+
+            return Http::response(self::PRODUCT_PAGE);
+        });
+
+        ScrapeUrl::new('https://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store]);
+
+        $this->assertSame('http://proxy.internal:3128', $options['proxy'] ?? null);
+        $this->assertSame(['proxy.internal:3128:10.0.0.5'], $options['curl'][CURLOPT_RESOLVE] ?? null);
+    }
+
+    public function test_an_operator_allowed_proxy_hostname_that_cannot_be_resolved_is_refused(): void
+    {
+        config()->set('price_buddy.trust_proxy_target_resolution', true);
+        config()->set('price_buddy.trusted_proxy_hosts', ['proxy.internal']);
+        $this->fakeHostResolution(['proxy.internal' => []]);
 
         $store = $this->makeStore('http://proxy.internal:3128');
 
