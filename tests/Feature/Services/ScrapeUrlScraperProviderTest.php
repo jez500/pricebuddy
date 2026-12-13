@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Once;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Fakes\CountingWebScraper;
 use Tests\Fakes\FakeScraperProvider;
 use Tests\TestCase;
@@ -116,6 +117,29 @@ class ScrapeUrlScraperProviderTest extends TestCase
         $this->scrapeWith($this->store());
 
         $this->assertSame(3, CountingWebScraper::$gets);
+    }
+
+    /**
+     * The one-attempt rule of a billed provider must not reach the built-in services.
+     */
+    #[DataProvider('builtInServices')]
+    public function test_a_built_in_service_keeps_the_retries(string $service): void
+    {
+        WebScraper::shouldReceive('make')
+            ->with($service)
+            ->andReturnUsing(fn () => (new CountingWebScraper)->withPage('<html></html>'));
+
+        $this->scrapeWith($this->store($service));
+
+        $this->assertSame(3, CountingWebScraper::$gets);
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function builtInServices(): array
+    {
+        return ['http' => ['http'], 'api' => ['api']];
     }
 
     public function test_a_disabled_provider_fails_with_a_readable_error(): void

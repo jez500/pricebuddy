@@ -23,6 +23,14 @@ class CountingWebScraper extends WebScraperFake
         return $this;
     }
 
+    /**
+     * The browser service sets its API base URL, so the fake can stand in for it.
+     */
+    public function setScraperApiBaseUrl(string $scraperApiBaseUrl): self
+    {
+        return $this;
+    }
+
     public function get(): self
     {
         self::$gets++;
