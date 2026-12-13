@@ -677,9 +677,16 @@ provider.
 #### AI and scraper providers
 
 [AI self-healing](#ai-self-healing) works for stores that use a provider that
-returns HTML. When it runs a test scrape to check a fix, it fetches the page with
-the normal HTTP service, or the browser service when the page needs one. It does
-not use the provider, and it never moves a store off its provider.
+returns HTML. It does not move a store off its provider. It fetches pages in two
+ways:
+
+- When the AI agent fetches the page to work out new selectors, it uses the normal
+  HTTP service, or the browser service when the page needs one. It does not use
+  the provider.
+- Before it changes a store, self-healing scrapes another product of the same
+  store to check that the current config still fails there. That check goes
+  through the store's provider. On a [paid provider](#paid-providers) it costs
+  one request of vendor credits each time.
 
 #### Security notes
 
