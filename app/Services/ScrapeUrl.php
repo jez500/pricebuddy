@@ -85,6 +85,13 @@ class ScrapeUrl
     public const string BLOCKED_PAGE_KEY = 'blocked_page';
 
     /**
+     * Marks an error entry that a scraper provider's own API sent (a bad key, used-up
+     * credits, a vendor rate limit), not the store. Healing does not treat its status
+     * as a store block.
+     */
+    public const string PROVIDER_ERROR_KEY = 'provider_error';
+
+    /**
      * The stock status and matched variants for a URL that tracks a variant. Read via
      * self::resolveStockStatus() so the store's availability match config can't
      * re-interpret it.

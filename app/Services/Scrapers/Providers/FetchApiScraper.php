@@ -6,6 +6,7 @@ use App\Exceptions\UnsafeUrlException;
 use App\Services\Helpers\HtmlEncodingHelper;
 use App\Services\Helpers\SecretSettingsHelper;
 use App\Services\Scrapers\PublicUrlGuard;
+use App\Services\ScrapeUrl;
 use Exception;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -182,6 +183,7 @@ class FetchApiScraper extends AbstractWebScraper
             $this->errors[] = [
                 'message' => __(':provider API response has no page HTML', ['provider' => $this->provider->label()]),
                 'code' => $response->status(),
+                ScrapeUrl::PROVIDER_ERROR_KEY => true,
             ];
             logger()->error('Scraper provider response has no page HTML', [
                 'provider' => $this->provider->key(),
@@ -337,6 +339,7 @@ class FetchApiScraper extends AbstractWebScraper
                 ? __(':provider API error (:status)', $replace)
                 : __(':provider API error (:status): :detail', [...$replace, 'detail' => $detail]),
             'code' => $status,
+            ScrapeUrl::PROVIDER_ERROR_KEY => true,
         ];
         logger()->error('Scraper provider API error', [
             'provider' => $this->provider->key(),

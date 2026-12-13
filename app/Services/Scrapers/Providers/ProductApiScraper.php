@@ -5,6 +5,7 @@ namespace App\Services\Scrapers\Providers;
 use App\Exceptions\UnsafeUrlException;
 use App\Services\Helpers\SecretSettingsHelper;
 use App\Services\Scrapers\PublicUrlGuard;
+use App\Services\ScrapeUrl;
 use Exception;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -181,6 +182,7 @@ class ProductApiScraper extends AbstractWebScraper
             $this->errors[] = [
                 'message' => __(':provider API response is not JSON', ['provider' => $this->provider->label()]),
                 'code' => $response->status(),
+                ScrapeUrl::PROVIDER_ERROR_KEY => true,
             ];
             logger()->error('Scraper provider response is not JSON', ['provider' => $this->provider->key()]);
 
@@ -195,6 +197,7 @@ class ProductApiScraper extends AbstractWebScraper
         $this->errors[] = [
             'message' => $this->hideSecrets($this->provider->errorMessage($response, $this->errorDetail($response))),
             'code' => $response->status(),
+            ScrapeUrl::PROVIDER_ERROR_KEY => true,
         ];
         logger()->error('Scraper provider API error', [
             'provider' => $this->provider->key(),
