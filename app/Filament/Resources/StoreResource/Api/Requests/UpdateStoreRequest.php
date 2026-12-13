@@ -28,6 +28,8 @@ class UpdateStoreRequest extends FormRequest
      */
     public function rules(): array
     {
+        $saved = Store::query()->find($this->route('id'));
+
         return array_merge([
             ...CreateStoreRequest::getVariantStrategyRules(),
             'name' => 'sometimes|string|max:255',
@@ -36,8 +38,12 @@ class UpdateStoreRequest extends FormRequest
             'domains' => 'sometimes|array',
             'domains.*.domain' => 'required_with:domains|string',
             'settings' => 'sometimes|array',
-            'settings.scraper_service' => ['sometimes', 'string', Rule::in(ScraperServiceOptions::values()), ScraperServiceOptions::billedChangeRule(Store::query()->find($this->route('id'))?->scraper_service)],
-            'settings.scraper_service_settings' => 'nullable|string',
+            'settings.scraper_service' => ['sometimes', 'string', Rule::in(ScraperServiceOptions::values()), ScraperServiceOptions::billedChangeRule($saved?->scraper_service)],
+            'settings.scraper_service_settings' => ['nullable', 'string', ScraperServiceOptions::billedOptionsChangeRule(
+                $saved?->scraper_service,
+                $saved?->settings['scraper_service_settings'] ?? null,
+                $this->input('settings.scraper_service', $saved?->scraper_service),
+            )],
             'settings.ai_hints' => 'nullable|string|max:'.StoreHints::MAX_LENGTH,
             'settings.locale_settings.locale' => 'sometimes|string',
             'settings.locale_settings.currency' => 'sometimes|string',

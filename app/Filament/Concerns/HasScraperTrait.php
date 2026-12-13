@@ -6,6 +6,7 @@ use App\Enums\AiFeature;
 use App\Enums\Icons;
 use App\Enums\ScraperService;
 use App\Enums\ScraperStrategyType;
+use App\Models\Store;
 use App\Services\Helpers\IntegrationHelper;
 use App\Services\Helpers\ScraperServiceOptions;
 use App\Services\Scrapers\Providers\ScraperProvider;
@@ -168,6 +169,11 @@ trait HasScraperTrait
                     : $get('settings.scraper_service') !== ScraperService::Api->value)
                 // A provider store keeps its saved options while the box is hidden, as before.
                 ->dehydratedWhenHidden(fn (Get $get): bool => $isProvider($get))
+                // Only an admin changes the options of a billed provider (see Store::booted()).
+                ->disabled(fn (Get $get, ?Model $record): bool => $withProviders
+                    && ! Store::canChangeBilledScraperService()
+                    && (ScraperServiceOptions::isBilled(is_string($get('settings.scraper_service')) ? $get('settings.scraper_service') : null)
+                        || ScraperServiceOptions::isBilled(data_get($record, 'settings.scraper_service'))))
                 ->rows(4)
                 ->placeholder(fn (Get $get): ?string => $get('settings.scraper_service') === ScraperService::Api->value ? "device=Desktop Firefox\nsleep=1000" : null),
 

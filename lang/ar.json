@@ -1131,5 +1131,6 @@
     ":provider API rejected the key (401), check the API key in the scraper provider settings": "رفضت واجهة :provider المفتاح (401)، تحقق من مفتاح API في إعدادات مزود الكشط",
     ":provider API credits are used up (402), top up at :url to resume checks": "نفد رصيد واجهة :provider (402)، اشحن الرصيد على :url لاستئناف الفحوصات",
     ":provider API rate limit reached (429), try again later": "تم بلوغ حد الطلبات لواجهة :provider (429)، حاول مرة أخرى لاحقًا",
-    ":provider API could not find this product (404)": "لم تعثر واجهة :provider على هذا المنتج (404)"
+    ":provider API could not find this product (404)": "لم تعثر واجهة :provider على هذا المنتج (404)",
+    "Only an admin can change the options of a paid scraper provider.": "يمكن للمسؤول فقط تغيير خيارات مزوّد استخراج مدفوع."
 }

@@ -18,6 +18,9 @@ class FakeScraperProvider extends AbstractScraperProvider
 
     public ?int $timeout = null;
 
+    /** @var array<int, string> */
+    public array $optionKeys = [];
+
     public function key(): string
     {
         return 'fake_provider';
@@ -36,6 +39,11 @@ class FakeScraperProvider extends AbstractScraperProvider
     public function settingsFields(): array
     {
         return [];
+    }
+
+    public function storeOptionKeys(): array
+    {
+        return $this->optionKeys;
     }
 
     public function supportsUrl(string $url): bool

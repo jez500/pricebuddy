@@ -651,6 +651,11 @@ request costs money**. To limit the cost:
 
 - Only an admin can put a store on a paid provider, or move a store off one.
   Other users see the paid providers greyed out.
+- Only an admin can change the [provider options](#provider-options) of a store
+  on a paid provider, because options such as a premium proxy or JavaScript
+  rendering raise the cost of each request. Other users see the box greyed out,
+  and the API rejects the change. Any user can change the options of a store on
+  a free provider.
 - A test scrape by a user who is not an admin can only use the provider the
   store already has. It cannot try another paid provider.
 - A paid provider gets one attempt for each scrape. The **Max scrape attempts**

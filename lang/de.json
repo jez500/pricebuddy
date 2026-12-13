@@ -1087,5 +1087,6 @@
     ":provider API rejected the key (401), check the API key in the scraper provider settings": "Die :provider-API hat den Schlüssel abgelehnt (401). Prüfe den API-Schlüssel in den Einstellungen des Scraper-Anbieters",
     ":provider API credits are used up (402), top up at :url to resume checks": "Das Guthaben der :provider-API ist aufgebraucht (402). Lade es unter :url auf, um die Prüfungen fortzusetzen",
     ":provider API rate limit reached (429), try again later": "Das Anfragelimit der :provider-API ist erreicht (429). Versuche es später erneut",
-    ":provider API could not find this product (404)": "Die :provider-API hat dieses Produkt nicht gefunden (404)"
+    ":provider API could not find this product (404)": "Die :provider-API hat dieses Produkt nicht gefunden (404)",
+    "Only an admin can change the options of a paid scraper provider.": "Nur ein Admin kann die Optionen eines kostenpflichtigen Scraper-Anbieters ändern."
 }

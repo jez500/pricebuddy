@@ -135,6 +135,25 @@ class ScraperServiceOptions
     }
 
     /**
+     * A validation rule: only an admin can change the options of a store on a billed
+     * provider, since options such as a premium proxy raise the cost of a request.
+     * $savedService and $savedOptions are the store's saved values, and $service is
+     * the requested service (the saved one when the request does not change it).
+     */
+    public static function billedOptionsChangeRule(?string $savedService, ?string $savedOptions, mixed $service): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($savedService, $savedOptions, $service): void {
+            if (Store::canChangeBilledScraperService() || trim((string) $value) === trim((string) $savedOptions)) {
+                return;
+            }
+
+            if (self::isBilled(is_string($service) ? $service : null) || self::isBilled($savedService)) {
+                $fail(__('Only an admin can change the options of a paid scraper provider.'));
+            }
+        };
+    }
+
+    /**
      * Whether $user may scrape with $service without saving it, such as a test scrape.
      * A non-admin cannot use a billed provider, except $saved: the provider the store
      * already uses. An unknown value is never allowed.

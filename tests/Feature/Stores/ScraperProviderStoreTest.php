@@ -67,14 +67,23 @@ class ScraperProviderStoreTest extends TestCase
         Once::flush();
     }
 
-    private function store(string $service = 'http'): Store
+    private function store(string $service = 'http', ?string $options = null): Store
     {
         return Store::factory()->create([
             'settings' => [
                 'scraper_service' => $service,
+                'scraper_service_settings' => $options,
                 'locale_settings' => ['locale' => 'en_US', 'currency' => 'EUR'],
             ],
         ]);
+    }
+
+    private function fakeProvider(): FakeScraperProvider
+    {
+        $provider = resolve(ScraperProviderRegistry::class)->get(self::PROVIDER);
+        $this->assertInstanceOf(FakeScraperProvider::class, $provider);
+
+        return $provider;
     }
 
     private function actingAsAdmin(): User
@@ -243,13 +252,12 @@ class ScraperProviderStoreTest extends TestCase
         $this->actingAsUser();
 
         $this->editStore($store)
-            ->fillForm(['name' => 'Renamed', 'settings.scraper_service_settings' => 'country=de'])
+            ->fillForm(['name' => 'Renamed'])
             ->call('save')
             ->assertHasNoFormErrors();
 
         $store->refresh();
         $this->assertSame('Renamed', $store->name);
-        $this->assertSame('country=de', $store->settings['scraper_service_settings']);
         $this->assertSame(self::PROVIDER, $store->scraper_service);
 
         $this->withApiToken(User::factory()->create());
@@ -258,6 +266,92 @@ class ScraperProviderStoreTest extends TestCase
 
         $this->assertSame('Via API', $store->fresh()->name);
         $this->assertSame(self::PROVIDER, $store->fresh()->scraper_service);
+    }
+
+    public function test_non_admin_cannot_change_provider_options_of_a_billed_store_in_the_form(): void
+    {
+        $this->fakeProvider()->optionKeys = ['country'];
+        $store = $this->store(self::PROVIDER, 'country=us');
+        $this->actingAsUser();
+
+        $this->editStore($store)
+            ->assertFormFieldIsDisabled('settings.scraper_service_settings')
+            ->fillForm(['name' => 'Renamed', 'settings.scraper_service_settings' => 'country=de'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $store->refresh();
+        $this->assertSame('Renamed', $store->name);
+        $this->assertSame('country=us', $store->settings['scraper_service_settings']);
+    }
+
+    public function test_non_admin_api_update_cannot_change_provider_options_of_a_billed_store(): void
+    {
+        $store = $this->store(self::PROVIDER, 'country=us');
+        $this->withApiToken(User::factory()->create());
+
+        $this->putJson("/api/stores/{$store->id}", ['settings' => ['scraper_service_settings' => 'premium_proxy=true']])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['settings.scraper_service_settings' => 'Only an admin can change the options of a paid scraper provider.']);
+
+        $this->assertSame('country=us', $store->fresh()->settings['scraper_service_settings']);
+
+        $this->putJson("/api/stores/{$store->id}", ['name' => 'Same options', 'settings' => ['scraper_service_settings' => 'country=us']])
+            ->assertOk();
+    }
+
+    public function test_non_admin_model_save_keeps_provider_options_of_a_billed_store(): void
+    {
+        $store = $this->store(self::PROVIDER, 'country=us');
+        $this->actingAsUser();
+
+        $store->update(['settings' => array_merge($store->settings, ['scraper_service_settings' => 'premium_proxy=true'])]);
+
+        $this->assertSame('country=us', $store->fresh()->settings['scraper_service_settings']);
+    }
+
+    public function test_non_admin_can_change_provider_options_of_a_free_provider_store(): void
+    {
+        $provider = $this->fakeProvider();
+        $provider->billed = false;
+        $provider->optionKeys = ['country'];
+        $store = $this->store(self::PROVIDER, 'country=us');
+        $this->actingAsUser();
+
+        $this->editStore($store)
+            ->assertFormFieldIsEnabled('settings.scraper_service_settings')
+            ->fillForm(['settings.scraper_service_settings' => 'country=de'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('country=de', $store->fresh()->settings['scraper_service_settings']);
+
+        $this->withApiToken(User::factory()->create());
+        $this->putJson("/api/stores/{$store->id}", ['settings' => ['scraper_service_settings' => 'country=fr']])
+            ->assertOk();
+
+        $this->assertSame('country=fr', $store->fresh()->settings['scraper_service_settings']);
+    }
+
+    public function test_admin_can_change_provider_options_of_a_billed_store(): void
+    {
+        $this->fakeProvider()->optionKeys = ['country'];
+        $store = $this->store(self::PROVIDER, 'country=us');
+        $this->actingAsAdmin();
+
+        $this->editStore($store)
+            ->assertFormFieldIsEnabled('settings.scraper_service_settings')
+            ->fillForm(['settings.scraper_service_settings' => 'country=de'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('country=de', $store->fresh()->settings['scraper_service_settings']);
+
+        $this->withApiToken(User::factory()->admin()->create());
+        $this->putJson("/api/stores/{$store->id}", ['settings' => ['scraper_service_settings' => 'country=fr']])
+            ->assertOk();
+
+        $this->assertSame('country=fr', $store->fresh()->settings['scraper_service_settings']);
     }
 
     public function test_admin_can_move_a_store_to_a_billed_provider(): void

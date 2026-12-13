@@ -124,10 +124,12 @@ class Store extends Model
             /** @var Store $saved */
             $saved = static::query()->whereKey($store->getKey())->lockForUpdate()->firstOrFail();
 
-            // Only an admin moves a store to or from a billed provider.
+            // Only an admin moves a store to or from a billed provider, or changes its
+            // options, since options such as a premium proxy raise the cost of a request.
             if (! self::canChangeBilledScraperService()
                 && (ScraperServiceOptions::isBilled($store->scraper_service) || ScraperServiceOptions::isBilled($saved->scraper_service))) {
                 $store->keepScraperService($saved);
+                $store->keepScraperServiceSettings($saved);
             }
 
             // A save that leaves them as it loaded them keeps the saved ones, so a store
@@ -519,6 +521,20 @@ class Store extends Model
 
         if (Arr::has((array) $saved->settings, 'scraper_service')) {
             $settings['scraper_service'] = $saved->settings['scraper_service'];
+        }
+
+        $this->settings = $settings;
+    }
+
+    /**
+     * Save the scraper service options as $saved has them.
+     */
+    protected function keepScraperServiceSettings(Store $saved): void
+    {
+        $settings = Arr::except((array) $this->settings, 'scraper_service_settings');
+
+        if (Arr::has((array) $saved->settings, 'scraper_service_settings')) {
+            $settings['scraper_service_settings'] = $saved->settings['scraper_service_settings'];
         }
 
         $this->settings = $settings;
