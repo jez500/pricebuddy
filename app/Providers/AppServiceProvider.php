@@ -20,6 +20,7 @@ use App\Services\Helpers\SettingsHelper;
 use App\Services\Oidc\OidcClaims;
 use App\Services\Scrapers\GuardedWebScraperApi;
 use App\Services\Scrapers\Providers\Presets\CustomFetchApiProvider;
+use App\Services\Scrapers\Providers\Presets\CustomProxyProvider;
 use App\Services\Scrapers\Providers\Presets\FirecrawlProvider;
 use App\Services\Scrapers\Providers\Presets\ScraperApiProvider;
 use App\Services\Scrapers\Providers\Presets\ScrapflyProvider;
@@ -80,6 +81,7 @@ class AppServiceProvider extends ServiceProvider
 
         foreach ([
             CustomFetchApiProvider::class,
+            CustomProxyProvider::class,
             ScrapingBeeProvider::class,
             ZenRowsProvider::class,
             ScraperApiProvider::class,

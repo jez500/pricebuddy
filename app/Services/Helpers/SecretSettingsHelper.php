@@ -47,4 +47,28 @@ class SecretSettingsHelper
             return null;
         }
     }
+
+    /**
+     * Replace each secret in a text with a mask, in its raw and URL-encoded forms.
+     * Longer variants are replaced first, so a short one does not leave a part behind.
+     *
+     * @param  array<int, string|null>  $secrets
+     */
+    public static function redact(string $text, array $secrets, string $mask = '[hidden]'): string
+    {
+        $variants = [];
+
+        foreach ($secrets as $secret) {
+            if ($secret !== null && $secret !== '') {
+                $variants[] = $secret;
+                $variants[] = rawurlencode($secret);
+                $variants[] = urlencode($secret);
+            }
+        }
+
+        $variants = array_values(array_unique($variants));
+        usort($variants, fn (string $a, string $b): int => strlen($b) <=> strlen($a));
+
+        return str_replace($variants, $mask, $text);
+    }
 }

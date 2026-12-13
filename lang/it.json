@@ -1115,5 +1115,12 @@
     ":provider API response has no page HTML": "La risposta dell'API di :provider non contiene l'HTML della pagina",
     "Each request costs money": "Ogni richiesta ha un costo",
     "Turn this off for a free or self-hosted service. For a paid service, only an admin can pick it for a store, and a failed scrape is not retried.": "Disattivalo per un servizio gratuito o self-hosted. Un servizio a pagamento può essere scelto per un negozio solo da un amministratore, e uno scraping non riuscito non viene ripetuto.",
-    "Each request is billed by :vendor. See the docs:": "Ogni richiesta viene fatturata da :vendor. Vedi la documentazione:"
+    "Each request is billed by :vendor. See the docs:": "Ogni richiesta viene fatturata da :vendor. Vedi la documentazione:",
+    "Custom proxy": "Proxy personalizzato",
+    "Fetch product pages through an HTTP proxy, for example a residential proxy service.": "Recupera le pagine dei prodotti tramite un proxy HTTP, ad esempio un servizio di proxy residenziali.",
+    "Host": "Host",
+    "Port": "Porta",
+    "The proxy host name or IP address, without http://.": "Il nome host o l'indirizzo IP del proxy, senza http://.",
+    "Verify TLS": "Verifica TLS",
+    "Turn this off when the proxy intercepts TLS. Many proxy services do this.": "Disattivalo quando il proxy intercetta il TLS. Molti servizi proxy lo fanno."
 }

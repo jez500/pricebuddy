@@ -4,6 +4,7 @@ namespace App\Services\Scrapers\Providers;
 
 use App\Exceptions\UnsafeUrlException;
 use App\Services\Helpers\HtmlEncodingHelper;
+use App\Services\Helpers\SecretSettingsHelper;
 use App\Services\Scrapers\PublicUrlGuard;
 use Exception;
 use Illuminate\Http\Client\PendingRequest;
@@ -371,23 +372,11 @@ class FetchApiScraper extends AbstractWebScraper
      */
     protected function hideSecrets(string $text): string
     {
-        $secrets = [];
         $key = (string) $this->provider->apiKey();
         $password = (string) $this->provider->basicPassword();
         $basic = $key !== '' ? [base64_encode($key.':'.$password), base64_encode($key.':')] : [];
 
-        foreach ([$key, $password, ...$basic] as $secret) {
-            if ($secret !== '') {
-                $secrets[] = $secret;
-                $secrets[] = rawurlencode($secret);
-                $secrets[] = urlencode($secret);
-            }
-        }
-
-        // Replace longer variants first, so a short one does not leave a part behind.
-        usort($secrets, fn (string $a, string $b) => strlen($b) <=> strlen($a));
-
-        return str_replace(array_unique($secrets), '[hidden]', $text);
+        return SecretSettingsHelper::redact($text, [$key, $password, ...$basic]);
     }
 
     /**
