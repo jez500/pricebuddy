@@ -495,7 +495,8 @@ or other session-based preference before they reveal the real product data.
 ## Scraper service
 
 This is what PriceBuddy uses get the HTML of the product page. There are two
-services available:
+built in services available. An admin can add more with
+[scraper providers](#scraper-providers):
 
 ### Curl based HTTP request (HTTP)
 
@@ -523,6 +524,173 @@ is interchangeable with [Scrapper](https://github.com/amerkurev/scrapper) and wa
 
 If you are using Scrapper, it provides its own web interface for testing and debugging, if you're using
 the default `docker-compose.yml` you can access this at `http://localhost:3000`. 
+
+## Scraper providers
+
+A scraper provider is a service that gets the product page for PriceBuddy, or
+gets the product data without a page. Use one for a site that blocks the
+[HTTP and browser services](#scraper-service). Providers are off until an admin
+turns them on.
+
+### Turn a provider on
+
+1. Go to **Settings > Scraping > Scraper providers**. Only an admin can see it.
+2. Turn on **Enabled** for the provider and fill in its fields. A provider stays
+   off until its required fields are filled.
+3. Save. The provider now shows in the **Scraper service** list of every store.
+
+PriceBuddy encrypts keys and passwords before it saves them. When you open the
+settings again the field is empty. Leave it empty to keep the stored key, or type
+a new value to replace it.
+
+### Providers
+
+| Provider | Type | What it needs |
+|---|---|---|
+| ScrapingBee | Fetch API | API key |
+| ZenRows | Fetch API | API key |
+| ScraperAPI | Fetch API | API key |
+| Scrapfly | Fetch API | API key |
+| Firecrawl | Fetch API | API key |
+| Scavio | Product API | API key |
+| Custom fetch API | Fetch API | Endpoint, and a key unless authentication is **None** |
+| Custom proxy | HTTP proxy | Host and port |
+
+A **fetch API** takes the product URL and returns the page HTML. PriceBuddy then
+reads the HTML with your store strategies, as it does for the other services.
+ZenRows and ScraperAPI give the status of the product page in the status of
+their own response. PriceBuddy has not confirmed that those vendors pass a
+blocked or missing page through as a 403 or 404. If a blocked page looks like a
+good scrape, check the vendor docs.
+
+**Scavio** is a **product API**. It takes a product ID from the URL and returns
+the product data as JSON. It reads Amazon products on the Amazon marketplaces it
+serves, and products on walmart.com. A URL on any other site is not supported.
+See [Product API stores](#product-api-stores).
+
+#### Custom fetch API
+
+Use this for a service that has no preset, for example a self-hosted
+FlareSolverr. Its settings are:
+
+| Setting | What it does |
+|---|---|
+| Endpoint | The API URL. |
+| Method | `GET` or `POST`. |
+| Request format | Send the params in the query string, or as a JSON body. |
+| URL param | The param that holds the product URL. Default `url`. |
+| Authentication | `None`, `Key in a query param`, `Bearer token`, `Basic auth, user and password`, or `Basic auth, key as user` (the key is the user and the password is empty). |
+| Key param | The query param name, for `Key in a query param`. |
+| API key or user, Password | The credentials. The password is for `Basic auth, user and password`. |
+| Extra params | One `key=value` per line, sent with every request. In a JSON body, use dots for nested keys (`location.country=de`). A value that is valid JSON (`true`, `5`, `["a"]`) is sent as JSON. |
+| Response format | `Raw HTML`, or `JSON`. |
+| HTML path | For a JSON response, the dot path to the HTML. |
+| HTML is base64 encoded | Turn on when the API returns the HTML base64 encoded. |
+| Page status from | Where the status of the product page is: the response status, a response header, or a JSON path. |
+| Page status header or path | The header name or the JSON path. |
+| Timeout (seconds) | The request timeout. Empty uses the app default. |
+| Each request costs money | On by default. Turn it off for a free or self-hosted service. See [Paid providers](#paid-providers). |
+| Allowed store options | The option keys a store may set, separated by commas. See [Provider options](#provider-options). |
+
+#### Custom proxy
+
+The proxy provider fetches the page with the normal HTTP service, but sends the
+request through an HTTP proxy. Its settings are **Host**, **Port**, **Username**,
+**Password** and **Verify TLS**. Enter the host without `http://`. Only HTTP
+proxies are supported, not SOCKS.
+
+**Verify TLS** is on by default. Turn it off only when the proxy intercepts TLS,
+which many proxy services do. A proxy bills by traffic, so PriceBuddy does not
+treat it as a paid provider.
+
+##### Proxy recipes
+
+These are the settings for common proxy services. Check the vendor docs if the
+details have changed, and for any value marked below.
+
+| Service | Host | Port | Username and password | Verify TLS |
+|---|---|---|---|---|
+| IPRoyal residential | `geo.iproyal.com` | `12321` | Your proxy user and password. Country and session targeting go in the password. | On |
+| Bright Data | `brd.superproxy.io` | Check the vendor docs. Port 33335 is the one we have seen. | The zone user and password from the Bright Data dashboard. | Off, or install the Bright Data CA certificate |
+| Oxylabs realtime | `realtime.oxylabs.io` | `60000` | Your API user and password. | Off |
+| ScrapingBee proxy mode | `proxy.scrapingbee.com` | `8886` | The username is your API key. The password is the options, for example `render_js=False`. | Off |
+| Scrapfly proxy mode | `proxy.scrapfly.io` | `7777` | The password is your API key. Check the vendor docs for the username. | Off |
+
+The host and port of ZenRows (`proxy.zenrows.com:8001`) are not confirmed, so
+check the vendor docs before you use it.
+
+### Use a provider for a store
+
+Edit the store and pick the provider as the **Scraper service**. Only providers
+that are on are listed. A store that already uses a provider that is later turned
+off keeps showing it as "not enabled", and its scrapes fail with a clear error until
+you turn the provider on again.
+
+#### Provider options
+
+Some providers take options per store, for example a country or a switch for
+JavaScript rendering. Enter them under **Provider options**, one `key=value` per
+line. The list under the box shows the keys the provider accepts. A key that is
+not on the list is ignored, and PriceBuddy writes a warning to the log. The box
+is hidden for a provider that has no store options.
+
+| Provider | Store options |
+|---|---|
+| ScrapingBee | `render_js`, `premium_proxy`, `country_code` |
+| ZenRows | `js_render`, `premium_proxy`, `proxy_country` |
+| ScraperAPI | `render`, `premium`, `country_code` |
+| Scrapfly | `render_js`, `asp`, `country` |
+| Firecrawl | `location.country`, `proxy` |
+| Custom fetch API | The keys in **Allowed store options** |
+
+#### Paid providers
+
+Every request to a paid provider costs vendor credits. A provider is paid when
+it is not a proxy, and a custom fetch API is paid unless you turn off **Each
+request costs money**. To limit the cost:
+
+- Only an admin can put a store on a paid provider, or move a store off one.
+  Other users see the paid providers greyed out.
+- A test scrape by a user who is not an admin can only use the provider the
+  store already has. It cannot try another paid provider.
+- A paid provider gets one attempt for each scrape. The **Max scrape attempts**
+  setting does not apply to it, so a failed page is not requested again straight
+  away. The delayed retries of a failed product still apply, and each retry
+  costs credits.
+
+#### Product API stores
+
+A product API returns the product data, not a page. When you pick one as the
+scraper service, the form sets the title, price, image and availability
+strategies to [Schema.org](#schema-org-json-ld), because the provider builds a
+Schema.org product from the response. Picking the provider again sets them back
+to Schema.org. You can still change a strategy. A **JSON Path** strategy reads the
+raw JSON that the API returned.
+
+The price is a plain number, so the store locale is not used to read it.
+AI self-healing is off for a store that uses a product API, because there is
+no page to repair.
+
+Product sources keep the HTTP and browser services. They cannot use a scraper
+provider.
+
+#### AI and scraper providers
+
+[AI self-healing](#ai-self-healing) works for stores that use a provider that
+returns HTML. When it runs a test scrape to check a fix, it fetches the page with
+the normal HTTP service, or the browser service when the page needs one. It does
+not use the provider, and it never moves a store off its provider.
+
+#### Security notes
+
+PriceBuddy checks the target URL and every redirect against private hosts, so a
+store cannot make it reach your local network. Two things are outside that check:
+
+- A proxy on your own network resolves the target host itself, so a DNS
+  rebinding attack is possible. Only point a store at a proxy you trust.
+- A self-hosted renderer such as FlareSolverr or Browserless follows redirects
+  itself, so PriceBuddy cannot check them. Keep these services off networks
+  that hold private services.
 
 ## Auto store creation
 
