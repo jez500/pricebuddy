@@ -48,6 +48,12 @@ interface ScraperProvider
 
     public function returnsHtml(): bool;
 
+    /**
+     * Whether the price is a plain number such as "1299.99". ScrapeUrl then
+     * passes it on as a float, so the store locale does not parse it.
+     */
+    public function returnsNumericPrice(): bool;
+
     /** Request timeout in seconds, null uses the app default. */
     public function requestTimeout(): ?int;
 

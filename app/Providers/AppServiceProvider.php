@@ -22,6 +22,7 @@ use App\Services\Scrapers\GuardedWebScraperApi;
 use App\Services\Scrapers\Providers\Presets\CustomFetchApiProvider;
 use App\Services\Scrapers\Providers\Presets\CustomProxyProvider;
 use App\Services\Scrapers\Providers\Presets\FirecrawlProvider;
+use App\Services\Scrapers\Providers\Presets\ScavioProvider;
 use App\Services\Scrapers\Providers\Presets\ScraperApiProvider;
 use App\Services\Scrapers\Providers\Presets\ScrapflyProvider;
 use App\Services\Scrapers\Providers\Presets\ScrapingBeeProvider;
@@ -87,6 +88,7 @@ class AppServiceProvider extends ServiceProvider
             ScraperApiProvider::class,
             ScrapflyProvider::class,
             FirecrawlProvider::class,
+            ScavioProvider::class,
         ] as $provider) {
             $registry->register($provider);
         }

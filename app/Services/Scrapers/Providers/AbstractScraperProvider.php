@@ -32,6 +32,11 @@ abstract class AbstractScraperProvider implements ScraperProvider
         return true;
     }
 
+    public function returnsNumericPrice(): bool
+    {
+        return false;
+    }
+
     public function requestTimeout(): ?int
     {
         return null;

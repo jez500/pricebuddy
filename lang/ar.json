@@ -1123,5 +1123,13 @@
     "The proxy host name or IP address, without http://.": "اسم مضيف الوكيل أو عنوان IP الخاص به، بدون http://.",
     "Verify TLS": "التحقق من TLS",
     "Turn this off when the proxy intercepts TLS. Many proxy services do this.": "أوقف هذا الخيار عندما يعترض الوكيل اتصال TLS. تفعل ذلك العديد من خدمات الوكيل.",
-    "Enter only the host name or IP address, without a user, password or path.": "أدخل اسم المضيف أو عنوان IP فقط، بدون مستخدم أو كلمة مرور أو مسار."
+    "Enter only the host name or IP address, without a user, password or path.": "أدخل اسم المضيف أو عنوان IP فقط، بدون مستخدم أو كلمة مرور أو مسار.",
+    ":provider API response is not JSON": "استجابة واجهة :provider ليست JSON",
+    ":message: :detail": ":message: :detail",
+    "Reads Amazon and Walmart products by ID. Each request is billed by :vendor. See the docs:": "يقرأ منتجات Amazon وWalmart حسب المعرّف. يفرض :vendor رسومًا على كل طلب. راجع الوثائق:",
+    ":provider does not support this URL. Supported: Amazon and Walmart (walmart.com) product pages.": "لا يدعم :provider هذا الرابط. المدعوم: صفحات منتجات Amazon وWalmart (walmart.com).",
+    ":provider API rejected the key (401), check the API key in the scraper provider settings": "رفضت واجهة :provider المفتاح (401)، تحقق من مفتاح API في إعدادات مزود الكشط",
+    ":provider API credits are used up (402), top up at :url to resume checks": "نفد رصيد واجهة :provider (402)، اشحن الرصيد على :url لاستئناف الفحوصات",
+    ":provider API rate limit reached (429), try again later": "تم بلوغ حد الطلبات لواجهة :provider (429)، حاول مرة أخرى لاحقًا",
+    ":provider API could not find this product (404)": "لم تعثر واجهة :provider على هذا المنتج (404)"
 }

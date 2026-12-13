@@ -18,11 +18,17 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 
 trait HasScraperTrait
 {
+    /**
+     * The value strategies that a provider without page HTML fills.
+     */
+    public const array STRUCTURED_PROVIDER_STRATEGIES = ['title', 'price', 'image', 'availability'];
+
     protected static function makeStrategyInput(string $key, ?string $default = null, bool $required = true, bool $allowSchemaOrg = true): array
     {
         $typeField = Select::make($key.'.type')
@@ -99,6 +105,24 @@ trait HasScraperTrait
     }
 
     /**
+     * When the user picks a provider that returns no page HTML, such as a product
+     * API, set the title, price, image and availability strategies to Schema.org,
+     * the way a preset fills the form. The user can still change them.
+     */
+    protected static function useSchemaOrgForStructuredProvider(Set $set, mixed $service): void
+    {
+        $provider = is_string($service) ? resolve(ScraperProviderRegistry::class)->get($service) : null;
+
+        if (! $provider instanceof ScraperProvider || $provider->returnsHtml()) {
+            return;
+        }
+
+        foreach (self::STRUCTURED_PROVIDER_STRATEGIES as $field) {
+            $set('scrape_strategy.'.$field.'.type', ScraperStrategyType::SchemaOrg->value);
+        }
+    }
+
+    /**
      * @param  bool  $withProviders  Offer the scraper providers. Only stores use them;
      *                               product sources keep `http` and `api`.
      * @return array<int, Component>
@@ -118,6 +142,11 @@ trait HasScraperTrait
                     : array_intersect_key(ScraperServiceOptions::descriptions(), ScraperServiceOptions::builtInOptions()))
                 ->disableOptionWhen(fn (string $value): bool => $withProviders && in_array($value, ScraperServiceOptions::disabledFor(auth()->user()), true))
                 ->reactive()
+                ->afterStateUpdated(function (Set $set, mixed $state) use ($withProviders): void {
+                    if ($withProviders) {
+                        self::useSchemaOrgForStructuredProvider($set, $state);
+                    }
+                })
                 ->default(ScraperService::Http),
 
             Textarea::make('settings.scraper_service_settings')

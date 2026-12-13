@@ -1123,5 +1123,13 @@
     "The proxy host name or IP address, without http://.": "Il nome host o l'indirizzo IP del proxy, senza http://.",
     "Verify TLS": "Verifica TLS",
     "Turn this off when the proxy intercepts TLS. Many proxy services do this.": "Disattivalo quando il proxy intercetta il TLS. Molti servizi proxy lo fanno.",
-    "Enter only the host name or IP address, without a user, password or path.": "Inserisci solo il nome host o l'indirizzo IP, senza utente, password o percorso."
+    "Enter only the host name or IP address, without a user, password or path.": "Inserisci solo il nome host o l'indirizzo IP, senza utente, password o percorso.",
+    ":provider API response is not JSON": "La risposta dell'API :provider non è JSON",
+    ":message: :detail": ":message: :detail",
+    "Reads Amazon and Walmart products by ID. Each request is billed by :vendor. See the docs:": "Legge i prodotti Amazon e Walmart tramite ID. Ogni richiesta viene addebitata da :vendor. Vedi la documentazione:",
+    ":provider does not support this URL. Supported: Amazon and Walmart (walmart.com) product pages.": ":provider non supporta questo URL. Supportate: pagine prodotto di Amazon e Walmart (walmart.com).",
+    ":provider API rejected the key (401), check the API key in the scraper provider settings": "L'API :provider ha rifiutato la chiave (401), controlla la chiave API nelle impostazioni del provider di scraping",
+    ":provider API credits are used up (402), top up at :url to resume checks": "I crediti dell'API :provider sono esauriti (402), ricarica su :url per riprendere i controlli",
+    ":provider API rate limit reached (429), try again later": "Limite di richieste dell'API :provider raggiunto (429), riprova più tardi",
+    ":provider API could not find this product (404)": "L'API :provider non ha trovato questo prodotto (404)"
 }

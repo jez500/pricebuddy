@@ -411,6 +411,15 @@ class ScrapeUrl
                     : null;
             }
 
+            // A provider that gives the price as a plain number ("1299.99") passes it on
+            // as a float, so a store locale such as de_DE does not read the dot as a
+            // thousands separator.
+            if (is_string($output['price'] ?? null)
+                && preg_match('/^\d+(\.\d+)?$/', $output['price']) === 1
+                && resolve(ScraperProviderRegistry::class)->get((string) $store->scraper_service)?->returnsNumericPrice()) {
+                $output['price'] = (float) $output['price'];
+            }
+
             $imageSlot = $strategy->image ?? null;
 
             if (filled($output['image'] ?? null) && $imageSlot instanceof StandardStrategyDto && blank($imageSlot->prepend)) {
