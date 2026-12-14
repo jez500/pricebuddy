@@ -1152,5 +1152,7 @@
     "Fetch pages through the Scrapfly scrape API, with anti-bot bypass.": "يجلب الصفحات عبر واجهة الكشط من Scrapfly، مع تجاوز الحماية من الروبوتات.",
     "Fetch pages through the Firecrawl scrape API.": "يجلب الصفحات عبر واجهة الكشط من Firecrawl.",
     "Reads Amazon and Walmart products by ID.": "يقرأ منتجات Amazon وWalmart حسب المعرّف.",
-    ":type. :description": ":type. :description"
+    ":type. :description": ":type. :description",
+    "This install has no scraper provider :provider of type :type. The store was imported with the default scraper service. Ask an admin to pick a provider.": "لا يحتوي هذا التثبيت على مزوّد كشط :provider من النوع :type. تم استيراد المتجر باستخدام خدمة الكشط الافتراضية. اطلب من المسؤول اختيار مزوّد.",
+    "unknown": "غير معروف"
 }

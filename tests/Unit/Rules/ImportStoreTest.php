@@ -161,6 +161,29 @@ class ImportStoreTest extends TestCase
         $this->assertTrue($failed);
     }
 
+    public function test_passes_for_an_unknown_scraper_service_key()
+    {
+        $rule = new ImportStore;
+        $json = json_encode([
+            'name' => 'Test Store',
+            'domains' => ['example.com'],
+            'scrape_strategy' => [
+                'title' => ['type' => 'selector', 'value' => 'h1'],
+                'price' => ['type' => 'selector', 'value' => '.price'],
+            ],
+            'settings' => [
+                'scraper_service' => 'scrapingbee_7',
+            ],
+        ]);
+
+        $failed = false;
+        $rule->validate('import', $json, function () use (&$failed) {
+            $failed = true;
+        });
+
+        $this->assertFalse($failed);
+    }
+
     public function test_fails_when_scraper_service_invalid()
     {
         $rule = new ImportStore;
@@ -172,7 +195,7 @@ class ImportStoreTest extends TestCase
                 'price' => ['type' => 'selector', 'value' => '.price'],
             ],
             'settings' => [
-                'scraper_service' => 'invalid_service',
+                'scraper_service' => ['not', 'a', 'string'],
             ],
         ]);
 

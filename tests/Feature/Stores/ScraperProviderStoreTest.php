@@ -403,13 +403,15 @@ class ScraperProviderStoreTest extends TestCase
         $this->assertSame(self::PROVIDER, Store::query()->where('name', 'Imported')->firstOrFail()->scraper_service);
     }
 
-    public function test_import_rejects_an_unregistered_key(): void
+    public function test_import_of_an_unregistered_key_falls_back_to_http(): void
     {
         $this->actingAsAdmin();
 
         Livewire::test(ListStores::class)
             ->callAction('import_store', data: ['json' => $this->importJson(['scraper_service' => 'nope'])])
-            ->assertHasActionErrors(['json']);
+            ->assertHasNoActionErrors();
+
+        $this->assertSame('http', Store::query()->where('name', 'Imported')->firstOrFail()->scraper_service);
     }
 
     public function test_import_by_a_non_admin_cannot_set_a_billed_provider(): void
