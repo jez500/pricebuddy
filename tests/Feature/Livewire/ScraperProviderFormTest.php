@@ -188,6 +188,28 @@ class ScraperProviderFormTest extends TestCase
             ->assertDontSee('All providers');
     }
 
+    public function test_an_admin_can_make_the_same_staged_create_and_edit_calls(): void
+    {
+        $instance = ScraperProviderInstance::factory()->type('custom_proxy')->create([
+            'name' => 'Home proxy',
+            'settings' => ['host' => 'p.example', 'port' => '8080'],
+        ]);
+
+        Livewire::test(ScraperProviderList::class)
+            ->mountAction('create', ['type' => 'scrapingbee'])
+            ->setActionData(['name' => 'Sneaky', 'settings' => ['api_key' => 'k']])
+            ->call('callMountedAction')
+            ->assertHasNoActionErrors();
+        Livewire::test(ScraperProviderList::class)
+            ->mountAction('edit', ['id' => $instance->id])
+            ->setActionData(['name' => 'Renamed'])
+            ->call('callMountedAction')
+            ->assertHasNoActionErrors();
+
+        $this->assertSame(2, ScraperProviderInstance::query()->count());
+        $this->assertSame('Renamed', $instance->refresh()->name);
+    }
+
     public function test_a_non_admin_cannot_create_or_edit(): void
     {
         $instance = ScraperProviderInstance::factory()->type('custom_proxy')->create([

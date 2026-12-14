@@ -228,19 +228,4 @@ class AppSettingsScraperProvidersTest extends TestCase
             }
         }
     }
-
-    public function test_the_page_does_not_send_the_old_provider_settings_and_keeps_them_on_save(): void
-    {
-        $ciphertext = Crypt::encryptString('old-secret');
-        SettingsHelper::setSetting('integrated_services', ['scraper_providers' => ['fake_provider' => ['enabled' => true, 'api_key' => $ciphertext]]]);
-        $this->flushSettings();
-
-        $page = Livewire::test(AppSettingsPage::class)
-            ->assertSet('data.integrated_services.scraper_providers', null)
-            ->assertDontSee($ciphertext, false);
-
-        $page->call('save')->assertHasNoFormErrors();
-
-        $this->assertSame($ciphertext, $this->storedKey());
-    }
 }

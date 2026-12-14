@@ -48,7 +48,6 @@ use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 use Filament\Pages\SettingsPage;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Once;
@@ -62,9 +61,6 @@ class AppSettingsPage extends SettingsPage
     const NOTIFICATION_SERVICES_KEY = 'notification_services';
 
     const INTEGRATED_SERVICES_KEY = 'integrated_services';
-
-    /** Where the scraper provider settings were stored before provider instances. */
-    const LEGACY_SCRAPER_PROVIDERS_PATH = 'integrated_services.scraper_providers';
 
     protected static ?string $navigationIcon = 'heroicon-o-cog-6-tooth';
 
@@ -285,47 +281,12 @@ class AppSettingsPage extends SettingsPage
     }
 
     /**
-     * Leave out the old scraper provider settings, so their ciphertext is never sent
-     * to the browser. Provider instances are edited elsewhere.
-     *
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    protected function mutateFormDataBeforeFill(array $data): array
-    {
-        $data = parent::mutateFormDataBeforeFill($data);
-
-        Arr::forget($data, self::LEGACY_SCRAPER_PROVIDERS_PATH);
-
-        return $data;
-    }
-
-    /**
-     * Keep the old scraper provider settings that the form leaves out, until a
-     * migration moves them into provider instances.
-     *
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    protected function keepLegacyScraperProviderSettings(array $data): array
-    {
-        $stored = data_get(AppSettings::new()->toArray(), self::LEGACY_SCRAPER_PROVIDERS_PATH);
-
-        if (is_array($stored) && is_array(data_get($data, self::INTEGRATED_SERVICES_KEY))) {
-            data_set($data, self::LEGACY_SCRAPER_PROVIDERS_PATH, $stored);
-        }
-
-        return $data;
-    }
-
-    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $data = $this->stampManualRates($data);
-        $data = $this->keepLegacyScraperProviderSettings($data);
 
         $existingProviders = collect(
             data_get(AppSettings::new()->toArray(), 'integrated_services.ai.providers', [])
