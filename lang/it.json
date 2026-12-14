@@ -1076,7 +1076,7 @@
     "This scraper provider cannot read this URL": "Questo provider di scraping non può leggere questo URL",
     "AI healing does not apply to this scraper provider, because it reads no page selectors.": "La riparazione con IA non si applica a questo provider di scraping, perché non legge selettori di pagina.",
     "Custom fetch API": "API di recupero personalizzata",
-    "Any API that takes a product URL and returns the page HTML. Set the request and the response format below.": "Qualsiasi API che riceve l'URL di un prodotto e restituisce l'HTML della pagina. Imposta qui sotto il formato della richiesta e della risposta.",
+    "Any API that takes a product URL and returns the page HTML.": "Qualsiasi API che riceve l'URL di un prodotto e restituisce l'HTML della pagina.",
     "Endpoint": "Endpoint",
     "The API URL, for example https://api.example.com/v1/scrape.": "L'URL dell'API, ad esempio https://api.example.com/v1/scrape.",
     "Method": "Metodo",

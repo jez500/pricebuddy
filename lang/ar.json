@@ -1076,7 +1076,7 @@
     "This scraper provider cannot read this URL": "لا يستطيع مزود الكشط هذا قراءة هذا الرابط",
     "AI healing does not apply to this scraper provider, because it reads no page selectors.": "لا ينطبق الإصلاح بالذكاء الاصطناعي على مزود الكشط هذا لأنه لا يقرأ محددات الصفحة.",
     "Custom fetch API": "واجهة جلب مخصصة",
-    "Any API that takes a product URL and returns the page HTML. Set the request and the response format below.": "أي واجهة برمجية تأخذ رابط المنتج وتعيد HTML الصفحة. حدّد تنسيق الطلب والاستجابة أدناه.",
+    "Any API that takes a product URL and returns the page HTML.": "أي واجهة برمجية تأخذ رابط المنتج وتعيد HTML الصفحة.",
     "Endpoint": "نقطة النهاية",
     "The API URL, for example https://api.example.com/v1/scrape.": "رابط الواجهة البرمجية، مثل https://api.example.com/v1/scrape.",
     "Method": "الطريقة",

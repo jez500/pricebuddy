@@ -27,7 +27,7 @@ class CustomFetchApiProvider extends FetchApiProvider
 
     public function description(): string
     {
-        return __('Any API that takes a product URL and returns the page HTML. Set the request and the response format below.');
+        return __('Any API that takes a product URL and returns the page HTML.');
     }
 
     protected function cost(): ScraperProviderCost
