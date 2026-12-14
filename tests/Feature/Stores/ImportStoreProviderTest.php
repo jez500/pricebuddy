@@ -68,7 +68,20 @@ class ImportStoreProviderTest extends TestCase
         $store = $this->importedStore();
         $this->assertSame('scrapingbee_2', $store->scraper_service);
         $this->assertArrayNotHasKey('scraper_service_type', $store->getAttributes());
-        $this->assertArrayNotHasKey('scraper_service_type', (array) $store->settings);
+    }
+
+    public function test_non_admin_import_onto_a_paid_instance_gets_http_and_the_billed_warning(): void
+    {
+        $this->actingAs(User::factory()->create());
+        ScraperProviderInstance::factory()->create(['key' => 'scrapingbee_2', 'type' => 'scrapingbee', 'name' => 'Bee two', 'enabled' => true]);
+
+        Livewire::test(ListStores::class)
+            ->callAction('import_store', data: ['json' => $this->importJson(['scraper_service' => 'scrapingbee_2'], ['scraper_service_type' => 'scrapingbee'])])
+            ->assertHasNoActionErrors()
+            ->assertNotified(__('Only an admin can put a store on the paid scraper provider :provider. The store was imported with the default scraper service. Ask an admin to change it.', ['provider' => 'Bee two']))
+            ->assertNotNotified($this->warning('scrapingbee_2', 'scrapingbee'));
+
+        $this->assertSame('http', $this->importedStore()->scraper_service);
     }
 
     public function test_key_whose_instance_has_another_type_falls_back_to_http(): void

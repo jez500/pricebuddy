@@ -10,7 +10,7 @@ $export = collect($record->toArray())
 // Price adjustments are the tax and shipping of whoever buys, not part of the store.
 \Illuminate\Support\Arr::forget($export, 'settings.price_adjustments');
 // Name the provider type, so an import can check that its key is the same provider. Never an instance setting.
-$providerType = \App\Services\Helpers\ScraperServiceOptions::isProvider($record->scraper_service)
+$providerType = is_string($record->scraper_service)
     ? resolve(\App\Services\Scrapers\Providers\ScraperProviderRegistry::class)->get($record->scraper_service)?->typeKey()
     : null;
 if ($providerType !== null) {
