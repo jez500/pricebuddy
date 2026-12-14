@@ -614,8 +614,15 @@ When the container runs, set the custom fetch API like this:
 | Page status from | Response status |
 | Each request costs money | Off |
 
+The proxy returns prices in `ALIEXPRESS_CURRENCY` (EUR by default), and
+PriceBuddy saves each price in the store currency without converting it. Set
+`ALIEXPRESS_CURRENCY` on the container to the currency of your AliExpress store,
+or add `currency=USD` (with your store currency) to **Extra params**. If you
+change the store currency instead, prices saved before are not converted.
+
 Then edit your AliExpress store: pick **Custom fetch API** as the scraper
-service, and set the title, price and image strategies to **Schema.org**.
+service, and set the title, price, image and availability strategies to
+**Schema.org**. The proxy marks a product without a price as out of stock.
 Products keep their normal AliExpress URLs. The endpoint is not checked
 against private hosts, so a container on your own network works without
 changing `SCRAPER_ALLOW_PRIVATE_HOSTS`.
