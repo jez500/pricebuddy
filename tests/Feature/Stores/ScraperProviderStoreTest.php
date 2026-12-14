@@ -19,6 +19,7 @@ use Illuminate\Support\Once;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Fakes\CountingWebScraper;
 use Tests\Fakes\FakeScraperProvider;
 use Tests\TestCase;
@@ -631,6 +632,30 @@ class ScraperProviderStoreTest extends TestCase
             ->assertOk();
 
         $this->assertNull($store->fresh()->settings['scraper_service_settings'] ?? null);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function storeServices(): array
+    {
+        return [
+            'billed provider' => [self::PROVIDER],
+            'http' => ['http'],
+        ];
+    }
+
+    #[DataProvider('storeServices')]
+    public function test_non_admin_api_update_with_array_provider_options_is_a_validation_error(string $service): void
+    {
+        $store = $this->store($service, 'country=us');
+        $this->withApiToken(User::factory()->create());
+
+        $this->putJson("/api/stores/{$store->id}", ['settings' => ['scraper_service_settings' => ['country' => 'us']]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['settings.scraper_service_settings']);
+
+        $this->assertSame('country=us', $store->fresh()->settings['scraper_service_settings']);
     }
 
     public function test_heal_preview_is_refused_for_a_no_html_provider_when_healing_is_also_turned_off(): void

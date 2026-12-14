@@ -151,10 +151,15 @@ class ScraperServiceOptions
      * provider, since options such as a premium proxy raise the cost of a request.
      * $savedService and $savedOptions are the store's saved values, and $service is
      * the requested service (the saved one when the request does not change it).
+     * A value that is not a string or null is left to the field's type rule.
      */
     public static function billedOptionsChangeRule(?string $savedService, ?string $savedOptions, mixed $service): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail) use ($savedService, $savedOptions, $service): void {
+            if (! is_string($value) && $value !== null) {
+                return;
+            }
+
             if (Store::canChangeBilledScraperService() || trim((string) $value) === trim((string) $savedOptions)) {
                 return;
             }
