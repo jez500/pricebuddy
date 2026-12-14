@@ -52,13 +52,6 @@ class AppSettingsScraperProvidersTest extends TestCase
         Once::flush();
     }
 
-    private function storedKey(): ?string
-    {
-        $this->flushSettings();
-
-        return data_get(SettingsHelper::getSetting('integrated_services', []), 'scraper_providers.fake_provider.api_key');
-    }
-
     /**
      * Add an instance of the fake provider through the create form.
      */

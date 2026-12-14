@@ -3,6 +3,7 @@
 namespace Tests\Feature\Migrations;
 
 use App\Models\ScraperProviderInstance;
+use App\Models\Store;
 use App\Services\Helpers\SettingsHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
@@ -84,5 +85,48 @@ class MoveScraperProviderSettingsTest extends TestCase
 
         $this->assertSame(1, ScraperProviderInstance::count());
         $this->assertSame('Existing', ScraperProviderInstance::where('key', 'scrapingbee')->firstOrFail()->name);
+    }
+
+    public function test_a_disabled_unconfigured_unused_block_is_skipped(): void
+    {
+        SettingsHelper::setSetting('integrated_services', [
+            'scraper_providers' => [
+                'scrapingbee' => ['enabled' => false],
+                'custom_proxy' => ['enabled' => false, 'host' => '', 'port' => ''],
+            ],
+        ]);
+
+        $this->runMigration();
+
+        $this->assertSame(0, ScraperProviderInstance::count());
+        $this->assertArrayNotHasKey('scraper_providers', SettingsHelper::getSetting('integrated_services'));
+    }
+
+    public function test_a_disabled_but_configured_block_is_kept(): void
+    {
+        SettingsHelper::setSetting('integrated_services', [
+            'scraper_providers' => [
+                'scrapingbee' => ['enabled' => false, 'api_key' => Crypt::encryptString('bee-key')],
+            ],
+        ]);
+
+        $this->runMigration();
+
+        $this->assertFalse(ScraperProviderInstance::where('key', 'scrapingbee')->firstOrFail()->enabled);
+    }
+
+    public function test_a_disabled_unconfigured_block_that_a_store_uses_is_kept(): void
+    {
+        Store::factory()->create(['settings' => ['scraper_service' => 'scrapingbee']]);
+        SettingsHelper::setSetting('integrated_services', [
+            'scraper_providers' => [
+                'scrapingbee' => ['enabled' => false],
+                'zenrows' => ['enabled' => false],
+            ],
+        ]);
+
+        $this->runMigration();
+
+        $this->assertSame(['scrapingbee'], ScraperProviderInstance::pluck('key')->all());
     }
 }
