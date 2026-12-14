@@ -27,6 +27,11 @@ class CustomProxyProvider extends ProxyProvider
         return __('Fetch product pages through an HTTP proxy, for example a residential proxy service.');
     }
 
+    public function summary(): ?string
+    {
+        return $this->host() !== '' && $this->port() !== '' ? $this->host().':'.$this->port() : null;
+    }
+
     public function settingsFields(): array
     {
         return [

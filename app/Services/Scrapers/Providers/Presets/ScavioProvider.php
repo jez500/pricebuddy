@@ -68,7 +68,28 @@ class ScavioProvider extends ProductApiProvider
 
     public function description(): string
     {
-        return __('Reads Amazon and Walmart products by ID. Each request is billed by :vendor. See the docs:', ['vendor' => 'Scavio']).' '.self::WEBSITE;
+        return __('Reads Amazon and Walmart products by ID.');
+    }
+
+    protected function monogram(): string
+    {
+        return 'SC';
+    }
+
+    protected function colour(): string
+    {
+        return '#0891B2';
+    }
+
+    /** @return list<string> */
+    protected function sites(): array
+    {
+        return ['Amazon', 'Walmart'];
+    }
+
+    protected function docsUrl(): ?string
+    {
+        return 'https://scavio.dev';
     }
 
     public function settingsFields(): array

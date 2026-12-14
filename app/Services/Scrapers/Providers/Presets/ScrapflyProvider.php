@@ -21,7 +21,38 @@ class ScrapflyProvider extends FetchApiProvider
 
     public function description(): string
     {
-        return __('Each request is billed by :vendor. See the docs:', ['vendor' => 'Scrapfly']).' https://scrapfly.io/docs/scrape-api/getting-started';
+        return __('Fetch pages through the Scrapfly scrape API, with anti-bot bypass.');
+    }
+
+    protected function monogram(): string
+    {
+        return 'SF';
+    }
+
+    protected function colour(): string
+    {
+        return '#2563EB';
+    }
+
+    /** @return list<string> */
+    protected function features(): array
+    {
+        return [__('JS rendering'), __('Anti-bot bypass'), __('Country choice')];
+    }
+
+    protected function docsUrl(): ?string
+    {
+        return 'https://scrapfly.io/docs/scrape-api/getting-started';
+    }
+
+    protected function pricingUrl(): ?string
+    {
+        return 'https://scrapfly.io/pricing';
+    }
+
+    protected function signupUrl(): ?string
+    {
+        return 'https://scrapfly.io/register';
     }
 
     public function endpoint(): string

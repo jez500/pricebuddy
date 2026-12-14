@@ -29,6 +29,12 @@ interface ScraperProvider
     /** Translated description. */
     public function description(): string;
 
+    /** Catalogue details of the provider type. */
+    public function metadata(): ProviderMetadata;
+
+    /** The setting that tells instances of a type apart, such as a host, null when none. */
+    public function summary(): ?string;
+
     /**
      * Form fields, state paths are relative to the provider's settings.
      *

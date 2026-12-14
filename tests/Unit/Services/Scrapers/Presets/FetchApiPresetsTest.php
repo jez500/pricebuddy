@@ -76,7 +76,7 @@ class FetchApiPresetsTest extends TestCase
 
         $this->assertSame($storeKeys, $provider->storeOptionKeys());
         $this->assertTrue($provider->isBilled());
-        $this->assertStringContainsString('billed', $provider->description());
+        $this->assertStringNotContainsString('billed', $provider->description());
 
         Http::assertSent(function (Request $request) use ($method, $endpoint, $params, $key) {
             $this->assertSame($method, $request->method());

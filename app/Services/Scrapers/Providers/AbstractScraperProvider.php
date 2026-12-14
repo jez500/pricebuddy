@@ -2,6 +2,8 @@
 
 namespace App\Services\Scrapers\Providers;
 
+use App\Enums\ScraperProviderCost;
+use App\Enums\ScraperProviderKind;
 use App\Models\ScraperProviderInstance;
 use App\Services\Helpers\SecretSettingsHelper;
 
@@ -29,6 +31,75 @@ abstract class AbstractScraperProvider implements ScraperProvider
         $this->instance = $instance;
 
         return $this;
+    }
+
+    public function metadata(): ProviderMetadata
+    {
+        return new ProviderMetadata(
+            kind: $this->kind(),
+            cost: $this->cost(),
+            returnsHtml: $this->returnsHtml(),
+            sites: $this->sites(),
+            features: $this->features(),
+            docsUrl: $this->docsUrl(),
+            pricingUrl: $this->pricingUrl(),
+            signupUrl: $this->signupUrl(),
+            monogram: $this->monogram(),
+            colour: $this->colour(),
+        );
+    }
+
+    abstract protected function kind(): ScraperProviderKind;
+
+    protected function cost(): ScraperProviderCost
+    {
+        return ScraperProviderCost::Paid;
+    }
+
+    /**
+     * Brand names the type reads, null for any site.
+     *
+     * @return list<string>|null
+     */
+    protected function sites(): ?array
+    {
+        return null;
+    }
+
+    /**
+     * Translated feature labels.
+     *
+     * @return list<string>
+     */
+    protected function features(): array
+    {
+        return [];
+    }
+
+    protected function docsUrl(): ?string
+    {
+        return null;
+    }
+
+    protected function pricingUrl(): ?string
+    {
+        return null;
+    }
+
+    protected function signupUrl(): ?string
+    {
+        return null;
+    }
+
+    /** Two capital letters for the catalogue logo tile. */
+    abstract protected function monogram(): string;
+
+    /** Hex colour of the catalogue logo tile. */
+    abstract protected function colour(): string;
+
+    public function summary(): ?string
+    {
+        return null;
     }
 
     public function secretFields(): array

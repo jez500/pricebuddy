@@ -2,6 +2,7 @@
 
 namespace App\Services\Scrapers\Providers;
 
+use App\Enums\ScraperProviderKind;
 use Filament\Forms\Components\TextInput;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -110,6 +111,21 @@ abstract class ProductApiProvider extends AbstractScraperProvider
         $key = $this->setting('api_key');
 
         return is_string($key) && $key !== '' ? $key : null;
+    }
+
+    protected function kind(): ScraperProviderKind
+    {
+        return ScraperProviderKind::ProductData;
+    }
+
+    protected function monogram(): string
+    {
+        return 'PD';
+    }
+
+    protected function colour(): string
+    {
+        return '#475467';
     }
 
     public function settingsFields(): array

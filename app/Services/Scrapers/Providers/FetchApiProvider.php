@@ -2,6 +2,7 @@
 
 namespace App\Services\Scrapers\Providers;
 
+use App\Enums\ScraperProviderKind;
 use Filament\Forms\Components\TextInput;
 use Jez500\WebScraperForLaravel\WebScraperInterface;
 
@@ -98,6 +99,21 @@ abstract class FetchApiProvider extends AbstractScraperProvider
     public function targetStatus(): array
     {
         return ['type' => 'response'];
+    }
+
+    protected function kind(): ScraperProviderKind
+    {
+        return ScraperProviderKind::FetchApi;
+    }
+
+    protected function monogram(): string
+    {
+        return 'FA';
+    }
+
+    protected function colour(): string
+    {
+        return '#0F766E';
     }
 
     public function settingsFields(): array
