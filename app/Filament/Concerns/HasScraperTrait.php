@@ -6,7 +6,11 @@ use App\Enums\AiFeature;
 use App\Enums\Icons;
 use App\Enums\ScraperService;
 use App\Enums\ScraperStrategyType;
+use App\Models\Store;
 use App\Services\Helpers\IntegrationHelper;
+use App\Services\Helpers\ScraperServiceOptions;
+use App\Services\Scrapers\Providers\ScraperProvider;
+use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use Filament\Forms\Components\Component;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Section;
@@ -15,10 +19,17 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Get;
+use Filament\Forms\Set;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 
 trait HasScraperTrait
 {
+    /**
+     * The value strategies that a provider without page HTML fills.
+     */
+    public const array STRUCTURED_PROVIDER_STRATEGIES = ['title', 'price', 'image', 'availability'];
+
     protected static function makeStrategyInput(string $key, ?string $default = null, bool $required = true, bool $allowSchemaOrg = true): array
     {
         $typeField = Select::make($key.'.type')
@@ -64,36 +75,107 @@ trait HasScraperTrait
         ];
     }
 
-    protected static function getScraperSettings(): Section
+    /**
+     * @param  bool  $withProviders  Offer the scraper providers. Only stores use them.
+     */
+    protected static function getScraperSettings(bool $withProviders = false): Section
     {
         return Section::make(__('Scraper service'))
-            ->schema(self::getScraperSettingsFields())
+            ->schema(self::getScraperSettingsFields($withProviders))
             ->description(__('How pages are downloaded'))
             ->columns(2);
     }
 
     /**
+     * The hint for the scraper service options: the browser docs for `api`, the
+     * option names a provider reads for a provider.
+     */
+    protected static function scraperServiceSettingsHint(mixed $service): HtmlString
+    {
+        $provider = is_string($service) ? resolve(ScraperProviderRegistry::class)->get($service) : null;
+
+        if (! $provider instanceof ScraperProvider) {
+            return new HtmlString(e(__('One option per line.')).' <a href="https://github.com/jez500/seleniumbase-scrapper#api-endpoints" target="_blank" class="underline">'.e(__('Read the docs')).'</a>');
+        }
+
+        $keys = $provider->storeOptionKeys();
+
+        return new HtmlString(e($keys === []
+            ? __('One option per line.')
+            : __('One option per line. Options: :options', ['options' => implode(', ', $keys)])));
+    }
+
+    /**
+     * Whether the provider for a service key accepts any store options.
+     */
+    protected static function providerHasStoreOptions(mixed $service): bool
+    {
+        $provider = is_string($service) ? resolve(ScraperProviderRegistry::class)->get($service) : null;
+
+        return $provider instanceof ScraperProvider && $provider->storeOptionKeys() !== [];
+    }
+
+    /**
+     * When the user picks a provider that returns no page HTML, such as a product
+     * API, set the title, price, image and availability strategies to Schema.org,
+     * the way a preset fills the form. The user can still change them.
+     */
+    protected static function useSchemaOrgForStructuredProvider(Set $set, mixed $service): void
+    {
+        $provider = is_string($service) ? resolve(ScraperProviderRegistry::class)->get($service) : null;
+
+        if (! $provider instanceof ScraperProvider || $provider->returnsHtml()) {
+            return;
+        }
+
+        foreach (self::STRUCTURED_PROVIDER_STRATEGIES as $field) {
+            $set('scrape_strategy.'.$field.'.type', ScraperStrategyType::SchemaOrg->value);
+        }
+    }
+
+    /**
+     * @param  bool  $withProviders  Offer the scraper providers. Only stores use them;
+     *                               product sources keep `http` and `api`.
      * @return array<int, Component>
      */
-    protected static function getScraperSettingsFields(): array
+    protected static function getScraperSettingsFields(bool $withProviders = false): array
     {
+        $isProvider = fn (Get $get): bool => $withProviders && ScraperServiceOptions::isProvider($get('settings.scraper_service'));
+
         return [
             Radio::make('settings.scraper_service')
                 ->label(__('Scraper service'))
-                ->options(ScraperService::class)
-                ->descriptions([
-                    ScraperService::Http->value => 'Fast. Reads the HTML that the store sends. Use it for the JSON strategy',
-                    ScraperService::Api->value => 'Slower. Loads the page in a browser, for pages that build their content with JavaScript',
-                ])
+                ->options(fn (?Model $record): array => $withProviders
+                    ? ScraperServiceOptions::options(data_get($record, 'settings.scraper_service'))
+                    : ScraperServiceOptions::builtInOptions())
+                ->descriptions(fn (): array => $withProviders
+                    ? ScraperServiceOptions::descriptions()
+                    : array_intersect_key(ScraperServiceOptions::descriptions(), ScraperServiceOptions::builtInOptions()))
+                ->disableOptionWhen(fn (string $value): bool => $withProviders && in_array($value, ScraperServiceOptions::disabledFor(auth()->user()), true))
                 ->reactive()
+                ->afterStateUpdated(function (Set $set, mixed $state) use ($withProviders): void {
+                    if ($withProviders) {
+                        self::useSchemaOrgForStructuredProvider($set, $state);
+                    }
+                })
                 ->default(ScraperService::Http),
 
             Textarea::make('settings.scraper_service_settings')
-                ->label(__('Browser options'))
-                ->hint(new HtmlString('One option per line. <a href="https://github.com/jez500/seleniumbase-scrapper#api-endpoints" target="_blank" class="underline">Read the docs</a>'))
-                ->hidden(fn (Get $get) => $get('settings.scraper_service') !== ScraperService::Api->value)
+                ->label(fn (Get $get): string => $isProvider($get) ? __('Provider options') : __('Browser options'))
+                ->hint(fn (Get $get): HtmlString => self::scraperServiceSettingsHint($isProvider($get) ? $get('settings.scraper_service') : null))
+                // A provider reads only its storeOptionKeys(), so the box shows only when it has some.
+                ->hidden(fn (Get $get): bool => $isProvider($get)
+                    ? ! self::providerHasStoreOptions($get('settings.scraper_service'))
+                    : $get('settings.scraper_service') !== ScraperService::Api->value)
+                // A provider store keeps its saved options while the box is hidden, as before.
+                ->dehydratedWhenHidden(fn (Get $get): bool => $isProvider($get))
+                // Only an admin changes the options of a billed provider (see Store::booted()).
+                ->disabled(fn (Get $get, ?Model $record): bool => $withProviders
+                    && ! Store::canChangeBilledScraperService()
+                    && (ScraperServiceOptions::isBilled(is_string($get('settings.scraper_service')) ? $get('settings.scraper_service') : null)
+                        || ScraperServiceOptions::isBilled(data_get($record, 'settings.scraper_service'))))
                 ->rows(4)
-                ->placeholder("device=Desktop Firefox\nsleep=1000"),
+                ->placeholder(fn (Get $get): ?string => $get('settings.scraper_service') === ScraperService::Api->value ? "device=Desktop Firefox\nsleep=1000" : null),
 
             Toggle::make('settings.ai_extraction_enabled')
                 ->label(__('Use AI to find a missing price'))

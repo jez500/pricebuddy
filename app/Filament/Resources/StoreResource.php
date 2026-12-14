@@ -24,6 +24,7 @@ use App\Providers\Filament\AdminPanelProvider;
 use App\Rules\StoreUrl;
 use App\Services\Ai\StoreHints;
 use App\Services\Helpers\IntegrationHelper;
+use App\Services\Helpers\ScraperServiceOptions;
 use Carbon\CarbonInterface;
 use Filament\Forms;
 use Filament\Forms\Components\Actions;
@@ -247,7 +248,7 @@ class StoreResource extends Resource
     {
         return [
             self::makeSection('Scraper', __('How pages from this store are downloaded.'), [
-                ...self::getScraperSettingsFields(),
+                ...self::getScraperSettingsFields(withProviders: true),
 
                 Forms\Components\Textarea::make('settings.ai_hints')
                     ->label(__('AI hints'))
@@ -550,7 +551,8 @@ class StoreResource extends Resource
 
                         Select::make('test_scraper')
                             ->label(__('Change scraper'))
-                            ->options(ScraperService::class)
+                            ->options(fn (EditStore $livewire): array => ScraperServiceOptions::options($livewire->buildUnsavedStore()->scraper_service))
+                            ->disableOptionWhen(fn (string $value, EditStore $livewire): bool => ! $livewire->canTestScrapeWith($value))
                             ->selectablePlaceholder(false)
                             ->afterStateHydrated(fn (Select $component, EditStore $livewire) => $component->state(
                                 $component->getState()
@@ -614,14 +616,14 @@ class StoreResource extends Resource
                     ->badge()
                     ->sortable()
                     ->formatStateUsing(fn (string $state) => strtoupper($state))
-                    ->color(fn (Store $record): array => ScraperService::tryFrom($record->scraper_service)->getColor())
+                    ->color(fn (Store $record): array => ScraperServiceOptions::color($record->scraper_service))
                     ->visibleFrom('md'),
             ])
             ->paginated(AdminPanelProvider::DEFAULT_PAGINATION)
             ->defaultSort('name')
             ->filters([
                 SelectFilter::make('settings->scraper_service')
-                    ->options(ScraperService::class)
+                    ->options(fn (): array => ScraperServiceOptions::options())
                     ->label(__('Scraper')),
             ])
             ->actions([

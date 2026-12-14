@@ -7,6 +7,7 @@ use App\Services\Helpers\HtmlEncodingHelper;
 use Exception;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -94,6 +95,8 @@ class Utf8WebScraperHttp extends WebScraperHttp
      * every hop. Guzzle would follow a redirect to an internal host unchecked.
      *
      * @throws UnsafeUrlException
+     * @throws ConnectionException
+     * @throws RuntimeException
      */
     protected function fetch(): Response
     {
@@ -105,7 +108,7 @@ class Utf8WebScraperHttp extends WebScraperHttp
             $ips = $guard->assertPublic($url);
 
             $response = $this->getRequestFor($cookies)
-                ->withOptions(['allow_redirects' => false] + $guard->pinnedRequestOptions($url, $ips))
+                ->withOptions(['allow_redirects' => false] + $this->requestOptions($url, $ips))
                 ->get($url);
 
             $location = $response->header('Location');
@@ -127,6 +130,18 @@ class Utf8WebScraperHttp extends WebScraperHttp
 
             $url = $next;
         }
+    }
+
+    /**
+     * Guzzle options for one hop of the fetch. By default they pin the connection
+     * to an address that the guard checked.
+     *
+     * @param  array<int, string>  $ips  The addresses that the guard returned for $url.
+     * @return array<string, mixed>
+     */
+    protected function requestOptions(string $url, array $ips): array
+    {
+        return resolve(PublicUrlGuard::class)->pinnedRequestOptions($url, $ips);
     }
 
     /**

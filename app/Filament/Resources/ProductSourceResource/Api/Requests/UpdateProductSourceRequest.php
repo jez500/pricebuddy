@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ProductSourceResource\Api\Requests;
 
 use App\Enums\ProductSourceStatus;
 use App\Enums\ProductSourceType;
+use App\Enums\ScraperService;
 use App\Rules\ContainsSearchTermPlaceholder;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -46,6 +47,7 @@ class UpdateProductSourceRequest extends FormRequest
             'extraction_strategy.product_url.append' => 'nullable|string',
             'extraction_strategy.product_url.url_decode' => 'nullable|boolean',
             'settings' => 'nullable|array',
+            'settings.scraper_service' => 'sometimes|nullable|in:'.implode(',', ScraperService::values()),
             'status' => 'sometimes|in:'.implode(',', array_column(ProductSourceStatus::cases(), 'value')),
             'notes' => 'nullable|string',
         ];

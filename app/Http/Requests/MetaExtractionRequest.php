@@ -2,11 +2,12 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\ScraperService;
 use App\Enums\ScraperStrategyType;
 use App\Rules\PublicHttpUrl;
 use App\Rules\ScrapeStrategyValue;
+use App\Services\Helpers\ScraperServiceOptions;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class MetaExtractionRequest extends FormRequest
 {
@@ -28,7 +29,7 @@ class MetaExtractionRequest extends FormRequest
             'store.domains' => ['sometimes', 'array'],
             'store.domains.*.domain' => ['required_with:store.domains', 'string'],
             'store.settings' => ['sometimes', 'array'],
-            'store.settings.scraper_service' => ['sometimes', 'in:'.implode(',', ScraperService::values())],
+            'store.settings.scraper_service' => ['sometimes', 'string', Rule::in(ScraperServiceOptions::values()), ScraperServiceOptions::billedUseRule()],
             'store.settings.scraper_service_settings' => ['nullable', 'string'],
             'store.settings.locale_settings.locale' => ['sometimes', 'string'],
             'store.settings.locale_settings.currency' => ['sometimes', 'string'],

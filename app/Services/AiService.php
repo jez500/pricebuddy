@@ -9,9 +9,9 @@ use App\Services\Ai\AiProviderHealth;
 use App\Services\Ai\ConfiguredStructuredAgent;
 use App\Services\Ai\SecretRedactor;
 use App\Services\Helpers\IntegrationHelper;
+use App\Services\Helpers\SecretSettingsHelper;
 use Closure;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Contracts\Tool;
 use Throwable;
@@ -248,16 +248,6 @@ class AiService
 
     protected function decrypt(?string $value): ?string
     {
-        if (blank($value)) {
-            return null;
-        }
-
-        try {
-            return Crypt::decryptString($value);
-        } catch (Throwable) {
-            Log::warning('AI provider API key could not be decrypted; check APP_KEY and the stored credentials.');
-
-            return null;
-        }
+        return SecretSettingsHelper::decrypt($value);
     }
 }

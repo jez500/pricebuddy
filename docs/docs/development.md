@@ -111,3 +111,140 @@ git push origin v1.0.N
 ```
 
 CI then builds the app image for `linux/amd64` and `linux/arm64`. It publishes the image as `jez500/pricebuddy:<tag>` and `jez500/pricebuddy:latest`.
+
+## Writing a scraper provider
+
+A scraper provider is the way PriceBuddy adds a service that fetches product
+pages, such as a scraping API or a proxy. Admins turn providers on under
+**Settings > Scraping > Scraper providers**, and then pick them as the scraper
+service of a store. See [Scraper providers](/stores.html#scraper-providers) for
+how they work for users.
+
+The code is in `app/Services/Scrapers/Providers`.
+
+### The contract
+
+A provider implements `ScraperProvider`. The main methods are:
+
+| Method | What it does |
+|---|---|
+| `key()` | The unique key saved on a store. It cannot be `http`, `api`, `extract` or `fake`. |
+| `label()`, `description()` | The translated name and description in the settings and the store form. |
+| `settingsFields()` | The Filament form fields for the settings. Field names are relative to the provider. |
+| `secretFields()` | Names of the settings that hold secrets. PriceBuddy encrypts them and a blank value keeps the stored one. |
+| `isConfigured()`, `isEnabled()` | Whether the required settings are filled, and whether the toggle is on as well. |
+| `storeOptionKeys()` | The `key=value` options a store may set. Other keys are ignored and logged. An empty list hides the box. |
+| `supportsUrl()` | Whether the provider can read this URL. |
+| `isBilled()` | Whether each request costs money. Only an admin can put a store on a billed provider, and a billed scrape gets one attempt. |
+| `returnsHtml()`, `returnsNumericPrice()` | Whether the result is page HTML, and whether the price is a plain number such as `1299.99`. |
+| `requestTimeout()` | The timeout in seconds, or `null` for the app default. |
+| `makeScraper()` | Returns the scraper that does the request. |
+
+### The three base classes
+
+All three extend `AbstractScraperProvider`, which gives safe defaults and reads
+the saved settings through `setting()`. Secret fields come back decrypted.
+
+- `FetchApiProvider` is for a service that takes a product URL and returns the
+  page HTML. You declare the endpoint, the auth and the response format, and
+  `FetchApiScraper` sends the request.
+- `ProxyProvider` is for an HTTP proxy. The normal HTTP scraper fetches the page
+  through the proxy. It is not billed.
+- `ProductApiProvider` is for a service that returns product JSON, not a page.
+  You declare the request and a field map, and `ProductApiScraper` builds a
+  Schema.org product from the response.
+
+### Example: a fetch API preset
+
+This is the ScraperAPI preset. It is all a fetch API provider needs:
+
+```php
+<?php
+
+namespace App\Services\Scrapers\Providers\Presets;
+
+use App\Services\Scrapers\Providers\FetchApiProvider;
+
+class ScraperApiProvider extends FetchApiProvider
+{
+    public function key(): string
+    {
+        return 'scraperapi';
+    }
+
+    public function label(): string
+    {
+        return 'ScraperAPI';
+    }
+
+    public function description(): string
+    {
+        return __('Each request is billed by :vendor. See the docs:', ['vendor' => 'ScraperAPI']).' https://docs.scraperapi.com/';
+    }
+
+    public function endpoint(): string
+    {
+        return 'https://api.scraperapi.com';
+    }
+
+    public function auth(): array
+    {
+        return ['type' => 'query', 'param' => 'api_key'];
+    }
+
+    public function storeOptionKeys(): array
+    {
+        return ['render', 'premium', 'country_code'];
+    }
+}
+```
+
+`FetchApiProvider` has an `api_key` setting, so the preset does not declare any
+fields. Other methods you can override are `method()`, `requestFormat()`,
+`urlParam()`, `extraParams()`, `responseFormat()`, `htmlPath()`, `htmlBase64()`
+and `targetStatus()`. Every user-facing string must use `__()`, and each new
+string needs a translation in the `lang` files. Do not translate brand names.
+
+### Register a provider
+
+Register the class with `ScraperProviderRegistry`. The built-in presets are
+registered in `AppServiceProvider`. A Composer package registers its own provider
+from its service provider:
+
+```php
+use App\Services\Scrapers\Providers\ScraperProviderRegistry;
+
+public function boot(): void
+{
+    $this->app->make(ScraperProviderRegistry::class)->register(MyProvider::class);
+}
+```
+
+`register()` throws an `InvalidArgumentException` when the key is reserved or
+already registered.
+
+### Testing a provider
+
+Tests never call a live vendor API. Fake the HTTP client with `Http::fake()`,
+turn the provider on with test settings, and check the request and the result.
+Secret settings are stored encrypted, so encrypt the key as the settings page
+does:
+
+```php
+SettingsHelper::$settings = ['integrated_services' => ['scraper_providers' => [
+    'scraperapi' => ['enabled' => true, 'api_key' => Crypt::encryptString('test-key')],
+]]];
+Once::flush();
+
+Http::preventStrayRequests();
+Http::fake(['api.scraperapi.com*' => Http::response('<html>...</html>', 200)]);
+
+$provider = app(ScraperProviderRegistry::class)->get('scraperapi');
+$html = $provider->makeScraper()->setUrl('https://shop.example.com/p/1')->get()->getBody();
+
+Http::assertSent(fn (Request $request): bool => $request['api_key'] === 'test-key');
+```
+
+Reset `SettingsHelper::$settings` and call `Once::flush()` in `tearDown()`. Use
+the `RefreshDatabase` trait. `tests/Unit/Services/Scrapers/Presets/FetchApiPresetsTest.php`
+is a full example.

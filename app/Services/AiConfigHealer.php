@@ -414,7 +414,8 @@ class AiConfigHealer
 
     /**
      * Whether a failed fetch was blocked by the store (eg a challenge page), which a
-     * fresh fetch through the browser can get past.
+     * fresh fetch through the browser can get past. An error from a scraper provider's
+     * own API (a bad key, used-up credits) is not a store block.
      *
      * @param  array<string, mixed>  $scrapeResult
      */
@@ -425,6 +426,7 @@ class AiConfigHealer
         }
 
         return collect(data_get($scrapeResult, 'errors', []))
+            ->reject(fn (mixed $error): bool => (bool) data_get($error, ScrapeUrl::PROVIDER_ERROR_KEY))
             ->contains(fn (mixed $error): bool => in_array((int) data_get($error, 'code'), self::BLOCKED_FETCH_STATUSES, true));
     }
 
@@ -618,10 +620,16 @@ class AiConfigHealer
     }
 
     /**
-     * Switch a store to the browser scraper service (in memory; caller persists).
+     * Switch a store from the HTTP scraper to the browser scraper service (in memory;
+     * caller persists).
      */
     protected function useBrowserScraper(Store $store): void
     {
+        // Healing never moves a store off a scraper provider.
+        if ($store->scraper_service !== ScraperService::Http->value) {
+            return;
+        }
+
         $settings = $store->settings ?? [];
         $settings['scraper_service'] = ScraperService::Api->value;
         $store->settings = $settings;

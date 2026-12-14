@@ -24,12 +24,16 @@ use App\Services\Helpers\CurrencyHelper;
 use App\Services\Helpers\IntegrationHelper;
 use App\Services\Helpers\LocaleHelper;
 use App\Services\Helpers\ScheduleHelper;
+use App\Services\Helpers\SecretSettingsHelper;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\OllamaService;
+use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use App\Services\SearchService;
 use App\Settings\AppSettings;
+use Closure;
 use Filament\Forms\Components\Actions;
 use Filament\Forms\Components\Actions\Action;
+use Filament\Forms\Components\Component;
 use Filament\Forms\Components\Group;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
@@ -44,10 +48,8 @@ use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 use Filament\Pages\SettingsPage;
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Once;
 use Illuminate\Support\Str;
@@ -280,12 +282,70 @@ class AppSettingsPage extends SettingsPage
     }
 
     /**
+     * Blank stored secrets so ciphertext is never sent to the browser.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data = parent::mutateFormDataBeforeFill($data);
+
+        foreach (app(ScraperProviderRegistry::class)->all() as $provider) {
+            foreach ($provider->secretFields() as $field) {
+                $path = $this->scraperProviderPath($provider->key(), $field);
+
+                if (filled(data_get($data, $path))) {
+                    data_set($data, $path, null);
+                }
+            }
+        }
+
+        return $data;
+    }
+
+    protected function scraperProviderPath(string $key, string $field): string
+    {
+        return self::INTEGRATED_SERVICES_KEY.'.'.IntegratedServices::ScraperProviders->value.".{$key}.{$field}";
+    }
+
+    /**
+     * Encrypt submitted provider secrets, keeping the stored value when blank.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function prepareScraperProviderSecrets(array $data): array
+    {
+        $stored = AppSettings::new()->toArray();
+
+        foreach (app(ScraperProviderRegistry::class)->all() as $provider) {
+            foreach ($provider->secretFields() as $field) {
+                $path = $this->scraperProviderPath($provider->key(), $field);
+                $storedValue = data_get($stored, $path);
+
+                $prepared = SecretSettingsHelper::prepareForSave(
+                    data_get($data, $path),
+                    is_string($storedValue) ? $storedValue : null
+                );
+
+                if (filled($prepared)) {
+                    data_set($data, $path, $prepared);
+                }
+            }
+        }
+
+        return $data;
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $data = $this->stampManualRates($data);
+        $data = $this->prepareScraperProviderSecrets($data);
 
         $existingProviders = collect(
             data_get(AppSettings::new()->toArray(), 'integrated_services.ai.providers', [])
@@ -302,22 +362,11 @@ class AppSettingsPage extends SettingsPage
             $keyPath = "integrated_services.ai.providers.{$index}.api_key";
             $submitted = data_get($data, $keyPath);
 
-            if (filled($submitted)) {
-                try {
-                    // Already-encrypted value — leave as-is (idempotent).
-                    Crypt::decryptString($submitted);
-                } catch (DecryptException) {
-                    data_set($data, $keyPath, Crypt::encryptString($submitted));
-                }
-
-                continue;
-            }
-
-            // Blank submission: restore the stored ciphertext for this provider id.
             $storedKey = $existingProviders->firstWhere('id', $provider['id'] ?? null)['api_key'] ?? null;
+            $prepared = SecretSettingsHelper::prepareForSave($submitted, $storedKey);
 
-            if (filled($storedKey)) {
-                data_set($data, $keyPath, $storedKey);
+            if (filled($prepared)) {
+                data_set($data, $keyPath, $prepared);
             }
         }
 
@@ -344,6 +393,7 @@ class AppSettingsPage extends SettingsPage
                         ->schema([
                             $this->getScrapeSection(),
                             $this->getSearXngSettings(),
+                            ...$this->getScraperProviderSettings(),
                         ]),
 
                     Tabs\Tab::make(__('Notifications'))
@@ -680,6 +730,137 @@ class AppSettingsPage extends SettingsPage
             ],
             __('Push notifications via ntfy. Each user subscribes to their own topic in their profile.'),
         );
+    }
+
+    /**
+     * One collapsible section per registered scraper provider, none when there are no providers.
+     *
+     * @return array<int, Section>
+     */
+    protected function getScraperProviderSettings(): array
+    {
+        $providers = app(ScraperProviderRegistry::class)->all();
+
+        if ($providers === []) {
+            return [];
+        }
+
+        $sections = collect($providers)
+            ->map(fn ($provider): Section => self::makeSettingsSection(
+                $provider->label(),
+                self::INTEGRATED_SERVICES_KEY.'.'.IntegratedServices::ScraperProviders->value,
+                $provider->key(),
+                $this->prepareProviderFields($provider->key(), $provider->settingsFields(), $provider->secretFields()),
+                $provider->description(),
+            )->collapsible())
+            ->values()
+            ->all();
+
+        return [
+            Section::make(__('Scraper providers'))
+                ->description(__('Paid or self-hosted services that fetch pages for a store. Turn one on here, then pick it as the scraper service of a store.'))
+                ->schema($sections),
+        ];
+    }
+
+    /**
+     * Mask secret inputs, show whether a value is stored, and tell the user a blank
+     * value keeps the stored one. A field's own helper text is kept before that hint. A required secret is
+     * required only while nothing is stored for it, because the form is filled
+     * with a blank value and a blank value keeps the stored one. Inputs inside
+     * layout components, such as a Section, are prepared too.
+     *
+     * @param  array<int, mixed>  $fields
+     * @param  array<int, string>  $secretFields
+     * @return array<int, mixed>
+     */
+    protected function prepareProviderFields(string $providerKey, array $fields, array $secretFields): array
+    {
+        foreach ($fields as $field) {
+            if ($field instanceof TextInput && in_array($field->getName(), $secretFields, true)) {
+                $this->prepareSecretField($providerKey, $field);
+            } elseif ($field instanceof Component) {
+                // The raw schema: getChildComponents() can need a container that the field does not have yet.
+                $children = (fn (): array|Closure => $this->childComponents)->call($field);
+
+                if (is_array($children)) {
+                    $this->prepareProviderFields($providerKey, $children, $secretFields);
+                }
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
+     * The field's own required condition and helper text can be closures that read the
+     * form, so they are read raw here and evaluated only when Filament evaluates the field.
+     */
+    protected function prepareSecretField(string $providerKey, TextInput $field): void
+    {
+        $fieldName = $field->getName();
+        /** @var bool|Closure $ownRequired */
+        $ownRequired = (fn (): bool|Closure => $this->isRequired)->call($field);
+        /** @var string|Htmlable|Closure|null $ownHelperText */
+        $ownHelperText = (fn (): string|Htmlable|Closure|null => $this->helperText)->call($field);
+
+        if ($ownRequired !== false) {
+            $field->required(fn (TextInput $component): bool => (bool) $component->evaluate($ownRequired) && blank(
+                data_get(IntegrationHelper::getScraperProviderSettings($providerKey), $fieldName)
+            ));
+        }
+
+        // The stored value is never sent to the form, so a hint says whether one exists.
+        // A hint that the provider set is kept.
+        if ((fn (): string|Htmlable|Closure|null => $this->hint)->call($field) === null) {
+            $field
+                ->hint(fn (): string => match (self::storedSecretState($providerKey, $fieldName)) {
+                    'stored' => __('Key stored'),
+                    'undecryptable' => __('Stored key cannot be decrypted'),
+                    default => __('No key stored'),
+                })
+                ->hintIcon(fn (): ?string => match (self::storedSecretState($providerKey, $fieldName)) {
+                    'stored' => Icons::Success->value,
+                    'undecryptable' => Icons::Warning->value,
+                    default => null,
+                })
+                ->hintColor(fn (): string => match (self::storedSecretState($providerKey, $fieldName)) {
+                    'stored' => 'success',
+                    'undecryptable' => 'danger',
+                    default => 'gray',
+                });
+        }
+
+        $field->password()->revealable()->helperText(function (TextInput $component) use ($ownHelperText, $providerKey, $fieldName): string|Htmlable|null {
+            $text = $component->evaluate($ownHelperText);
+            $stateHint = match (self::storedSecretState($providerKey, $fieldName)) {
+                'stored' => __('Leave blank to keep the current key.'),
+                'undecryptable' => __('Enter the key again.'),
+                default => null,
+            };
+
+            return match (true) {
+                $stateHint === null => $text,
+                $text instanceof Htmlable => new HtmlString($text->toHtml().' '.e($stateHint)),
+                filled($text) => $text.' '.$stateHint,
+                default => $stateHint,
+            };
+        });
+    }
+
+    /**
+     * Whether a secret setting of a provider is stored: `stored`, `undecryptable`
+     * (stored, but the app key cannot decrypt it) or `missing`.
+     */
+    protected static function storedSecretState(string $providerKey, string $fieldName): string
+    {
+        $stored = data_get(IntegrationHelper::getScraperProviderSettings($providerKey), $fieldName);
+
+        return match (true) {
+            ! is_string($stored) || blank($stored) => 'missing',
+            SecretSettingsHelper::decrypt($stored) === null => 'undecryptable',
+            default => 'stored',
+        };
     }
 
     protected function getSearXngSettings(): Section

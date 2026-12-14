@@ -19,6 +19,16 @@ use App\Services\Helpers\QueueHelper;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\Oidc\OidcClaims;
 use App\Services\Scrapers\GuardedWebScraperApi;
+use App\Services\Scrapers\Providers\Presets\CustomFetchApiProvider;
+use App\Services\Scrapers\Providers\Presets\CustomProxyProvider;
+use App\Services\Scrapers\Providers\Presets\FirecrawlProvider;
+use App\Services\Scrapers\Providers\Presets\ScavioProvider;
+use App\Services\Scrapers\Providers\Presets\ScraperApiProvider;
+use App\Services\Scrapers\Providers\Presets\ScrapflyProvider;
+use App\Services\Scrapers\Providers\Presets\ScrapingBeeProvider;
+use App\Services\Scrapers\Providers\Presets\ZenRowsProvider;
+use App\Services\Scrapers\Providers\ScraperProviderRegistry;
+use App\Services\Scrapers\ScraperFactory;
 use App\Services\Scrapers\Utf8WebScraperHttp;
 use ChrisReedIO\Socialment\Models\ConnectedAccount;
 use Filament\Facades\Filament;
@@ -32,6 +42,8 @@ use Filament\View\PanelsRenderHook;
 use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Once;
 use Illuminate\Support\ServiceProvider;
 use Jez500\WebScraperForLaravel\WebScraperApi;
 use Jez500\WebScraperForLaravel\WebScraperHttp;
@@ -45,6 +57,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(WebScraperHttp::class, Utf8WebScraperHttp::class);
         $this->app->bind(WebScraperApi::class, GuardedWebScraperApi::class);
 
+        $this->app->singleton(ScraperProviderRegistry::class);
+        $this->app->singleton('web_scraper', fn ($app) => new ScraperFactory($app->make(ScraperProviderRegistry::class)));
+
         // Scoped so loaded exchange rates are dropped between requests and queued jobs.
         $this->app->scoped(CurrencyConverter::class);
         // Claims from the current OIDC login, shared between provider and role sync.
@@ -54,12 +69,44 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerPolicies();
+        $this->registerScraperProviders();
+        $this->flushMemosBetweenJobs();
         $this->doNotStoreOidcTokens();
         $this->registerFilamentSettings();
         $this->setConfigFromAppSettings();
         $this->registerAbout();
         $this->configureTopbarSearch();
         $this->authorizePackages();
+    }
+
+    /**
+     * A queue worker runs many jobs in one process, and once() keeps its values for
+     * the whole process. Flush them before each job, so a job reads the current
+     * settings, such as a scraper provider that an admin turned off or a new key.
+     */
+    protected function flushMemosBetweenJobs(): void
+    {
+        Queue::before(function (): void {
+            Once::flush();
+        });
+    }
+
+    protected function registerScraperProviders(): void
+    {
+        $registry = $this->app->make(ScraperProviderRegistry::class);
+
+        foreach ([
+            CustomFetchApiProvider::class,
+            CustomProxyProvider::class,
+            ScrapingBeeProvider::class,
+            ZenRowsProvider::class,
+            ScraperApiProvider::class,
+            ScrapflyProvider::class,
+            FirecrawlProvider::class,
+            ScavioProvider::class,
+        ] as $provider) {
+            $registry->register($provider);
+        }
     }
 
     protected function registerPolicies(): void

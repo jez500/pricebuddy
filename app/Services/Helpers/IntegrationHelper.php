@@ -29,6 +29,18 @@ class IntegrationHelper
         return data_get(self::getSettings(), IntegratedServices::Ai->value, []);
     }
 
+    /**
+     * Raw stored settings for a scraper provider.
+     *
+     * @return array<string, mixed>
+     */
+    public static function getScraperProviderSettings(string $key): array
+    {
+        $settings = data_get(self::getSettings(), IntegratedServices::ScraperProviders->value.'.'.$key, []);
+
+        return is_array($settings) ? $settings : [];
+    }
+
     public static function isSearchEnabled(): bool
     {
         $searchSettings = self::getSearchSettings();

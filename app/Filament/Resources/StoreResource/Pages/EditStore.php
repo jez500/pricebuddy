@@ -8,9 +8,12 @@ use App\Exceptions\PriceRecalculationRunningException;
 use App\Filament\Resources\StoreResource;
 use App\Filament\Traits\HasPhoneFormBar;
 use App\Models\Store;
+use App\Models\User;
 use App\Services\AiConfigHealer;
 use App\Services\AiExtractionService;
 use App\Services\Helpers\IntegrationHelper;
+use App\Services\Helpers\ScraperServiceOptions;
+use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use App\Services\ScrapeUrl;
 use Filament\Actions;
 use Filament\Forms\Form;
@@ -111,6 +114,24 @@ class EditStore extends EditRecord
             $store->settings = array_merge((array) $store->settings, ['scraper_service' => $scraper]);
         }
 
+        // A non-admin cannot test-scrape with a billed provider, except the one the store
+        // already uses. Checked on the effective value, since the form state can be forced.
+        if (! $this->canTestScrapeWith($store->scraper_service)) {
+            Notification::make()
+                ->title(in_array($store->scraper_service, ScraperServiceOptions::values(), true)
+                    ? __('Only an admin can use a paid scraper provider.')
+                    : __('This scraper service is not available.'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        // The form state can be forced, so a non-admin also keeps the saved options.
+        /** @var Store $saved */
+        $saved = $this->getRecord();
+        $store->keepSavedOptionsForBilledScrape($saved);
+
         $this->testUrl = $url;
         $this->testScraper = $store->scraper_service;
 
@@ -135,6 +156,19 @@ class EditStore extends EditRecord
 
         $this->testScrapeResult = $scrape;
         $this->testAiResult = null;
+    }
+
+    /**
+     * Whether the signed-in user may test-scrape this store with $service.
+     */
+    public function canTestScrapeWith(mixed $service): bool
+    {
+        $user = auth()->user();
+
+        /** @var Store $record */
+        $record = $this->getRecord();
+
+        return ScraperServiceOptions::canScrapeWith($user instanceof User ? $user : null, $service, $record->scraper_service);
     }
 
     public function compareWithAi(): void
@@ -187,9 +221,33 @@ class EditStore extends EditRecord
         ];
     }
 
+    /**
+     * Healing rewrites page selectors. A provider that returns no HTML has none, so warn
+     * and return true.
+     */
+    protected function refuseHealingForProvider(): bool
+    {
+        $store = $this->buildUnsavedStore();
+
+        if (resolve(ScraperProviderRegistry::class)->get((string) $store->scraper_service)?->returnsHtml() !== false) {
+            return false;
+        }
+
+        Notification::make()
+            ->title(__('AI healing does not apply to this scraper provider, because it reads no page selectors.'))
+            ->warning()
+            ->send();
+
+        return true;
+    }
+
     public function previewSelfHeal(?string $url = null): void
     {
         $this->authorizeAccess();
+
+        if ($this->refuseHealingForProvider()) {
+            return;
+        }
 
         // Default to the URL that was actually scraped (set by runScrape), so a heal
         // triggered after clicking a product shortcut works even though that path does
@@ -221,7 +279,7 @@ class EditStore extends EditRecord
     {
         $this->authorizeAccess();
 
-        if (blank($this->healPreview)) {
+        if (blank($this->healPreview) || $this->refuseHealingForProvider()) {
             return;
         }
 
@@ -229,7 +287,8 @@ class EditStore extends EditRecord
             data_set($this->data, 'scrape_strategy.'.$field, $slot);
         }
 
-        if (data_get($this->healPreview, 'usedBrowser')) {
+        // Healing never moves a store off a scraper provider, see AiConfigHealer::useBrowserScraper().
+        if (data_get($this->healPreview, 'usedBrowser') && data_get($this->data, 'settings.scraper_service', ScraperService::Http->value) === ScraperService::Http->value) {
             data_set($this->data, 'settings.scraper_service', ScraperService::Api->value);
         }
 

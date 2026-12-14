@@ -10,6 +10,9 @@ use App\Enums\ScraperStrategyType;
 use App\Enums\StockStatus;
 use App\Models\Store;
 use App\Services\Helpers\SettingsHelper;
+use App\Services\Scrapers\Providers\ScraperProvider;
+use App\Services\Scrapers\Providers\ScraperProviderRegistry;
+use App\Services\Scrapers\Providers\ScraperProviderUnavailableException;
 use App\Settings\AppSettings;
 use Exception;
 use Filament\Notifications\Notification;
@@ -80,6 +83,13 @@ class ScrapeUrl
      * status. The result also has SCRAPE_FAILED_KEY. Healing treats it like a 403.
      */
     public const string BLOCKED_PAGE_KEY = 'blocked_page';
+
+    /**
+     * Marks an error entry that a scraper provider's own API sent (a bad key, used-up
+     * credits, a vendor rate limit), not the store. Healing does not treat its status
+     * as a store block.
+     */
+    public const string PROVIDER_ERROR_KEY = 'provider_error';
 
     /**
      * The stock status and matched variants for a URL that tracks a variant. Read via
@@ -167,11 +177,21 @@ class ScrapeUrl
 
     protected int $scraperRequestTimeout = 30;
 
+    /**
+     * Whether the caller set the request timeout, for example to fit a time budget.
+     */
+    protected bool $requestTimeoutSetByCaller = false;
+
     protected int $scraperConnectTimeout = 30;
 
     protected string $scraperService = 'api';
 
     protected int $maxAttempts;
+
+    /**
+     * The store of the scrape that is under way, set by scrape().
+     */
+    protected ?Store $scrapeStore = null;
 
     protected array $keys = [
         'title',
@@ -224,7 +244,7 @@ class ScrapeUrl
         $this->scraperService = $scraper;
         $scraper = WebScraper::make($this->scraperService)
             ->setConnectTimeout($this->getConnectTimeout())
-            ->setRequestTimeout($this->getRequestTimeout());
+            ->setRequestTimeout($this->requestTimeoutFor($this->scraperService));
 
         if ($this->scraperService === ScraperService::Api->value) {
             /** @var WebScraperApi $scraper */
@@ -238,12 +258,69 @@ class ScrapeUrl
         return $this;
     }
 
+    /**
+     * The scraper provider for the current store's service, or null for `http`/`api`
+     * (and for a service that is not registered).
+     */
+    public function provider(): ?ScraperProvider
+    {
+        $service = ($this->scrapeStore ?? $this->getStore())?->scraper_service;
+
+        return is_string($service) ? resolve(ScraperProviderRegistry::class)->get($service) : null;
+    }
+
+    /**
+     * A readable reason that the store's scraper service cannot make this scrape, or null
+     * when it can. Never makes a request.
+     */
+    protected function serviceProblem(Store $store): ?string
+    {
+        $service = $store->scraper_service;
+
+        if (in_array($service, ScraperService::values(), true)) {
+            return null;
+        }
+
+        $provider = resolve(ScraperProviderRegistry::class)->get($service);
+
+        return match (true) {
+            ! $provider instanceof ScraperProvider => __('Scraper provider ":key" is not registered', ['key' => $service]),
+            $provider->hasUndecryptableSecret() => ScraperProviderUnavailableException::undecryptableSecret($provider->label())->getMessage(),
+            ! $provider->isEnabled() => ScraperProviderUnavailableException::notEnabled($provider->key())->getMessage(),
+            ! $provider->supportsUrl($this->url) => __('This scraper provider cannot read this URL'),
+            default => null,
+        };
+    }
+
     public function scrape(array $options = []): array
     {
         $attempt = 0;
         $output = [];
+        $maxAttempts = $this->maxAttempts;
+        $store = data_get($options, 'store') ?? $this->getStore();
+        $this->scrapeStore = $store;
 
-        while ($attempt < $this->maxAttempts) {
+        if ($store && ($problem = $this->serviceProblem($store))) {
+            $this->errorLog('Scraper provider cannot make this scrape', [
+                'store_id' => $store->getKey(),
+                'scraper_service' => $store->scraper_service,
+                'error' => $problem,
+            ]);
+
+            return [
+                'store' => $store,
+                'errors' => [['message' => $problem]],
+                self::SCRAPE_FAILED_KEY => true,
+                self::VARIANT_FILTER_KEY => self::variantFilterFromOptions($options)?->toArray(),
+            ];
+        }
+
+        // A billed provider charges for each request, so a failed page is not retried.
+        if ($this->provider()?->isBilled()) {
+            $maxAttempts = 1;
+        }
+
+        while ($attempt < $maxAttempts) {
             $attempt++;
 
             // Don't use cache if previous attempt failed.
@@ -254,7 +331,7 @@ class ScrapeUrl
             $output = $this->scrapeUrl($options);
 
             if ($output === false) {
-                $attempt = $this->maxAttempts;
+                $attempt = $maxAttempts;
                 $output = [];
             }
 
@@ -344,6 +421,15 @@ class ScrapeUrl
                 $output[$key] = $slot instanceof StandardStrategyDto
                     ? $this->scrapeOption($page, $slot, $key)
                     : null;
+            }
+
+            // A provider that gives the price as a plain number ("1299.99") passes it on
+            // as a float, so a store locale such as de_DE does not read the dot as a
+            // thousands separator.
+            if (is_string($output['price'] ?? null)
+                && preg_match('/^\d+(\.\d+)?$/', $output['price']) === 1
+                && resolve(ScraperProviderRegistry::class)->get((string) $store->scraper_service)?->returnsNumericPrice()) {
+                $output['price'] = (float) $output['price'];
             }
 
             $imageSlot = $strategy->image ?? null;
@@ -758,8 +844,24 @@ class ScrapeUrl
     public function setRequestTimeout(int $scraperRequestTimeout): self
     {
         $this->scraperRequestTimeout = $scraperRequestTimeout;
+        $this->requestTimeoutSetByCaller = true;
 
         return $this;
+    }
+
+    /**
+     * The request timeout for a service. A provider's own timeout replaces the
+     * default, but not a lower timeout that the caller set.
+     */
+    protected function requestTimeoutFor(string $service): int
+    {
+        $providerTimeout = resolve(ScraperProviderRegistry::class)->get($service)?->requestTimeout();
+
+        if ($providerTimeout === null) {
+            return $this->getRequestTimeout();
+        }
+
+        return $this->requestTimeoutSetByCaller ? min($providerTimeout, $this->getRequestTimeout()) : $providerTimeout;
     }
 
     public function getConnectTimeout(): int

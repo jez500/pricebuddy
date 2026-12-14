@@ -13,6 +13,8 @@ use App\Jobs\RecalculateStorePrices;
 use App\Jobs\RefreshStoreProductCaches;
 use App\Services\Ai\StoreHints;
 use App\Services\Helpers\CurrencyHelper;
+use App\Services\Helpers\ScraperServiceOptions;
+use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use Carbon\CarbonInterface;
 use Closure;
 use Database\Factories\StoreFactory;
@@ -104,6 +106,11 @@ class Store extends Model
             if (! self::canChangePriceAdjustments()) {
                 $store->keepPriceAdjustments(new Store);
             }
+
+            // Only an admin puts a store on a billed provider, see canChangeBilledScraperService().
+            if (! self::canChangeBilledScraperService() && ScraperServiceOptions::isBilled($store->scraper_service)) {
+                $store->keepScraperService(new Store);
+            }
         });
 
         // The price adjustments cannot change while a recalculation is under way. Checked
@@ -116,6 +123,14 @@ class Store extends Model
 
             /** @var Store $saved */
             $saved = static::query()->whereKey($store->getKey())->lockForUpdate()->firstOrFail();
+
+            // Only an admin moves a store to or from a billed provider, or changes its
+            // options, since options such as a premium proxy raise the cost of a request.
+            if (! self::canChangeBilledScraperService()
+                && (ScraperServiceOptions::isBilled($store->scraper_service) || ScraperServiceOptions::isBilled($saved->scraper_service))) {
+                $store->keepScraperService($saved);
+                $store->keepScraperServiceSettings($saved);
+            }
 
             // A save that leaves them as it loaded them keeps the saved ones, so a store
             // loaded before they changed cannot put the old ones back. A user who cannot
@@ -305,7 +320,8 @@ class Store extends Model
     public function aiSelfHealingDisabled(): Attribute
     {
         return Attribute::make(
-            get: fn (): bool => (bool) data_get($this->settings, 'ai_self_healing_disabled', false),
+            get: fn (): bool => (bool) data_get($this->settings, 'ai_self_healing_disabled', false)
+                || resolve(ScraperProviderRegistry::class)->get($this->scraper_service)?->returnsHtml() === false,
         );
     }
 
@@ -484,6 +500,56 @@ class Store extends Model
 
             $this->scrape_strategy = StoreScraperStrategySetDto::fromArray($strategy);
         }
+    }
+
+    /**
+     * A billed provider charges for each request, and stores are shared. So only an
+     * admin can move a store to or from one. Jobs and the CLI have no logged-in user,
+     * and can. The same rule as canChangePriceAdjustments().
+     */
+    public static function canChangeBilledScraperService(): bool
+    {
+        return self::canChangePriceAdjustments();
+    }
+
+    /**
+     * Save the scraper service as $saved has it.
+     */
+    protected function keepScraperService(Store $saved): void
+    {
+        $settings = Arr::except((array) $this->settings, 'scraper_service');
+
+        if (Arr::has((array) $saved->settings, 'scraper_service')) {
+            $settings['scraper_service'] = $saved->settings['scraper_service'];
+        }
+
+        $this->settings = $settings;
+    }
+
+    /**
+     * Use the provider options of $saved when the current user cannot change the
+     * options of a billed provider and this store scrapes with one. For a scrape
+     * that is not saved, such as a test scrape or a meta extraction.
+     */
+    public function keepSavedOptionsForBilledScrape(Store $saved): void
+    {
+        if (! self::canChangeBilledScraperService() && ScraperServiceOptions::isBilled($this->scraper_service)) {
+            $this->keepScraperServiceSettings($saved);
+        }
+    }
+
+    /**
+     * Save the scraper service options as $saved has them.
+     */
+    protected function keepScraperServiceSettings(Store $saved): void
+    {
+        $settings = Arr::except((array) $this->settings, 'scraper_service_settings');
+
+        if (Arr::has((array) $saved->settings, 'scraper_service_settings')) {
+            $settings['scraper_service_settings'] = $saved->settings['scraper_service_settings'];
+        }
+
+        $this->settings = $settings;
     }
 
     /**
