@@ -1,0 +1,90 @@
+// Scraper provider list on the settings page: one row per provider instance.
+
+.pb-providers {
+    &__row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 20px;
+        border-top: 1px solid var(--pb-border);
+    }
+
+    &__tile {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: var(--pb-radius-control);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 800;
+    }
+
+    &__main {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__name {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--pb-text);
+    }
+
+    &__line {
+        font-size: 13px;
+        color: var(--pb-sub);
+        overflow-wrap: anywhere;
+
+        &--warn {
+            color: var(--pb-warn-text);
+        }
+    }
+
+    &__use {
+        font-size: 13px;
+        color: var(--pb-muted);
+        white-space: nowrap;
+    }
+
+    &__switch {
+        position: relative;
+        flex: none;
+        width: 36px;
+        height: 20px;
+        border-radius: 999px;
+        background-color: var(--pb-border-strong);
+        transition: background-color 75ms;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset-block-start: 2px;
+            inset-inline-start: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: #fff;
+            transition: transform 75ms;
+        }
+
+        &[aria-checked="true"] {
+            background-color: var(--pb-brand);
+
+            &::after {
+                transform: translateX(16px);
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--pb-brand);
+            outline-offset: 2px;
+        }
+    }
+}
+
+[dir="rtl"] .pb-providers__switch[aria-checked="true"]::after {
+    transform: translateX(-16px);
+}

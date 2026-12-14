@@ -1154,5 +1154,18 @@
     "Reads Amazon and Walmart products by ID.": "Legge i prodotti Amazon e Walmart tramite ID.",
     ":type. :description": ":type. :description",
     "This install has no scraper provider :provider of type :type. The store was imported with the default scraper service. Ask an admin to pick a provider.": "Questa installazione non ha un provider di scraping :provider di tipo :type. Il negozio è stato importato con il servizio di scraping predefinito. Chiedi a un amministratore di scegliere un provider.",
-    "unknown": "sconosciuto"
+    "unknown": "sconosciuto",
+    "Unknown provider type": "Tipo di provider sconosciuto",
+    "Key cannot be decrypted": "Impossibile decifrare la chiave",
+    "Not configured": "Non configurato",
+    "Not used": "Non usato",
+    "Delete provider": "Elimina provider",
+    "Provider deleted": "Provider eliminato",
+    "This removes the provider. This cannot be undone.": "Il provider verrà rimosso. L'operazione non può essere annullata.",
+    "Used by :count store. Move it to another provider first.|Used by :count stores. Move them to another provider first.": "Usato da :count negozio. Sposta prima il negozio su un altro provider.|Usato da :count negozi. Sposta prima i negozi su un altro provider.",
+    "Used by :count store|Used by :count stores": "Usato da :count negozio|Usato da :count negozi",
+    "Enable :name": "Attiva :name",
+    "Actions for :name": "Azioni per :name",
+    "Services that fetch pages for a store. Pick one in a store's scraper settings.": "Servizi che recuperano le pagine per un negozio. Scegline uno nelle impostazioni di scraping di un negozio.",
+    "No scraper providers yet. Add one to use it for a store.": "Ancora nessun provider di scraping. Aggiungine uno da usare per un negozio."
 }

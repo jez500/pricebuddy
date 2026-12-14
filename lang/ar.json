@@ -1154,5 +1154,18 @@
     "Reads Amazon and Walmart products by ID.": "يقرأ منتجات Amazon وWalmart حسب المعرّف.",
     ":type. :description": ":type. :description",
     "This install has no scraper provider :provider of type :type. The store was imported with the default scraper service. Ask an admin to pick a provider.": "لا يحتوي هذا التثبيت على مزوّد كشط :provider من النوع :type. تم استيراد المتجر باستخدام خدمة الكشط الافتراضية. اطلب من المسؤول اختيار مزوّد.",
-    "unknown": "غير معروف"
+    "unknown": "غير معروف",
+    "Unknown provider type": "نوع مزود غير معروف",
+    "Key cannot be decrypted": "تعذر فك تشفير المفتاح",
+    "Not configured": "غير مهيأ",
+    "Not used": "غير مستخدم",
+    "Delete provider": "حذف المزود",
+    "Provider deleted": "تم حذف المزود",
+    "This removes the provider. This cannot be undone.": "سيتم إزالة المزود. لا يمكن التراجع عن ذلك.",
+    "Used by :count store. Move it to another provider first.|Used by :count stores. Move them to another provider first.": "لا متاجر تستخدمه. انقله إلى مزود آخر أولًا.|يستخدمه متجر واحد. انقله إلى مزود آخر أولًا.|يستخدمه متجران. انقلهما إلى مزود آخر أولًا.|تستخدمه :count متاجر. انقلها إلى مزود آخر أولًا.|يستخدمه :count متجرًا. انقلها إلى مزود آخر أولًا.|يستخدمه :count متجر. انقلها إلى مزود آخر أولًا.",
+    "Used by :count store|Used by :count stores": "لا متاجر تستخدمه|يستخدمه متجر واحد|يستخدمه متجران|تستخدمه :count متاجر|يستخدمه :count متجرًا|يستخدمه :count متجر",
+    "Enable :name": "تفعيل :name",
+    "Actions for :name": "إجراءات :name",
+    "Services that fetch pages for a store. Pick one in a store's scraper settings.": "خدمات تجلب الصفحات للمتجر. اختر واحدة في إعدادات الكشط للمتجر.",
+    "No scraper providers yet. Add one to use it for a store.": "لا يوجد مزودو كشط بعد. أضف مزودًا لاستخدامه في متجر."
 }
