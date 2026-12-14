@@ -1123,5 +1123,21 @@
     "Enable :name": ":name aktivieren",
     "Actions for :name": "Aktionen für :name",
     "Services that fetch pages for a store. Pick one in a store's scraper settings.": "Dienste, die Seiten für einen Shop abrufen. Wähle einen in den Scraper-Einstellungen eines Shops.",
-    "No scraper providers yet. Add one to use it for a store.": "Noch keine Scraper-Anbieter. Füge einen hinzu, um ihn für einen Shop zu nutzen."
+    "No scraper providers yet. Add one to use it for a store.": "Noch keine Scraper-Anbieter. Füge einen hinzu, um ihn für einen Shop zu nutzen.",
+    "Add a scraper provider": "Scraper-Anbieter hinzufügen",
+    "Search providers": "Anbieter suchen",
+    "Filter by kind": "Nach Art filtern",
+    "Free or self-hosted": "Kostenlos oder selbst gehostet",
+    ":count added|:count added": ":count hinzugefügt|:count hinzugefügt",
+    "Add :name": ":name hinzufügen",
+    "No providers match your search.": "Keine Anbieter passen zu deiner Suche.",
+    "All providers": "Alle Anbieter",
+    "Docs": "Doku",
+    "Pricing": "Preise",
+    "Sign up": "Registrieren",
+    "Save changes": "Änderungen speichern",
+    "Provider added": "Anbieter hinzugefügt",
+    "Provider saved": "Anbieter gespeichert",
+    "The name that stores show in their scraper settings.": "Der Name, den Shops in ihren Scraper-Einstellungen anzeigen.",
+    "Enabled": "Aktiviert"
 }

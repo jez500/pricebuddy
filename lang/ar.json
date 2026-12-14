@@ -1167,5 +1167,21 @@
     "Enable :name": "تفعيل :name",
     "Actions for :name": "إجراءات :name",
     "Services that fetch pages for a store. Pick one in a store's scraper settings.": "خدمات تجلب الصفحات للمتجر. اختر واحدة في إعدادات الكشط للمتجر.",
-    "No scraper providers yet. Add one to use it for a store.": "لا يوجد مزودو كشط بعد. أضف مزودًا لاستخدامه في متجر."
+    "No scraper providers yet. Add one to use it for a store.": "لا يوجد مزودو كشط بعد. أضف مزودًا لاستخدامه في متجر.",
+    "Add a scraper provider": "إضافة مزود كشط",
+    "Search providers": "البحث عن المزودين",
+    "Filter by kind": "التصفية حسب النوع",
+    "Free or self-hosted": "مجاني أو مستضاف ذاتيًا",
+    ":count added|:count added": "لم يُضف أي منها|أُضيف واحد|أُضيف اثنان|أُضيفت :count|أُضيف :count|أُضيف :count",
+    "Add :name": "إضافة :name",
+    "No providers match your search.": "لا يوجد مزود يطابق بحثك.",
+    "All providers": "كل المزودين",
+    "Docs": "التوثيق",
+    "Pricing": "الأسعار",
+    "Sign up": "التسجيل",
+    "Save changes": "حفظ التغييرات",
+    "Provider added": "تمت إضافة المزود",
+    "Provider saved": "تم حفظ المزود",
+    "The name that stores show in their scraper settings.": "الاسم الذي تعرضه المتاجر في إعدادات الكشط.",
+    "Enabled": "مفعّل"
 }

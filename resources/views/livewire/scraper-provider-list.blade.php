@@ -57,5 +57,11 @@
         <p class="pb-panel__empty">{{ __('No scraper providers yet. Add one to use it for a store.') }}</p>
     @endforelse
 
-    <x-filament-actions::modals />
+    {{-- The settings page puts this list inside its own form. A form inside a form is
+         dropped by the browser, so the modals and their form move to the body. --}}
+    @teleport('body')
+        <div>
+            <x-filament-actions::modals />
+        </div>
+    @endteleport
 </section>
