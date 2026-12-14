@@ -42,6 +42,7 @@ class AsinScraper extends ProductApiScraper
     protected function fetch(array $request): ?string
     {
         $this->lastStatus = null;
+        $startedAt = microtime(true);
         $body = parent::fetch($request);
 
         if ($body === null) {
@@ -51,7 +52,7 @@ class AsinScraper extends ProductApiScraper
         $data = (array) json_decode($body, true);
 
         if ($this->lastStatus() === 201 && data_get($data, 'alert_on_drop') === true) {
-            $this->turnOffDropAlert(data_get($data, 'product_id'));
+            $this->turnOffDropAlert(data_get($data, 'product_id'), $startedAt);
         }
 
         $problem = $this->asin->checkProblem($data);
@@ -86,8 +87,14 @@ class AsinScraper extends ProductApiScraper
     /**
      * Turn off the drop alert of a product added by this request. A failure is
      * logged and does not fail the scrape: the price is already read.
+     *
+     * The request timeout is the time the whole scrape may take (meta extraction
+     * hands out the rest of a shared budget), so the PATCH only gets what the
+     * POST left, and is skipped when less than a second remains.
+     *
+     * @param  float  $startedAt  When the POST started, from microtime(true).
      */
-    protected function turnOffDropAlert(mixed $productId): void
+    protected function turnOffDropAlert(mixed $productId, float $startedAt): void
     {
         if (! is_string($productId) || preg_match('/^[A-Za-z0-9-]{1,64}$/', $productId) !== 1) {
             logger()->warning('Scraper provider product id is missing, drop alert left on', ['provider' => $this->asin->key()]);
@@ -95,8 +102,25 @@ class AsinScraper extends ProductApiScraper
             return;
         }
 
+        $request = parent::getRequest();
+        $timeout = $this->getRequestTimeout();
+
+        if ($timeout > 0) {
+            $remaining = (int) floor($timeout - (microtime(true) - $startedAt));
+
+            if ($remaining < 1) {
+                logger()->warning('Scraper provider had no time left to turn off the drop alert', ['provider' => $this->asin->key()]);
+
+                return;
+            }
+
+            $connectTimeout = $this->getConnectTimeout();
+            $request = $request->timeout($remaining)
+                ->connectTimeout($connectTimeout > 0 ? min($connectTimeout, $remaining) : $remaining);
+        }
+
         try {
-            $response = parent::getRequest()->patch('/products/'.$productId, ['alert_on_drop' => false]);
+            $response = $request->patch('/products/'.$productId, ['alert_on_drop' => false]);
         } catch (Exception $e) {
             logger()->warning('Scraper provider could not turn off the drop alert', [
                 'provider' => $this->asin->key(),

@@ -289,6 +289,27 @@ class AsinProviderTest extends TestCase
         $this->assertStringNotContainsString(self::KEY, (string) json_encode($logged->all()));
     }
 
+    public function test_the_alert_update_is_skipped_when_the_post_used_up_the_timeout(): void
+    {
+        $logged = collect();
+        Log::listen(fn (MessageLogged $event) => $logged->push($event->message));
+        Http::fake(function (Request $request) {
+            if ($request->method() === 'POST') {
+                // The POST takes the whole one-second timeout.
+                usleep(1_050_000);
+            }
+
+            return Http::response($this->product(), 201);
+        });
+
+        $scraper = $this->configure()->makeScraper()->from(self::AMAZON_URL)->setUseCache(false)->setRequestTimeout(1)->get();
+
+        $this->assertSame([], $scraper->getErrors());
+        $this->assertSame(429.99, $scraper->getJson('price')->first());
+        Http::assertNotSent(fn (Request $request): bool => $request->method() === 'PATCH');
+        $this->assertContains('Scraper provider had no time left to turn off the drop alert', $logged->all());
+    }
+
     public function test_an_unexpected_product_id_is_never_put_in_the_path(): void
     {
         $this->fakeApi($this->product(['product_id' => '../../account']), 201);
