@@ -27,10 +27,31 @@
         min-width: 0;
     }
 
+    &__tile {
+        cursor: pointer;
+    }
+
     &__name {
+        display: block;
+        max-width: 100%;
         font-size: 14px;
         font-weight: 700;
         color: var(--pb-text);
+        text-align: start;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+
+        &:hover {
+            color: var(--pb-brand);
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        &:focus-visible {
+            border-radius: 2px;
+            outline: 2px solid var(--pb-brand);
+            outline-offset: 2px;
+        }
     }
 
     &__line {

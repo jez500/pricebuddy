@@ -57,6 +57,12 @@ html:not(.dark) input:checked + label.fi-btn-color-primary {
     font-weight: 800 !important;
 }
 
+// Modal titles at 1.5em, about 24px.
+.fi-modal-heading {
+    font-size: 1.5em !important;
+    line-height: 1.25 !important;
+}
+
 @media screen and (max-width: 639.98px) {
     .fi-header {
         gap: 0 !important;

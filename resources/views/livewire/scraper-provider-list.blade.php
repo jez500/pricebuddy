@@ -11,9 +11,10 @@
 
     @forelse ($this->rows as $row)
         <div class="pb-providers__row" wire:key="provider-{{ $row['id'] }}">
-            <span class="pb-providers__tile" style="background-color: {{ $row['colour'] }}" aria-hidden="true">{{ $row['monogram'] }}</span>
+            {{-- The name button is the one keyboard and screen reader target. The tile is a second, mouse-only target. --}}
+            <button type="button" class="pb-providers__tile" style="background-color: {{ $row['colour'] }}" tabindex="-1" aria-hidden="true" wire:click="mountAction('edit', { id: {{ $row['id'] }} })">{{ $row['monogram'] }}</button>
             <div class="pb-providers__main">
-                <div class="pb-providers__name">{{ $row['name'] }}</div>
+                <button type="button" class="pb-providers__name" wire:click="mountAction('edit', { id: {{ $row['id'] }} })">{{ $row['name'] }}</button>
                 @if ($row['problem'])
                     <div class="pb-providers__line pb-providers__line--warn">{{ $row['problem'] }}</div>
                 @else

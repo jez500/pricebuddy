@@ -6,6 +6,7 @@ use App\Enums\ScraperProviderCost;
 use App\Enums\ScraperProviderKind;
 use App\Filament\Forms\ScraperProviderFields;
 use App\Models\ScraperProviderInstance;
+use App\Services\Helpers\AffiliateHelper;
 use App\Services\Helpers\SecretSettingsHelper;
 use App\Services\Scrapers\Providers\ScraperProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
@@ -239,10 +240,13 @@ class ScraperProviderList extends Component implements HasActions, HasForms
         ];
 
         $parts = [e($metadata->cost->label())];
+        $title = AffiliateHelper::new()->hasProviderAffiliate($type->typeKey())
+            ? ' title="'.e(__('Support PriceBuddy with this affiliate link')).'"'
+            : '';
 
         foreach ($links as [$label, $url]) {
             if ($url !== null) {
-                $parts[] = '<a href="'.e($url).'" target="_blank" rel="noopener" class="pb-provider-form__link">'.e($label).'</a>';
+                $parts[] = '<a href="'.e($url).'" target="_blank" rel="noopener"'.$title.' class="pb-provider-form__link">'.e($label).'</a>';
             }
         }
 

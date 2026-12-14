@@ -5,6 +5,7 @@ namespace App\Services\Scrapers\Providers;
 use App\Enums\ScraperProviderCost;
 use App\Enums\ScraperProviderKind;
 use App\Models\ScraperProviderInstance;
+use App\Services\Helpers\AffiliateHelper;
 use App\Services\Helpers\SecretSettingsHelper;
 
 abstract class AbstractScraperProvider implements ScraperProvider
@@ -35,15 +36,17 @@ abstract class AbstractScraperProvider implements ScraperProvider
 
     public function metadata(): ProviderMetadata
     {
+        $affiliates = AffiliateHelper::new();
+
         return new ProviderMetadata(
             kind: $this->kind(),
             cost: $this->cost(),
             returnsHtml: $this->returnsHtml(),
             sites: $this->sites(),
             features: $this->features(),
-            docsUrl: $this->docsUrl(),
-            pricingUrl: $this->pricingUrl(),
-            signupUrl: $this->signupUrl(),
+            docsUrl: $affiliates->parseProviderUrl($this->typeKey(), $this->docsUrl()),
+            pricingUrl: $affiliates->parseProviderUrl($this->typeKey(), $this->pricingUrl()),
+            signupUrl: $affiliates->parseProviderUrl($this->typeKey(), $this->signupUrl()),
             monogram: $this->monogram(),
             colour: $this->colour(),
         );

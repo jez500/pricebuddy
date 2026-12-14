@@ -85,4 +85,37 @@ return [
             ],
         ],
     ],
+    'providers' => [
+        'firecrawl' => [
+            'query_params' => [
+                'via' => env('AFFILIATE_CODE_FIRECRAWL_VIA', 'pricebuddy'),
+                'dub_id' => env('AFFILIATE_CODE_FIRECRAWL_DUB_ID', 'gFbRPd5oZm7B4qTq'),
+            ],
+        ],
+        'scraperapi' => [
+            'query_params' => [
+                'fp_ref' => env('AFFILIATE_CODE_SCRAPERAPI_FP_REF', 'pricebuddy'),
+            ],
+        ],
+        'zenrows' => [
+            'query_params' => [
+                'ref' => env('AFFILIATE_CODE_ZENROWS_REF', 'pricebuddy'),
+            ],
+        ],
+        'scavio' => [
+            'query_params' => [
+                'ref' => env('AFFILIATE_CODE_SCAVIO_REF', 'pricebuddy'),
+            ],
+        ],
+        'scrapingbee' => [
+            'query_params' => [
+                'ref' => env('AFFILIATE_CODE_SCRAPINGBEE_REF', 'pricebuddy'),
+            ],
+        ],
+        'scrapfly' => [
+            'query_params' => [
+                'ref' => env('AFFILIATE_CODE_SCRAPFLY_REF', 'pricebuddy'),
+            ],
+        ],
+    ],
 ];

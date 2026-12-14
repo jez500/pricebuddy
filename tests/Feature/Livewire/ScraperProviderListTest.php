@@ -26,6 +26,17 @@ class ScraperProviderListTest extends TestCase
             ->assertSee('Used by 1 store');
     }
 
+    public function test_the_tile_and_the_name_open_the_edit_modal(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $instance = ScraperProviderInstance::factory()->type('custom_proxy')->create(['name' => 'Home proxy']);
+        $editCall = 'wire:click="mountAction(\'edit\', { id: '.$instance->id.' })"';
+
+        Livewire::test(ScraperProviderList::class)
+            ->assertSeeHtml('<button type="button" class="pb-providers__name" '.$editCall.'>Home proxy</button>')
+            ->assertSeeHtmlInOrder(['class="pb-providers__tile"', $editCall, 'class="pb-providers__name"', $editCall]);
+    }
+
     public function test_shows_the_empty_state(): void
     {
         $this->actingAs(User::factory()->admin()->create());

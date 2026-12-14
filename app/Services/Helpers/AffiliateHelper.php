@@ -54,4 +54,44 @@ class AffiliateHelper
 
         return $uri->value();
     }
+
+    /**
+     * Get the affiliate settings of a scraper provider type, null when affiliates are off or the type has none.
+     *
+     * @return array{query_params?: array<string, string>}|null
+     */
+    public function getProviderSettings(string $typeKey): ?array
+    {
+        if ($this->getConfig('enabled', false) === false) {
+            return null;
+        }
+
+        return $this->getConfig('providers.'.$typeKey);
+    }
+
+    /**
+     * True when affiliates are on and the scraper provider type has affiliate query params.
+     */
+    public function hasProviderAffiliate(string $typeKey): bool
+    {
+        return ($this->getProviderSettings($typeKey)['query_params'] ?? []) !== [];
+    }
+
+    /**
+     * Add the affiliate query params of a scraper provider type to one of its links.
+     */
+    public function parseProviderUrl(string $typeKey, ?string $url): ?string
+    {
+        if ($url === null) {
+            return null;
+        }
+
+        $queryParams = $this->getProviderSettings($typeKey)['query_params'] ?? [];
+
+        if ($queryParams === []) {
+            return $url;
+        }
+
+        return Uri::of($url)->withQueryIfMissing($queryParams)->value();
+    }
 }

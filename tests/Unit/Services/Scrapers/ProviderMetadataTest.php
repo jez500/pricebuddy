@@ -31,6 +31,8 @@ class ProviderMetadataTest extends TestCase
 
     public function test_paid_vendor_has_features_urls_and_search_text(): void
     {
+        config(['affiliates.enabled' => false]);
+
         $type = resolve(ScraperProviderRegistry::class)->type('scrapfly');
         $meta = $type->metadata();
 

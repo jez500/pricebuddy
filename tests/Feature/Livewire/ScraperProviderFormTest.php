@@ -160,15 +160,47 @@ class ScraperProviderFormTest extends TestCase
         }
     }
 
+    public function test_affiliate_links_carry_a_title_only_when_affiliates_are_enabled(): void
+    {
+        $title = 'title="Support PriceBuddy with this affiliate link"';
+
+        config([
+            'affiliates.enabled' => true,
+            'affiliates.providers' => ['scrapingbee' => ['query_params' => ['ref' => 'test-ref']]],
+        ]);
+
+        Livewire::test(ScraperProviderList::class)
+            ->mountAction('addProvider')
+            ->call('replaceMountedAction', 'create', ['type' => 'scrapingbee'])
+            ->assertSee('href="https://www.scrapingbee.com/pricing/?ref=test-ref" target="_blank" rel="noopener" '.$title, false);
+
+        Livewire::test(ScraperProviderList::class)
+            ->mountAction('addProvider')
+            ->call('replaceMountedAction', 'create', ['type' => 'scrapfly'])
+            ->assertDontSee($title, false);
+
+        config(['affiliates.enabled' => false]);
+
+        Livewire::test(ScraperProviderList::class)
+            ->mountAction('addProvider')
+            ->call('replaceMountedAction', 'create', ['type' => 'scrapingbee'])
+            ->assertDontSee($title, false);
+    }
+
     public function test_the_create_form_shows_the_cost_and_the_links_and_goes_back_to_the_catalogue(): void
     {
+        config([
+            'affiliates.enabled' => true,
+            'affiliates.providers.scrapingbee' => ['query_params' => ['ref' => 'test-ref']],
+        ]);
+
         Livewire::test(ScraperProviderList::class)
             ->mountAction('addProvider')
             ->call('replaceMountedAction', 'create', ['type' => 'scrapingbee'])
             ->assertActionMounted('create')
             ->assertSee('ScrapingBee')
             ->assertSee('Paid per request')
-            ->assertSee('href="https://www.scrapingbee.com/documentation/" target="_blank" rel="noopener"', false)
+            ->assertSee('href="https://www.scrapingbee.com/documentation/?ref=test-ref" target="_blank" rel="noopener"', false)
             ->assertSee('Pricing')
             ->assertSee('Sign up')
             ->assertSee('All providers')
