@@ -45,12 +45,12 @@ class FetchApiScraperTest extends TestCase
              */
             public function __construct(private array $config) {}
 
-            public function key(): string
+            public function typeKey(): string
             {
                 return 'test_fetch_api';
             }
 
-            public function label(): string
+            public function typeLabel(): string
             {
                 return 'Acme';
             }

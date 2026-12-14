@@ -14,12 +14,12 @@ use Filament\Forms\Components\Toggle;
  */
 class CustomFetchApiProvider extends FetchApiProvider
 {
-    public function key(): string
+    public function typeKey(): string
     {
         return 'custom_fetch_api';
     }
 
-    public function label(): string
+    public function typeLabel(): string
     {
         return __('Custom fetch API');
     }

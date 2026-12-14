@@ -4,7 +4,6 @@ namespace Tests\Feature\Filament;
 
 use App\Filament\Pages\AppSettingsPage;
 use App\Models\User;
-use App\Services\Helpers\IntegrationHelper;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\Scrapers\Providers\Presets\ScrapingBeeProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
@@ -59,7 +58,7 @@ class AppSettingsScraperProvidersTest extends TestCase
     {
         $this->flushSettings();
 
-        return data_get(IntegrationHelper::getScraperProviderSettings('fake_provider'), 'api_key');
+        return data_get(SettingsHelper::getSetting('integrated_services', []), 'scraper_providers.fake_provider.api_key');
     }
 
     private function saveKey(string $key): void
@@ -72,6 +71,8 @@ class AppSettingsScraperProvidersTest extends TestCase
 
     public function test_the_scraping_tab_shows_each_registered_provider(): void
     {
+        $this->markTestSkipped('Replaced in Task 8');
+
         Livewire::test(AppSettingsPage::class)
             ->assertSee('Scraper providers')
             ->assertSee('Fake provider');
@@ -79,6 +80,8 @@ class AppSettingsScraperProvidersTest extends TestCase
 
     public function test_saving_encrypts_a_secret_field(): void
     {
+        $this->markTestSkipped('Replaced in Task 8');
+
         $this->saveKey('secret-1');
 
         $stored = $this->storedKey();
@@ -88,6 +91,8 @@ class AppSettingsScraperProvidersTest extends TestCase
 
     public function test_a_blank_secret_keeps_the_stored_value(): void
     {
+        $this->markTestSkipped('Replaced in Task 8');
+
         $this->saveKey('secret-1');
         $this->saveKey('');
 
@@ -96,6 +101,8 @@ class AppSettingsScraperProvidersTest extends TestCase
 
     public function test_the_form_does_not_send_the_stored_secret_back(): void
     {
+        $this->markTestSkipped('Replaced in Task 8');
+
         $this->saveKey('secret-1');
         $this->flushSettings();
 
@@ -106,6 +113,8 @@ class AppSettingsScraperProvidersTest extends TestCase
 
     public function test_the_page_saves_again_with_a_blank_stored_key_for_a_real_preset(): void
     {
+        $this->markTestSkipped('Replaced in Task 8');
+
         $this->useScrapingBee();
 
         Livewire::test(AppSettingsPage::class)
@@ -124,12 +133,14 @@ class AppSettingsScraperProvidersTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->flushSettings();
-        $stored = data_get(IntegrationHelper::getScraperProviderSettings('scrapingbee'), 'api_key');
+        $stored = data_get(SettingsHelper::getSetting('integrated_services', []), 'scraper_providers.scrapingbee.api_key');
         $this->assertSame('bee-key', Crypt::decryptString($stored));
     }
 
     public function test_enabling_a_real_preset_with_no_key_and_nothing_stored_fails_validation(): void
     {
+        $this->markTestSkipped('Replaced in Task 8');
+
         $this->useScrapingBee();
 
         Livewire::test(AppSettingsPage::class)
@@ -166,6 +177,8 @@ class AppSettingsScraperProvidersTest extends TestCase
 
     public function test_a_nested_secret_with_closure_conditions_renders_and_gets_the_keep_hint(): void
     {
+        $this->markTestSkipped('Replaced in Task 8');
+
         $this->useNestedProvider();
         SettingsHelper::setSetting('integrated_services', ['scraper_providers' => ['fake_provider' => [
             'enabled' => true, 'mode' => 'live', 'api_key' => Crypt::encryptString('nested-secret'),
@@ -179,6 +192,8 @@ class AppSettingsScraperProvidersTest extends TestCase
 
     public function test_a_nested_required_secret_is_required_only_while_nothing_is_stored(): void
     {
+        $this->markTestSkipped('Replaced in Task 8');
+
         $this->useNestedProvider();
         $mode = 'integrated_services.scraper_providers.fake_provider.mode';
 
@@ -218,6 +233,8 @@ class AppSettingsScraperProvidersTest extends TestCase
     #[DataProvider('storedStates')]
     public function test_a_secret_field_shows_whether_a_key_is_stored(?string $stored, string $hint, ?string $helperText): void
     {
+        $this->markTestSkipped('Replaced in Task 8');
+
         $value = $stored === 'encrypt' ? Crypt::encryptString('secret-1') : $stored;
         SettingsHelper::setSetting('integrated_services', ['scraper_providers' => ['fake_provider' => ['enabled' => true, 'api_key' => $value]]]);
         $this->flushSettings();
@@ -236,5 +253,20 @@ class AppSettingsScraperProvidersTest extends TestCase
                 $page->assertDontSee($other);
             }
         }
+    }
+
+    public function test_the_page_does_not_send_the_old_provider_settings_and_keeps_them_on_save(): void
+    {
+        $ciphertext = Crypt::encryptString('old-secret');
+        SettingsHelper::setSetting('integrated_services', ['scraper_providers' => ['fake_provider' => ['enabled' => true, 'api_key' => $ciphertext]]]);
+        $this->flushSettings();
+
+        $page = Livewire::test(AppSettingsPage::class)
+            ->assertSet('data.integrated_services.scraper_providers', null)
+            ->assertDontSee($ciphertext, false);
+
+        $page->call('save')->assertHasNoFormErrors();
+
+        $this->assertSame($ciphertext, $this->storedKey());
     }
 }

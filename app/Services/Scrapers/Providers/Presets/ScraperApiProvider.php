@@ -9,12 +9,12 @@ use App\Services\Scrapers\Providers\FetchApiProvider;
  */
 class ScraperApiProvider extends FetchApiProvider
 {
-    public function key(): string
+    public function typeKey(): string
     {
         return 'scraperapi';
     }
 
-    public function label(): string
+    public function typeLabel(): string
     {
         return 'ScraperAPI';
     }

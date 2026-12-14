@@ -43,12 +43,12 @@ class ProductApiScraperTest extends TestCase
              */
             public function __construct(private array $fieldMap) {}
 
-            public function key(): string
+            public function typeKey(): string
             {
                 return 'test_product_api';
             }
 
-            public function label(): string
+            public function typeLabel(): string
             {
                 return 'Acme';
             }

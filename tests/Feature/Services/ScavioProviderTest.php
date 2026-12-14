@@ -6,6 +6,7 @@ use App\Enums\ScraperStrategyType;
 use App\Enums\StockStatus;
 use App\Filament\Resources\StoreResource\Pages\EditStore;
 use App\Models\Product;
+use App\Models\ScraperProviderInstance;
 use App\Models\Store;
 use App\Models\Url;
 use App\Models\User;
@@ -16,7 +17,6 @@ use App\Services\ScrapeUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Log\Events\MessageLogged;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -58,12 +58,12 @@ class ScavioProviderTest extends TestCase
      */
     private function configure(array $settings = []): ScavioProvider
     {
-        SettingsHelper::setSetting('integrated_services', [
-            'scraper_providers' => ['scavio' => ['enabled' => true, 'api_key' => Crypt::encryptString(self::KEY), ...$settings]],
+        ScraperProviderInstance::query()->updateOrCreate(['key' => 'scavio'], [
+            'type' => 'scavio',
+            'name' => 'Scavio',
+            'enabled' => true,
+            'settings' => ['api_key' => Crypt::encryptString(self::KEY), ...$settings],
         ]);
-        SettingsHelper::$settings = null;
-        Cache::flush();
-        Once::flush();
 
         $provider = resolve(ScraperProviderRegistry::class)->get('scavio');
         $this->assertInstanceOf(ScavioProvider::class, $provider);
@@ -320,15 +320,11 @@ class ScavioProviderTest extends TestCase
     public function test_the_options_box_is_hidden_for_a_provider_without_store_options(): void
     {
         $this->actingAs(User::factory()->admin()->create());
-        SettingsHelper::setSetting('integrated_services', [
-            'scraper_providers' => [
-                'scavio' => ['enabled' => true, 'api_key' => Crypt::encryptString(self::KEY)],
-                'scrapingbee' => ['enabled' => true, 'api_key' => Crypt::encryptString('bee-key')],
-            ],
+        ScraperProviderInstance::factory()->type('scrapingbee')->enabled()->create([
+            'key' => 'scrapingbee',
+            'name' => 'ScrapingBee',
+            'settings' => ['api_key' => Crypt::encryptString('bee-key')],
         ]);
-        SettingsHelper::$settings = null;
-        Cache::flush();
-        Once::flush();
         $store = Store::factory()->create([
             'settings' => ['scraper_service' => 'http', 'locale_settings' => ['locale' => 'en_US', 'currency' => 'USD']],
         ]);

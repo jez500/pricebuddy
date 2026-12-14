@@ -9,12 +9,12 @@ use App\Services\Scrapers\Providers\FetchApiProvider;
  */
 class ZenRowsProvider extends FetchApiProvider
 {
-    public function key(): string
+    public function typeKey(): string
     {
         return 'zenrows';
     }
 
-    public function label(): string
+    public function typeLabel(): string
     {
         return 'ZenRows';
     }

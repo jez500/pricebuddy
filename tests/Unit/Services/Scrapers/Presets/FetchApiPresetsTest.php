@@ -2,14 +2,13 @@
 
 namespace Tests\Unit\Services\Scrapers\Presets;
 
-use App\Services\Helpers\SettingsHelper;
+use App\Models\ScraperProviderInstance;
 use App\Services\Scrapers\Providers\FetchApiProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Once;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -22,14 +21,6 @@ class FetchApiPresetsTest extends TestCase
     private const string TARGET = 'https://shop.example.com/product?id=5';
 
     private const string PAGE = '<html><head><title>Widget</title></head><body>$9.99</body></html>';
-
-    protected function tearDown(): void
-    {
-        SettingsHelper::$settings = null;
-        Once::flush();
-
-        parent::tearDown();
-    }
 
     /**
      * @return array<string, array{0: string, 1: string, 2: string, 3: array<string, mixed>, 4: array<int, string>}>
@@ -59,10 +50,11 @@ class FetchApiPresetsTest extends TestCase
 
     private function provider(string $key): FetchApiProvider
     {
-        SettingsHelper::$settings = ['integrated_services' => ['scraper_providers' => [
-            $key => ['enabled' => true, 'api_key' => Crypt::encryptString(self::KEY)],
-        ]]];
-        Once::flush();
+        ScraperProviderInstance::factory()->type($key)->enabled()->create([
+            'key' => $key,
+            'name' => resolve(ScraperProviderRegistry::class)->type($key)?->typeLabel(),
+            'settings' => ['api_key' => Crypt::encryptString(self::KEY)],
+        ]);
 
         $provider = app(ScraperProviderRegistry::class)->get($key);
         $this->assertInstanceOf(FetchApiProvider::class, $provider);
@@ -133,7 +125,7 @@ class FetchApiPresetsTest extends TestCase
         $registry = app(ScraperProviderRegistry::class);
 
         foreach (['scrapingbee', 'zenrows', 'scraperapi', 'scrapfly', 'firecrawl', 'custom_fetch_api'] as $key) {
-            $this->assertTrue($registry->has($key), $key);
+            $this->assertNotNull($registry->type($key), $key);
         }
     }
 }

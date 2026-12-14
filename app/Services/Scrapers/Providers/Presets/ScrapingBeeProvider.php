@@ -9,12 +9,12 @@ use App\Services\Scrapers\Providers\FetchApiProvider;
  */
 class ScrapingBeeProvider extends FetchApiProvider
 {
-    public function key(): string
+    public function typeKey(): string
     {
         return 'scrapingbee';
     }
 
-    public function label(): string
+    public function typeLabel(): string
     {
         return 'ScrapingBee';
     }

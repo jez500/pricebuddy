@@ -16,6 +16,7 @@ use App\Filament\Traits\FormHelperTrait;
 use App\Filament\Traits\HasPhoneFormBar;
 use App\Jobs\RegeneratePriceCache;
 use App\Jobs\UpdateCurrencyConversionJob;
+use App\Models\ScraperProviderInstance;
 use App\Models\UrlResearch;
 use App\Rules\ValidCron;
 use App\Services\AiService;
@@ -27,7 +28,6 @@ use App\Services\Helpers\ScheduleHelper;
 use App\Services\Helpers\SecretSettingsHelper;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\OllamaService;
-use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use App\Services\SearchService;
 use App\Settings\AppSettings;
 use Closure;
@@ -49,6 +49,7 @@ use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 use Filament\Pages\SettingsPage;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Once;
@@ -62,6 +63,9 @@ class AppSettingsPage extends SettingsPage
     const NOTIFICATION_SERVICES_KEY = 'notification_services';
 
     const INTEGRATED_SERVICES_KEY = 'integrated_services';
+
+    /** Where the scraper provider settings were stored before provider instances. */
+    const LEGACY_SCRAPER_PROVIDERS_PATH = 'integrated_services.scraper_providers';
 
     protected static ?string $navigationIcon = 'heroicon-o-cog-6-tooth';
 
@@ -282,7 +286,8 @@ class AppSettingsPage extends SettingsPage
     }
 
     /**
-     * Blank stored secrets so ciphertext is never sent to the browser.
+     * Leave out the old scraper provider settings, so their ciphertext is never sent
+     * to the browser. Provider instances are edited elsewhere.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -291,48 +296,24 @@ class AppSettingsPage extends SettingsPage
     {
         $data = parent::mutateFormDataBeforeFill($data);
 
-        foreach (app(ScraperProviderRegistry::class)->all() as $provider) {
-            foreach ($provider->secretFields() as $field) {
-                $path = $this->scraperProviderPath($provider->key(), $field);
-
-                if (filled(data_get($data, $path))) {
-                    data_set($data, $path, null);
-                }
-            }
-        }
+        Arr::forget($data, self::LEGACY_SCRAPER_PROVIDERS_PATH);
 
         return $data;
     }
 
-    protected function scraperProviderPath(string $key, string $field): string
-    {
-        return self::INTEGRATED_SERVICES_KEY.'.'.IntegratedServices::ScraperProviders->value.".{$key}.{$field}";
-    }
-
     /**
-     * Encrypt submitted provider secrets, keeping the stored value when blank.
+     * Keep the old scraper provider settings that the form leaves out, until a
+     * migration moves them into provider instances.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    protected function prepareScraperProviderSecrets(array $data): array
+    protected function keepLegacyScraperProviderSettings(array $data): array
     {
-        $stored = AppSettings::new()->toArray();
+        $stored = data_get(AppSettings::new()->toArray(), self::LEGACY_SCRAPER_PROVIDERS_PATH);
 
-        foreach (app(ScraperProviderRegistry::class)->all() as $provider) {
-            foreach ($provider->secretFields() as $field) {
-                $path = $this->scraperProviderPath($provider->key(), $field);
-                $storedValue = data_get($stored, $path);
-
-                $prepared = SecretSettingsHelper::prepareForSave(
-                    data_get($data, $path),
-                    is_string($storedValue) ? $storedValue : null
-                );
-
-                if (filled($prepared)) {
-                    data_set($data, $path, $prepared);
-                }
-            }
+        if (is_array($stored) && is_array(data_get($data, self::INTEGRATED_SERVICES_KEY))) {
+            data_set($data, self::LEGACY_SCRAPER_PROVIDERS_PATH, $stored);
         }
 
         return $data;
@@ -345,7 +326,7 @@ class AppSettingsPage extends SettingsPage
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $data = $this->stampManualRates($data);
-        $data = $this->prepareScraperProviderSecrets($data);
+        $data = $this->keepLegacyScraperProviderSettings($data);
 
         $existingProviders = collect(
             data_get(AppSettings::new()->toArray(), 'integrated_services.ai.providers', [])
@@ -393,7 +374,6 @@ class AppSettingsPage extends SettingsPage
                         ->schema([
                             $this->getScrapeSection(),
                             $this->getSearXngSettings(),
-                            ...$this->getScraperProviderSettings(),
                         ]),
 
                     Tabs\Tab::make(__('Notifications'))
@@ -733,37 +713,6 @@ class AppSettingsPage extends SettingsPage
     }
 
     /**
-     * One collapsible section per registered scraper provider, none when there are no providers.
-     *
-     * @return array<int, Section>
-     */
-    protected function getScraperProviderSettings(): array
-    {
-        $providers = app(ScraperProviderRegistry::class)->all();
-
-        if ($providers === []) {
-            return [];
-        }
-
-        $sections = collect($providers)
-            ->map(fn ($provider): Section => self::makeSettingsSection(
-                $provider->label(),
-                self::INTEGRATED_SERVICES_KEY.'.'.IntegratedServices::ScraperProviders->value,
-                $provider->key(),
-                $this->prepareProviderFields($provider->key(), $provider->settingsFields(), $provider->secretFields()),
-                $provider->description(),
-            )->collapsible())
-            ->values()
-            ->all();
-
-        return [
-            Section::make(__('Scraper providers'))
-                ->description(__('Paid or self-hosted services that fetch pages for a store. Turn one on here, then pick it as the scraper service of a store.'))
-                ->schema($sections),
-        ];
-    }
-
-    /**
      * Mask secret inputs, show whether a value is stored, and tell the user a blank
      * value keeps the stored one. A field's own helper text is kept before that hint. A required secret is
      * required only while nothing is stored for it, because the form is filled
@@ -806,7 +755,7 @@ class AppSettingsPage extends SettingsPage
 
         if ($ownRequired !== false) {
             $field->required(fn (TextInput $component): bool => (bool) $component->evaluate($ownRequired) && blank(
-                data_get(IntegrationHelper::getScraperProviderSettings($providerKey), $fieldName)
+                data_get(self::storedProviderSettings($providerKey), $fieldName)
             ));
         }
 
@@ -854,13 +803,25 @@ class AppSettingsPage extends SettingsPage
      */
     protected static function storedSecretState(string $providerKey, string $fieldName): string
     {
-        $stored = data_get(IntegrationHelper::getScraperProviderSettings($providerKey), $fieldName);
+        $stored = data_get(self::storedProviderSettings($providerKey), $fieldName);
 
         return match (true) {
             ! is_string($stored) || blank($stored) => 'missing',
             SecretSettingsHelper::decrypt($stored) === null => 'undecryptable',
             default => 'stored',
         };
+    }
+
+    /**
+     * The raw stored settings of the provider instance with key $providerKey.
+     *
+     * @return array<string, mixed>
+     */
+    protected static function storedProviderSettings(string $providerKey): array
+    {
+        $settings = ScraperProviderInstance::query()->where('key', $providerKey)->first()?->settings;
+
+        return is_array($settings) ? $settings : [];
     }
 
     protected function getSearXngSettings(): Section

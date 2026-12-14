@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Services;
 
+use App\Models\ScraperProviderInstance;
 use App\Models\Store;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\ScrapeUrl;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Once;
@@ -34,12 +34,11 @@ class ScraperProviderSecretsTest extends TestCase
         // Encrypted with another APP_KEY, as after a key rotation.
         $otherKey = new Encrypter(random_bytes(32), 'aes-256-cbc');
 
-        SettingsHelper::setSetting('integrated_services', [
-            'scraper_providers' => ['scrapingbee' => ['enabled' => true, 'api_key' => $otherKey->encryptString('old-key')]],
+        ScraperProviderInstance::factory()->type('scrapingbee')->enabled()->create([
+            'key' => 'scrapingbee',
+            'name' => 'ScrapingBee',
+            'settings' => ['api_key' => $otherKey->encryptString('old-key')],
         ]);
-        SettingsHelper::$settings = null;
-        Cache::flush();
-        Once::flush();
     }
 
     protected function tearDown(): void

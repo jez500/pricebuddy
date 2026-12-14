@@ -56,12 +56,12 @@ class ScavioProvider extends ProductApiProvider
 
     protected const string WALMART_ITEM_PATTERN = '~^/ip/(?:[^/]+/)?(\d+)/?$~';
 
-    public function key(): string
+    public function typeKey(): string
     {
         return 'scavio';
     }
 
-    public function label(): string
+    public function typeLabel(): string
     {
         return 'Scavio';
     }

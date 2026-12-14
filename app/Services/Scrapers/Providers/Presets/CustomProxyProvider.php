@@ -12,12 +12,12 @@ use Filament\Forms\Components\Toggle;
  */
 class CustomProxyProvider extends ProxyProvider
 {
-    public function key(): string
+    public function typeKey(): string
     {
         return 'custom_proxy';
     }
 
-    public function label(): string
+    public function typeLabel(): string
     {
         return __('Custom proxy');
     }

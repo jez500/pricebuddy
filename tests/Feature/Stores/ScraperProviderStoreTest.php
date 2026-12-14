@@ -5,15 +5,19 @@ namespace Tests\Feature\Stores;
 use App\Filament\Resources\ProductSourceResource\Pages\CreateProductSource;
 use App\Filament\Resources\StoreResource\Pages\EditStore;
 use App\Filament\Resources\StoreResource\Pages\ListStores;
+use App\Models\ScraperProviderInstance;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\AiConfigHealer;
 use App\Services\Helpers\SettingsHelper;
+use App\Services\Scrapers\Providers\Presets\CustomFetchApiProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
+use App\Services\ScrapeUrl;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Once;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
@@ -44,7 +48,7 @@ class ScraperProviderStoreTest extends TestCase
 
         CountingWebScraper::$gets = 0;
         CountingWebScraper::$lastOptions = null;
-        $provider = $registry->get(self::PROVIDER);
+        $provider = $registry->type(self::PROVIDER);
         $this->assertInstanceOf(FakeScraperProvider::class, $provider);
         $provider->scraper = (new CountingWebScraper)->setBody('<html><head><title>Widget</title></head><body><span class="price">$9.99</span></body></html>');
 
@@ -61,12 +65,10 @@ class ScraperProviderStoreTest extends TestCase
 
     private function setProviderEnabled(bool $enabled): void
     {
-        SettingsHelper::setSetting('integrated_services', [
-            'scraper_providers' => [self::PROVIDER => ['enabled' => $enabled]],
-        ]);
-        SettingsHelper::$settings = null;
-        Cache::flush();
-        Once::flush();
+        ScraperProviderInstance::query()->updateOrCreate(
+            ['key' => self::PROVIDER],
+            ['type' => self::PROVIDER, 'name' => 'Fake provider', 'enabled' => $enabled],
+        );
     }
 
     private function store(string $service = 'http', ?string $options = null): Store
@@ -82,7 +84,7 @@ class ScraperProviderStoreTest extends TestCase
 
     private function fakeProvider(): FakeScraperProvider
     {
-        $provider = resolve(ScraperProviderRegistry::class)->get(self::PROVIDER);
+        $provider = resolve(ScraperProviderRegistry::class)->type(self::PROVIDER);
         $this->assertInstanceOf(FakeScraperProvider::class, $provider);
 
         return $provider;
@@ -670,5 +672,27 @@ class ScraperProviderStoreTest extends TestCase
             ->set('testScrapeResult', ['body' => '<html></html>'])
             ->call('previewSelfHeal')
             ->assertNotified('AI healing does not apply to this scraper provider, because it reads no page selectors.');
+    }
+
+    public function test_two_stores_on_two_instances_of_one_type_use_their_own_instance(): void
+    {
+        resolve(ScraperProviderRegistry::class)->register(CustomFetchApiProvider::class);
+        ScraperProviderInstance::factory()->type('custom_fetch_api')->enabled()->create(['key' => 'a', 'settings' => ['endpoint' => 'https://a.example/fetch', 'auth_type' => 'none']]);
+        ScraperProviderInstance::factory()->type('custom_fetch_api')->enabled()->create(['key' => 'b', 'settings' => ['endpoint' => 'https://b.example/fetch', 'auth_type' => 'none']]);
+        Http::fake(['*' => Http::response('<html><head><title>Widget</title></head><body><span class="price">$9.99</span></body></html>')]);
+
+        $storeA = $this->store('a');
+        $storeA->update(['domains' => [['domain' => 'shop-a.example']]]);
+        $storeB = $this->store('b');
+        $storeB->update(['domains' => [['domain' => 'shop-b.example']]]);
+
+        ScrapeUrl::new('https://shop-a.example/p')->setSendUiNotifications(false)->scrape(['store' => $storeA, 'use_cache' => false]);
+        ScrapeUrl::new('https://shop-b.example/p')->setSendUiNotifications(false)->scrape(['store' => $storeB, 'use_cache' => false]);
+
+        Http::assertSentCount(2);
+        Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), 'https://a.example/fetch')
+            && str_contains(urldecode($request->url()), 'https://shop-a.example/p'));
+        Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), 'https://b.example/fetch')
+            && str_contains(urldecode($request->url()), 'https://shop-b.example/p'));
     }
 }

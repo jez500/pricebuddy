@@ -21,12 +21,12 @@ class FakeScraperProvider extends AbstractScraperProvider
     /** @var array<int, string> */
     public array $optionKeys = [];
 
-    public function key(): string
+    public function typeKey(): string
     {
         return 'fake_provider';
     }
 
-    public function label(): string
+    public function typeLabel(): string
     {
         return 'Fake provider';
     }
