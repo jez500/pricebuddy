@@ -68,7 +68,7 @@ trait FormHelperTrait
                 ->reactive(),
         ])->statePath($rootPath);
 
-        return Section::make($label)
+        return Section::make(__($label))
             ->description($description)
             ->schema([$inner]);
     }
