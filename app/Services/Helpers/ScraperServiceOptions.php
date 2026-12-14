@@ -80,7 +80,7 @@ class ScraperServiceOptions
      */
     public static function values(): array
     {
-        return [...ScraperService::values(), ...array_keys(self::registry()->all())];
+        return [...ScraperService::values(), ...self::providerKeys(self::registry()->all())];
     }
 
     /**
@@ -111,10 +111,22 @@ class ScraperServiceOptions
             return [];
         }
 
-        return array_keys(array_filter(
+        return self::providerKeys(array_filter(
             self::registry()->all(),
             fn (ScraperProvider $provider): bool => $provider->isBilled(),
         ));
+    }
+
+    /**
+     * The keys of a provider map as strings. PHP stores a numeric string key, such
+     * as "123", as an int.
+     *
+     * @param  array<array-key, ScraperProvider>  $providers
+     * @return list<string>
+     */
+    protected static function providerKeys(array $providers): array
+    {
+        return array_map(strval(...), array_keys($providers));
     }
 
     /**

@@ -30,8 +30,10 @@ use App\Services\OllamaService;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use App\Services\SearchService;
 use App\Settings\AppSettings;
+use Closure;
 use Filament\Forms\Components\Actions;
 use Filament\Forms\Components\Actions\Action;
+use Filament\Forms\Components\Component;
 use Filament\Forms\Components\Group;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
@@ -765,7 +767,8 @@ class AppSettingsPage extends SettingsPage
      * Mask secret inputs and tell the user a blank value keeps the stored one. A
      * field's own helper text is kept before that hint. A required secret is
      * required only while nothing is stored for it, because the form is filled
-     * with a blank value and a blank value keeps the stored one.
+     * with a blank value and a blank value keeps the stored one. Inputs inside
+     * layout components, such as a Section, are prepared too.
      *
      * @param  array<int, mixed>  $fields
      * @param  array<int, string>  $secretFields
@@ -775,24 +778,48 @@ class AppSettingsPage extends SettingsPage
     {
         foreach ($fields as $field) {
             if ($field instanceof TextInput && in_array($field->getName(), $secretFields, true)) {
-                $fieldName = $field->getName();
+                $this->prepareSecretField($providerKey, $field);
+            } elseif ($field instanceof Component) {
+                // The raw schema: getChildComponents() can need a container that the field does not have yet.
+                $children = (fn (): array|Closure => $this->childComponents)->call($field);
 
-                if ($field->isRequired()) {
-                    $field->required(fn (): bool => blank(
-                        data_get(IntegrationHelper::getScraperProviderSettings($providerKey), $fieldName)
-                    ));
+                if (is_array($children)) {
+                    $this->prepareProviderFields($providerKey, $children, $secretFields);
                 }
-
-                $ownHelperText = $field->getHelperText();
-                $keepHint = __('Leave blank to keep the current key.');
-
-                $field->password()->revealable()->helperText(
-                    filled($ownHelperText) ? $ownHelperText.' '.$keepHint : $keepHint
-                );
             }
         }
 
         return $fields;
+    }
+
+    /**
+     * The field's own required condition and helper text can be closures that read the
+     * form, so they are read raw here and evaluated only when Filament evaluates the field.
+     */
+    protected function prepareSecretField(string $providerKey, TextInput $field): void
+    {
+        $fieldName = $field->getName();
+        /** @var bool|Closure $ownRequired */
+        $ownRequired = (fn (): bool|Closure => $this->isRequired)->call($field);
+        /** @var string|Htmlable|Closure|null $ownHelperText */
+        $ownHelperText = (fn (): string|Htmlable|Closure|null => $this->helperText)->call($field);
+        $keepHint = __('Leave blank to keep the current key.');
+
+        if ($ownRequired !== false) {
+            $field->required(fn (TextInput $component): bool => (bool) $component->evaluate($ownRequired) && blank(
+                data_get(IntegrationHelper::getScraperProviderSettings($providerKey), $fieldName)
+            ));
+        }
+
+        $field->password()->revealable()->helperText(function (TextInput $component) use ($ownHelperText, $keepHint): string|Htmlable {
+            $text = $component->evaluate($ownHelperText);
+
+            return match (true) {
+                $text instanceof Htmlable => new HtmlString($text->toHtml().' '.e($keepHint)),
+                filled($text) => $text.' '.$keepHint,
+                default => $keepHint,
+            };
+        });
     }
 
     protected function getSearXngSettings(): Section

@@ -119,6 +119,21 @@ class FetchApiScraperTest extends TestCase
             {
                 return $this->config['store_option_keys'] ?? parent::storeOptionKeys();
             }
+
+            public function secretFields(): array
+            {
+                return $this->config['secret_fields'] ?? parent::secretFields();
+            }
+
+            public function setting(string $name, mixed $default = null): mixed
+            {
+                return $this->config['settings'][$name] ?? $default;
+            }
+
+            public function requestTimeout(): ?int
+            {
+                return $this->config['timeout'] ?? null;
+            }
         };
     }
 
@@ -576,5 +591,33 @@ class FetchApiScraperTest extends TestCase
         $this->assertSame(['api_key'], $provider->secretFields());
         $this->assertTrue($provider->isConfigured());
         $this->assertCount(1, $provider->settingsFields());
+    }
+
+    public function test_every_declared_secret_setting_is_hidden_from_errors(): void
+    {
+        $provider = $this->makeProvider([
+            'secret_fields' => ['api_key', 'tenant_token'],
+            'settings' => ['tenant_token' => 'tenant-secret-456'],
+            'extra_params' => ['tenant' => 'tenant-secret-456'],
+        ]);
+
+        Http::fake(['*' => Http::response(['message' => 'Invalid token tenant-secret-456'], 400)]);
+
+        $errors = $this->scrape($provider)->getErrors();
+
+        $this->assertStringNotContainsString('tenant-secret-456', (string) json_encode($errors));
+        $this->assertStringContainsString('Invalid token', (string) data_get($errors, '0.message'));
+    }
+
+    public function test_the_provider_timeout_is_the_default_and_a_set_timeout_wins(): void
+    {
+        $provider = $this->makeProvider(['timeout' => 60]);
+
+        $scraper = $provider->makeScraper();
+        $this->assertSame(60, $scraper->getRequestTimeout());
+        $this->assertSame(60, $scraper->getRequest()->getOptions()['timeout']);
+
+        $scraper->setRequestTimeout(5);
+        $this->assertSame(5, $scraper->getRequest()->getOptions()['timeout']);
     }
 }

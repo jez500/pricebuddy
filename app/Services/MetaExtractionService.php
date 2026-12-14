@@ -325,7 +325,14 @@ class MetaExtractionService
             $merged['cookies'] = $overrideCookies;
         }
 
-        return new Store($merged);
+        $resolved = new Store($merged);
+
+        // A non-admin cannot change the options of a billed provider for this scrape.
+        if ($store instanceof Store) {
+            $resolved->keepSavedOptionsForBilledScrape($store);
+        }
+
+        return $resolved;
     }
 
     /**

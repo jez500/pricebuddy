@@ -408,4 +408,14 @@ class ScavioProviderTest extends TestCase
             ->fillForm(['settings.scraper_service' => 'api'])
             ->assertFormSet(['scrape_strategy.title.type' => 'selector']);
     }
+
+    public function test_the_provider_timeout_is_the_scraper_default_and_a_set_timeout_wins(): void
+    {
+        $scraper = $this->configure()->makeScraper();
+
+        $this->assertSame(90, $scraper->getRequestTimeout());
+
+        $scraper->setRequestTimeout(5);
+        $this->assertSame(5, $scraper->getRequest()->getOptions()['timeout']);
+    }
 }

@@ -38,9 +38,17 @@ class FetchApiScraper extends AbstractWebScraper
      */
     protected const int MAX_DETAIL_LENGTH = 200;
 
+    /**
+     * The provider's timeout is the default. ScrapeUrl sets the effective timeout
+     * over it, which keeps a lower timeout that its caller set.
+     */
     public function __construct(protected FetchApiProvider $provider)
     {
         parent::__construct();
+
+        if ($provider->requestTimeout() !== null) {
+            $this->setRequestTimeout($provider->requestTimeout());
+        }
     }
 
     /**
@@ -130,7 +138,7 @@ class FetchApiScraper extends AbstractWebScraper
     public function getRequest(): PendingRequest
     {
         return parent::getRequest()
-            ->timeout($this->provider->requestTimeout() ?? $this->getRequestTimeout());
+            ->timeout($this->getRequestTimeout());
     }
 
     /**
@@ -370,16 +378,17 @@ class FetchApiScraper extends AbstractWebScraper
     }
 
     /**
-     * Remove the API key, the basic auth password and the basic auth header
-     * values from a text.
+     * Remove the API key, the basic auth password, the basic auth header values
+     * and every other secret setting of the provider from a text.
      */
     protected function hideSecrets(string $text): string
     {
         $key = (string) $this->provider->apiKey();
         $password = (string) $this->provider->basicPassword();
         $basic = $key !== '' ? [base64_encode($key.':'.$password), base64_encode($key.':')] : [];
+        $declared = array_map(fn (string $field): mixed => $this->provider->setting($field), $this->provider->secretFields());
 
-        return SecretSettingsHelper::redact($text, [$key, $password, ...$basic]);
+        return SecretSettingsHelper::redact($text, array_filter([$key, $password, ...$basic, ...$declared], is_string(...)));
     }
 
     /**

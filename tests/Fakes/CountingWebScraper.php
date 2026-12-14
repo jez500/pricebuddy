@@ -16,6 +16,20 @@ class CountingWebScraper extends WebScraperFake
      */
     public ?string $page = null;
 
+    /**
+     * The options of the last setOptions() call, or null before one.
+     *
+     * @var array<string, mixed>|null
+     */
+    public static ?array $lastOptions = null;
+
+    public function setOptions(array $options): self
+    {
+        self::$lastOptions = $options;
+
+        return parent::setOptions($options);
+    }
+
     public function withPage(string $page): self
     {
         $this->page = $page;

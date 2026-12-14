@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Once;
 use Livewire\Livewire;
+use Tests\Fakes\FakeNestedSecretScraperProvider;
 use Tests\Fakes\FakeSecretScraperProvider;
 use Tests\TestCase;
 
@@ -153,5 +154,49 @@ class AppSettingsScraperProvidersTest extends TestCase
         Livewire::test(AppSettingsPage::class)
             ->assertDontSee('Scraper providers')
             ->assertDontSee('Fake provider');
+    }
+
+    private function useNestedProvider(): void
+    {
+        $registry = new ScraperProviderRegistry;
+        $registry->register(FakeNestedSecretScraperProvider::class);
+        $this->app->instance(ScraperProviderRegistry::class, $registry);
+    }
+
+    public function test_a_nested_secret_with_closure_conditions_renders_and_gets_the_keep_hint(): void
+    {
+        $this->useNestedProvider();
+        SettingsHelper::setSetting('integrated_services', ['scraper_providers' => ['fake_provider' => ['enabled' => true, 'mode' => 'live']]]);
+        $this->flushSettings();
+
+        Livewire::test(AppSettingsPage::class)
+            ->assertSuccessful()
+            ->assertSee('Key for mode live. Leave blank to keep the current key.');
+    }
+
+    public function test_a_nested_required_secret_is_required_only_while_nothing_is_stored(): void
+    {
+        $this->useNestedProvider();
+        $mode = 'integrated_services.scraper_providers.fake_provider.mode';
+
+        Livewire::test(AppSettingsPage::class)
+            ->fillForm([self::ENABLED => true, $mode => 'live', self::API_KEY => ''])
+            ->call('save')
+            ->assertHasFormErrors([self::API_KEY => 'required']);
+
+        Livewire::test(AppSettingsPage::class)
+            ->fillForm([self::ENABLED => true, $mode => 'none', self::API_KEY => ''])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->saveKey('nested-secret');
+        $this->flushSettings();
+
+        Livewire::test(AppSettingsPage::class)
+            ->fillForm([self::ENABLED => true, $mode => 'live', self::API_KEY => ''])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('nested-secret', Crypt::decryptString((string) $this->storedKey()));
     }
 }

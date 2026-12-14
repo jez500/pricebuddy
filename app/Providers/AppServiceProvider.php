@@ -42,6 +42,8 @@ use Filament\View\PanelsRenderHook;
 use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Once;
 use Illuminate\Support\ServiceProvider;
 use Jez500\WebScraperForLaravel\WebScraperApi;
 use Jez500\WebScraperForLaravel\WebScraperHttp;
@@ -68,12 +70,25 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->registerPolicies();
         $this->registerScraperProviders();
+        $this->flushMemosBetweenJobs();
         $this->doNotStoreOidcTokens();
         $this->registerFilamentSettings();
         $this->setConfigFromAppSettings();
         $this->registerAbout();
         $this->configureTopbarSearch();
         $this->authorizePackages();
+    }
+
+    /**
+     * A queue worker runs many jobs in one process, and once() keeps its values for
+     * the whole process. Flush them before each job, so a job reads the current
+     * settings, such as a scraper provider that an admin turned off or a new key.
+     */
+    protected function flushMemosBetweenJobs(): void
+    {
+        Queue::before(function (): void {
+            Once::flush();
+        });
     }
 
     protected function registerScraperProviders(): void

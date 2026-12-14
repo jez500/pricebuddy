@@ -42,39 +42,48 @@ class ScraperProviderHealingTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: string, 1: string, 2: string}>
+     * @return array<string, array{0: string, 1: string, 2: string, 3: int}>
      */
-    public static function providers(): array
+    public static function providerErrors(): array
     {
-        return [
+        $providers = [
             'fetch api (ScrapingBee)' => ['scrapingbee', 'app.scrapingbee.com/*', 'https://shop.example.com/widget'],
             'product api (Scavio)' => ['scavio', 'api.scavio.dev/*', 'https://www.amazon.com/Widget/dp/B0DYB9TNB4'],
         ];
+
+        $cases = [];
+
+        foreach ($providers as $name => $provider) {
+            foreach ([401, 403, 429] as $status) {
+                $cases["{$name} {$status}"] = [...$provider, $status];
+            }
+        }
+
+        return $cases;
     }
 
-    #[DataProvider('providers')]
-    public function test_a_provider_api_error_does_not_start_healing(string $providerKey, string $apiPattern, string $target): void
+    #[DataProvider('providerErrors')]
+    public function test_a_provider_api_error_does_not_start_healing(string $providerKey, string $apiPattern, string $target, int $status): void
     {
-        foreach ([401, 403, 429] as $status) {
-            $this->configure($providerKey);
-            $this->mock(AiService::class, fn ($mock) => $mock->shouldReceive('runAgent')->never());
+        $this->configure($providerKey);
+        $this->mock(AiService::class, fn ($mock) => $mock->shouldReceive('runAgent')->never());
 
-            Http::fake([
-                $apiPattern => Http::response(['message' => 'Invalid API key'], $status),
-                '*' => Http::response('<html><title>Widget</title><span class="price">$9.99</span></html>'),
-            ]);
+        Http::fake([
+            $apiPattern => Http::response(['message' => 'Invalid API key'], $status),
+            '*' => Http::response('<html><title>Widget</title><span class="price">$9.99</span></html>'),
+        ]);
 
-            $url = $this->url($providerKey, $target);
-            $result = ScrapeUrl::new($target)->setSendUiNotifications(false)->scrape(['store' => $url->store, 'use_cache' => false]);
+        $url = $this->url($providerKey, $target);
+        $result = ScrapeUrl::new($target)->setSendUiNotifications(false)->scrape(['store' => $url->store, 'use_cache' => false]);
 
-            $this->assertTrue($result[ScrapeUrl::SCRAPE_FAILED_KEY]);
+        $this->assertTrue($result[ScrapeUrl::SCRAPE_FAILED_KEY]);
+        $this->assertSame($status, data_get($result, 'errors.0.code'));
 
-            $healed = AiConfigHealer::new()->heal($url, $result);
+        $healed = AiConfigHealer::new()->heal($url, $result);
 
-            $this->assertTrue($healed[ScrapeUrl::SCRAPE_FAILED_KEY], "status {$status}");
-            $this->assertNull($url->store->fresh()->getAiHealFailedAt(), "status {$status}");
-            Http::assertSentCount(1);
-        }
+        $this->assertTrue($healed[ScrapeUrl::SCRAPE_FAILED_KEY]);
+        $this->assertNull($url->store->fresh()->getAiHealFailedAt());
+        Http::assertSentCount(1);
     }
 
     public function test_a_blocked_target_page_still_starts_healing(): void

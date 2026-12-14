@@ -31,9 +31,17 @@ class ProductApiScraper extends AbstractWebScraper
      */
     protected const int MAX_DETAIL_LENGTH = 200;
 
+    /**
+     * The provider's timeout is the default. ScrapeUrl sets the effective timeout
+     * over it, which keeps a lower timeout that its caller set.
+     */
     public function __construct(protected ProductApiProvider $provider)
     {
         parent::__construct();
+
+        if ($provider->requestTimeout() !== null) {
+            $this->setRequestTimeout($provider->requestTimeout());
+        }
     }
 
     public function get(): static
@@ -95,7 +103,7 @@ class ProductApiScraper extends AbstractWebScraper
         return $this->provider->request()
             ->acceptJson()
             ->connectTimeout($this->getConnectTimeout())
-            ->timeout($this->provider->requestTimeout() ?? $this->getRequestTimeout())
+            ->timeout($this->getRequestTimeout())
             ->withOptions(['allow_redirects' => false]);
     }
 

@@ -527,6 +527,18 @@ class Store extends Model
     }
 
     /**
+     * Use the provider options of $saved when the current user cannot change the
+     * options of a billed provider and this store scrapes with one. For a scrape
+     * that is not saved, such as a test scrape or a meta extraction.
+     */
+    public function keepSavedOptionsForBilledScrape(Store $saved): void
+    {
+        if (! self::canChangeBilledScraperService() && ScraperServiceOptions::isBilled($this->scraper_service)) {
+            $this->keepScraperServiceSettings($saved);
+        }
+    }
+
+    /**
      * Save the scraper service options as $saved has them.
      */
     protected function keepScraperServiceSettings(Store $saved): void

@@ -13,6 +13,7 @@ use App\Services\AiConfigHealer;
 use App\Services\AiExtractionService;
 use App\Services\Helpers\IntegrationHelper;
 use App\Services\Helpers\ScraperServiceOptions;
+use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use App\Services\ScrapeUrl;
 use Filament\Actions;
 use Filament\Forms\Form;
@@ -126,6 +127,11 @@ class EditStore extends EditRecord
             return;
         }
 
+        // The form state can be forced, so a non-admin also keeps the saved options.
+        /** @var Store $saved */
+        $saved = $this->getRecord();
+        $store->keepSavedOptionsForBilledScrape($saved);
+
         $this->testUrl = $url;
         $this->testScraper = $store->scraper_service;
 
@@ -223,7 +229,7 @@ class EditStore extends EditRecord
     {
         $store = $this->buildUnsavedStore();
 
-        if (! $store->ai_self_healing_disabled || data_get($store->settings, 'ai_self_healing_disabled')) {
+        if (resolve(ScraperProviderRegistry::class)->get((string) $store->scraper_service)?->returnsHtml() !== false) {
             return false;
         }
 

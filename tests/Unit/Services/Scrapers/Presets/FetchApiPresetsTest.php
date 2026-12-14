@@ -116,12 +116,13 @@ class FetchApiPresetsTest extends TestCase
     {
         $provider = $this->provider($key);
 
-        Http::fake(['*' => $this->fakeResponses($key, 200)[0]]);
+        // One sequence: a second Http::fake() call adds a callback after the first one,
+        // so the first wildcard would answer both scrapes.
+        Http::fake(['*' => Http::sequence([$this->fakeResponses($key, 200)[0], $this->fakeResponses($key, 404)[0]])]);
         $ok = $provider->makeScraper()->from(self::TARGET)->setUseCache(false)->get();
         $this->assertSame(self::PAGE, $ok->getBody());
         $this->assertSame([], $ok->getErrors());
 
-        Http::fake(['*' => $this->fakeResponses($key, 404)[0]]);
         $notFound = $provider->makeScraper()->from(self::TARGET)->setUseCache(false)->get();
         $this->assertSame(self::PAGE, $notFound->getBody());
         $this->assertSame([], $notFound->getErrors());

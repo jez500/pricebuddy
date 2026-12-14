@@ -42,6 +42,7 @@ class ScraperProviderStoreTest extends TestCase
         WebScraper::clearResolvedInstance('web_scraper');
 
         CountingWebScraper::$gets = 0;
+        CountingWebScraper::$lastOptions = null;
         $provider = $registry->get(self::PROVIDER);
         $this->assertInstanceOf(FakeScraperProvider::class, $provider);
         $provider->scraper = (new CountingWebScraper)->setBody('<html><head><title>Widget</title></head><body><span class="price">$9.99</span></body></html>');
@@ -566,5 +567,83 @@ class ScraperProviderStoreTest extends TestCase
             ->assertJsonValidationErrors(['store.settings.scraper_service' => 'Only an admin can use a paid scraper provider.']);
 
         $this->assertSame(0, CountingWebScraper::$gets);
+    }
+
+    public function test_non_admin_test_scrape_with_a_billed_provider_uses_the_saved_options(): void
+    {
+        $this->fakeProvider()->optionKeys = ['country', 'premium_proxy'];
+        $store = $this->store(self::PROVIDER, 'country=us');
+        $this->actingAsUser();
+
+        $this->editStore($store)
+            ->set('data.settings.scraper_service_settings', 'premium_proxy=true')
+            ->call('runScrape', 'https://example.com/p', self::PROVIDER);
+
+        $this->assertSame(['country' => 'us'], CountingWebScraper::$lastOptions);
+    }
+
+    public function test_admin_test_scrape_with_a_billed_provider_uses_the_form_options(): void
+    {
+        $this->fakeProvider()->optionKeys = ['country', 'premium_proxy'];
+        $store = $this->store(self::PROVIDER, 'country=us');
+        $this->actingAsAdmin();
+
+        $this->editStore($store)
+            ->set('data.settings.scraper_service_settings', 'premium_proxy=true')
+            ->call('runScrape', 'https://example.com/p', self::PROVIDER);
+
+        $this->assertSame(['premium_proxy' => 'true'], CountingWebScraper::$lastOptions);
+    }
+
+    public function test_non_admin_meta_extraction_keeps_the_saved_options_of_a_billed_store(): void
+    {
+        $store = $this->store(self::PROVIDER, 'country=us');
+        $store->update(['domains' => [['domain' => 'example.com']]]);
+        $this->withApiToken(User::factory()->create());
+
+        $this->postJson('/api/meta-extraction', [
+            'url' => 'https://example.com/product/1',
+            'store' => ['settings' => ['scraper_service_settings' => 'premium_proxy=true']],
+        ]);
+
+        $this->assertGreaterThan(0, CountingWebScraper::$gets);
+        $this->assertSame(['country' => 'us'], CountingWebScraper::$lastOptions);
+    }
+
+    public function test_non_admin_api_update_cannot_clear_provider_options_of_a_billed_store(): void
+    {
+        $store = $this->store(self::PROVIDER, 'country=us');
+        $this->withApiToken(User::factory()->create());
+
+        $this->putJson("/api/stores/{$store->id}", ['settings' => ['scraper_service_settings' => null]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['settings.scraper_service_settings' => 'Only an admin can change the options of a paid scraper provider.']);
+
+        $this->assertSame('country=us', $store->fresh()->settings['scraper_service_settings']);
+    }
+
+    public function test_admin_api_update_can_clear_provider_options_of_a_billed_store(): void
+    {
+        $store = $this->store(self::PROVIDER, 'country=us');
+        $this->withApiToken(User::factory()->admin()->create());
+
+        $this->putJson("/api/stores/{$store->id}", ['settings' => ['scraper_service_settings' => null]])
+            ->assertOk();
+
+        $this->assertNull($store->fresh()->settings['scraper_service_settings'] ?? null);
+    }
+
+    public function test_heal_preview_is_refused_for_a_no_html_provider_when_healing_is_also_turned_off(): void
+    {
+        $this->fakeProvider()->html = false;
+        $store = $this->store(self::PROVIDER);
+        $store->update(['settings' => array_merge($store->settings, ['ai_self_healing_disabled' => true])]);
+        $this->actingAsAdmin();
+
+        $this->editStore($store)
+            ->set('testUrl', 'https://example.com/p')
+            ->set('testScrapeResult', ['body' => '<html></html>'])
+            ->call('previewSelfHeal')
+            ->assertNotified('AI healing does not apply to this scraper provider, because it reads no page selectors.');
     }
 }

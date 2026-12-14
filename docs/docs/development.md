@@ -236,7 +236,8 @@ SettingsHelper::$settings = ['integrated_services' => ['scraper_providers' => [
 ]]];
 Once::flush();
 
-Http::fake(['api.scraperapi.com/*' => Http::response('<html>...</html>', 200)]);
+Http::preventStrayRequests();
+Http::fake(['api.scraperapi.com*' => Http::response('<html>...</html>', 200)]);
 
 $provider = app(ScraperProviderRegistry::class)->get('scraperapi');
 $html = $provider->makeScraper()->setUrl('https://shop.example.com/p/1')->get()->getBody();
