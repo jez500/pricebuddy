@@ -1151,5 +1151,6 @@
     "Fetch pages through ScraperAPI, with optional JavaScript rendering.": "يجلب الصفحات عبر ScraperAPI، مع عرض JavaScript اختياري.",
     "Fetch pages through the Scrapfly scrape API, with anti-bot bypass.": "يجلب الصفحات عبر واجهة الكشط من Scrapfly، مع تجاوز الحماية من الروبوتات.",
     "Fetch pages through the Firecrawl scrape API.": "يجلب الصفحات عبر واجهة الكشط من Firecrawl.",
-    "Reads Amazon and Walmart products by ID.": "يقرأ منتجات Amazon وWalmart حسب المعرّف."
+    "Reads Amazon and Walmart products by ID.": "يقرأ منتجات Amazon وWalmart حسب المعرّف.",
+    ":type. :description": ":type. :description"
 }

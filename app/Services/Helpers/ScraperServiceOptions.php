@@ -66,7 +66,10 @@ class ScraperServiceOptions
         ];
 
         foreach (self::registry()->all() as $key => $provider) {
-            $descriptions[$key] = $provider->description();
+            $descriptions[$key] = __(':type. :description', [
+                'type' => $provider->typeLabel(),
+                'description' => $provider->description(),
+            ]);
         }
 
         return $descriptions;
