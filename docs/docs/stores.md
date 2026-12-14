@@ -788,14 +788,19 @@ If you create a store and want to share it with others, you can export the store
 JSON by clicking the "Share" button. You can then give this JSON to others and they
 can import it into their PriceBuddy instance.
 
-An export includes the key of the store's scraper service and its kind, such as a
-fetch API. When you import a store, it keeps that scraper service only when your
-PriceBuddy has a provider with the same key and the same kind. In every other
-case, such as a key you do not have, a different kind, or an old export that has
-no kind, the store uses the default HTTP service and shows a warning that names
-the missing provider. Ask an admin to add the provider or to pick one for the
-store. A matching key does not mean the same endpoint, so check that your
-provider is the service you expect.
+An export includes the key of the store's scraper service and the provider it uses,
+such as ScrapingBee. When you import a store, it keeps that scraper service only
+when your PriceBuddy has an instance with the same key and the same provider. In
+every other case, such as a key you do not have or a different provider, the store
+uses the default HTTP service and shows a warning that names the missing provider.
+Ask an admin to add the provider or to pick one for the store.
+
+An export from before provider instances has no provider. Its key is kept only
+when it is the original provider key, such as `scrapingbee`. Any other key gets
+the default service and a warning.
+
+A matching key does not mean the same endpoint, so check that your provider is
+the service you expect.
 
 The export leaves out the store's [price adjustments](#price-adjustments), because tax
 and shipping depend on where the buyer lives. An import ignores them too. The shipping

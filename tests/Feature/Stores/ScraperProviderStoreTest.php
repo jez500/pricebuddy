@@ -390,6 +390,16 @@ class ScraperProviderStoreTest extends TestCase
         $this->assertSame(self::PROVIDER, $store->fresh()->scraper_service);
     }
 
+    public function test_the_stores_table_shows_the_instance_name(): void
+    {
+        $this->actingAsAdmin();
+        ScraperProviderInstance::factory()->type('scrapingbee')->create(['key' => 'scrapingbee_2', 'name' => 'Bee AU']);
+        $store = Store::factory()->create(['settings' => ['scraper_service' => 'scrapingbee_2']]);
+
+        Livewire::test(ListStores::class)
+            ->assertTableColumnFormattedStateSet('settings.scraper_service', 'Bee AU', $store);
+    }
+
     public function test_import_of_a_store_with_a_disabled_provider_warns_and_keeps_the_key(): void
     {
         $this->actingAsAdmin();

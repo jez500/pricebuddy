@@ -6,6 +6,7 @@ use App\Enums\ScraperProviderCost;
 use App\Enums\ScraperProviderKind;
 use App\Filament\Forms\ScraperProviderFields;
 use App\Models\ScraperProviderInstance;
+use App\Services\Helpers\SecretSettingsHelper;
 use App\Services\Scrapers\Providers\ScraperProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use Filament\Actions\Action;
@@ -58,7 +59,7 @@ class ScraperProviderList extends Component implements HasActions, HasForms
                 $metadata = $provider->metadata();
 
                 $problem = match (true) {
-                    $provider->hasUndecryptableSecret() => __('Key cannot be decrypted'),
+                    $this->hasUndecryptableSecret($provider, $instance) => __('Key cannot be decrypted'),
                     ! $provider->isConfigured() => __('Not configured'),
                     default => null,
                 };
@@ -66,6 +67,24 @@ class ScraperProviderList extends Component implements HasActions, HasForms
                 return $this->row($instance, $provider->typeLabel(), $provider->summary(), $metadata->monogram, $metadata->colour, $problem);
             })
             ->all();
+    }
+
+    /**
+     * Whether a stored secret cannot be decrypted, whether or not the instance is enabled.
+     */
+    protected function hasUndecryptableSecret(ScraperProvider $provider, ScraperProviderInstance $instance): bool
+    {
+        $stored = is_array($instance->settings) ? $instance->settings : [];
+
+        foreach ($provider->secretFields() as $field) {
+            $value = $stored[$field] ?? null;
+
+            if (is_string($value) && filled($value) && SecretSettingsHelper::decrypt($value) === null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

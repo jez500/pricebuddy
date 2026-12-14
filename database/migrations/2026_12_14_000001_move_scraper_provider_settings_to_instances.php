@@ -20,8 +20,12 @@ return new class extends Migration
     public function up(): void
     {
         $services = SettingsHelper::getSetting('integrated_services', []);
-        $services = is_array($services) ? $services : [];
-        $blocks = $services['scraper_providers'] ?? [];
+
+        if (! is_array($services) || ! array_key_exists('scraper_providers', $services)) {
+            return;
+        }
+
+        $blocks = $services['scraper_providers'];
         $registry = app(ScraperProviderRegistry::class);
 
         foreach (is_array($blocks) ? $blocks : [] as $key => $block) {
@@ -61,8 +65,38 @@ return new class extends Migration
             ]);
         }
 
+        $this->createRowsForStoreTypeKeys($registry);
+
         unset($services['scraper_providers']);
         SettingsHelper::setSetting('integrated_services', $services);
+    }
+
+    /**
+     * A store that points at a type key with no saved block keeps its provider
+     * through a disabled row with that key.
+     */
+    protected function createRowsForStoreTypeKeys(ScraperProviderRegistry $registry): void
+    {
+        $values = Store::query()->pluck('settings')
+            ->map(fn ($settings) => is_array($settings) ? ($settings['scraper_service'] ?? null) : null)
+            ->filter(fn ($value) => is_string($value) && $value !== '')
+            ->unique();
+
+        foreach ($values as $value) {
+            $type = $registry->type($value);
+
+            if ($type === null || ScraperProviderInstance::where('key', $value)->exists()) {
+                continue;
+            }
+
+            ScraperProviderInstance::create([
+                'key' => $value,
+                'type' => $value,
+                'name' => $type->typeLabel(),
+                'enabled' => false,
+                'settings' => [],
+            ]);
+        }
     }
 
     /**

@@ -99,4 +99,17 @@ class ScraperProviderListTest extends TestCase
 
         $this->assertFalse($instance->refresh()->enabled);
     }
+
+    public function test_a_disabled_instance_with_an_undecryptable_key_says_so(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        ScraperProviderInstance::factory()->type('scrapingbee')->create([
+            'enabled' => false,
+            'settings' => ['api_key' => 'not-ciphertext'],
+        ]);
+
+        Livewire::test(ScraperProviderList::class)
+            ->assertSee('Key cannot be decrypted')
+            ->assertDontSee('Not configured');
+    }
 }

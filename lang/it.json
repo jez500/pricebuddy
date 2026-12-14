@@ -1062,7 +1062,6 @@
     "cookie1=value; cookie2=value": "cookie1=valore; cookie2=valore",
     "Scraper provider \":key\" is not enabled": "Il provider di scraping \":key\" non è abilitato",
     "Scraper providers": "Provider di scraping",
-    "Paid or self-hosted services that fetch pages for a store. Turn one on here, then pick it as the scraper service of a store.": "Servizi a pagamento o self-hosted che recuperano le pagine per un negozio. Attivane uno qui, poi sceglilo come servizio di scraping di un negozio.",
     ":label (not enabled)": ":label (non attivato)",
     "Only an admin can change a paid scraper provider.": "Solo un amministratore può cambiare un provider di scraping a pagamento.",
     "Provider options": "Opzioni del provider",

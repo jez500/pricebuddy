@@ -129,4 +129,57 @@ class MoveScraperProviderSettingsTest extends TestCase
 
         $this->assertSame(['scrapingbee'], ScraperProviderInstance::pluck('key')->all());
     }
+
+    public function test_it_leaves_other_integrations_alone_when_there_is_no_provider_block(): void
+    {
+        $services = ['searxng' => ['url' => 'https://s.example']];
+        SettingsHelper::setSetting('integrated_services', $services);
+
+        $this->runMigration();
+
+        $this->assertSame($services, SettingsHelper::getSetting('integrated_services'));
+        $this->assertSame(0, ScraperProviderInstance::count());
+    }
+
+    public function test_a_store_on_a_type_key_without_a_block_gets_a_disabled_row(): void
+    {
+        Store::factory()->create(['settings' => ['scraper_service' => 'scrapingbee']]);
+        SettingsHelper::setSetting('integrated_services', [
+            'scraper_providers' => ['custom_proxy' => ['enabled' => false]],
+        ]);
+
+        $this->runMigration();
+
+        $row = ScraperProviderInstance::where('key', 'scrapingbee')->firstOrFail();
+        $this->assertSame('scrapingbee', $row->type);
+        $this->assertSame('ScrapingBee', $row->name);
+        $this->assertFalse($row->enabled);
+        $this->assertEmpty($row->settings);
+        $this->assertSame(1, ScraperProviderInstance::count());
+    }
+
+    public function test_stores_on_http_api_or_unregistered_values_create_no_row(): void
+    {
+        Store::factory()->create(['settings' => ['scraper_service' => 'http']]);
+        Store::factory()->create(['settings' => ['scraper_service' => 'api']]);
+        Store::factory()->create(['settings' => ['scraper_service' => 'nope']]);
+        SettingsHelper::setSetting('integrated_services', ['scraper_providers' => []]);
+
+        $this->runMigration();
+
+        $this->assertSame(0, ScraperProviderInstance::count());
+    }
+
+    public function test_a_block_created_row_is_not_duplicated_by_the_store_pass(): void
+    {
+        Store::factory()->create(['settings' => ['scraper_service' => 'scrapingbee']]);
+        SettingsHelper::setSetting('integrated_services', [
+            'scraper_providers' => ['scrapingbee' => ['enabled' => true, 'api_key' => Crypt::encryptString('k')]],
+        ]);
+
+        $this->runMigration();
+
+        $this->assertSame(1, ScraperProviderInstance::where('key', 'scrapingbee')->count());
+        $this->assertTrue(ScraperProviderInstance::where('key', 'scrapingbee')->firstOrFail()->enabled);
+    }
 }

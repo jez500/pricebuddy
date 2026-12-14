@@ -1016,7 +1016,6 @@
     "Your target price": "Dein Zielpreis",
     "Scraper provider \":key\" is not enabled": "Scraper-Anbieter \":key\" ist nicht aktiviert",
     "Scraper providers": "Scraper-Anbieter",
-    "Paid or self-hosted services that fetch pages for a store. Turn one on here, then pick it as the scraper service of a store.": "Kostenpflichtige oder selbst gehostete Dienste, die Seiten für einen Shop abrufen. Hier aktivieren und dann als Scraper-Dienst eines Shops auswählen.",
     ":label (not enabled)": ":label (nicht aktiviert)",
     "Fast. Reads the HTML that the store sends. Use it for the JSON strategy": "Schnell. Liest das HTML, das der Shop sendet. Für die JSON-Strategie verwenden",
     "Slower. Loads the page in a browser, for pages that build their content with JavaScript": "Langsamer. Lädt die Seite in einem Browser, für Seiten, die ihren Inhalt mit JavaScript aufbauen",
