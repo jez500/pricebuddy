@@ -592,6 +592,34 @@ FlareSolverr. Its settings are:
 | Each request costs money | On by default. Turn it off for a free or self-hosted service. See [Paid providers](#paid-providers). |
 | Allowed store options | The option keys a store may set, separated by commas. See [Provider options](#provider-options). |
 
+##### Recipe: AliExpress
+
+AliExpress product pages block most scrapers. The community
+[aliexpress-price-proxy](https://github.com/Itstommy10/aliexpress-price-proxy)
+is a small container that you run yourself, with your own keys for the
+AliExpress affiliate API. It reads each product through the API and returns a
+page with Schema.org product data. Its README lists the keys it needs and how
+to get them.
+
+When the container runs, set the custom fetch API like this:
+
+| Setting | Value |
+|---|---|
+| Endpoint | `http://<host>:5005/product` |
+| Method | `GET` |
+| Request format | Query string |
+| URL param | `url` |
+| Authentication | `None`. If you set `PROXY_API_KEY` on the container, use `Key in a query param` with the key param `key`. |
+| Response format | Raw HTML |
+| Page status from | Response status |
+| Each request costs money | Off |
+
+Then edit your AliExpress store: pick **Custom fetch API** as the scraper
+service, and set the title, price and image strategies to **Schema.org**.
+Products keep their normal AliExpress URLs. The endpoint is not checked
+against private hosts, so a container on your own network works without
+changing `SCRAPER_ALLOW_PRIVATE_HOSTS`.
+
 #### Custom proxy
 
 The proxy provider fetches the page with the normal HTTP service, but sends the
