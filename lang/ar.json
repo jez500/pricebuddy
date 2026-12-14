@@ -1134,5 +1134,9 @@
     ":provider API could not find this product (404)": "لم تعثر واجهة :provider على هذا المنتج (404)",
     "Only an admin can change the options of a paid scraper provider.": "يمكن للمسؤول فقط تغيير خيارات مزوّد استخراج مدفوع.",
     "Only an admin can put a store on the paid scraper provider :provider. The store was imported with the default scraper service. Ask an admin to change it.": "يمكن للمسؤول فقط ضبط متجر على مزوّد الاستخراج المدفوع :provider. تم استيراد المتجر باستخدام خدمة الاستخراج الافتراضية. اطلب من مسؤول تغييرها.",
-    "The stored credentials of the scraper provider :provider could not be decrypted. Enter the API key again in the settings.": "تعذّر فك تشفير بيانات الاعتماد المحفوظة لمزوّد الاستخراج :provider. أدخل مفتاح API مرة أخرى في الإعدادات."
+    "The stored credentials of the scraper provider :provider could not be decrypted. Enter the API key again in the settings.": "تعذّر فك تشفير بيانات الاعتماد المحفوظة لمزوّد الاستخراج :provider. أدخل مفتاح API مرة أخرى في الإعدادات.",
+    "Key stored": "المفتاح محفوظ",
+    "Stored key cannot be decrypted": "لا يمكن فك تشفير المفتاح المحفوظ",
+    "No key stored": "لا يوجد مفتاح محفوظ",
+    "Enter the key again.": "أدخل المفتاح مرة أخرى."
 }

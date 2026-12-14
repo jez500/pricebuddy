@@ -162,7 +162,7 @@ class CustomFetchApiProviderTest extends TestCase
     public function test_a_secret_field_keeps_its_own_helper_text(): void
     {
         $this->actingAs(User::factory()->admin()->create());
-        $this->configure(['endpoint' => 'https://scrape.example.net/v1', 'auth_type' => 'basic']);
+        $this->configure(['endpoint' => 'https://scrape.example.net/v1', 'auth_type' => 'basic', 'password' => Crypt::encryptString('pw')]);
 
         Livewire::test(AppSettingsPage::class)
             ->assertSee('Only for "Basic auth, user and password". Leave blank to keep the current key.');

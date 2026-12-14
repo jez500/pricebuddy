@@ -1090,5 +1090,9 @@
     ":provider API could not find this product (404)": "Die :provider-API hat dieses Produkt nicht gefunden (404)",
     "Only an admin can change the options of a paid scraper provider.": "Nur ein Admin kann die Optionen eines kostenpflichtigen Scraper-Anbieters ändern.",
     "Only an admin can put a store on the paid scraper provider :provider. The store was imported with the default scraper service. Ask an admin to change it.": "Nur ein Admin kann einen Shop auf den kostenpflichtigen Scraper-Anbieter :provider setzen. Der Shop wurde mit dem Standard-Scraper-Dienst importiert. Bitte einen Admin, ihn zu ändern.",
-    "The stored credentials of the scraper provider :provider could not be decrypted. Enter the API key again in the settings.": "Die gespeicherten Zugangsdaten des Scraper-Anbieters :provider konnten nicht entschlüsselt werden. Gib den API-Schlüssel in den Einstellungen erneut ein."
+    "The stored credentials of the scraper provider :provider could not be decrypted. Enter the API key again in the settings.": "Die gespeicherten Zugangsdaten des Scraper-Anbieters :provider konnten nicht entschlüsselt werden. Gib den API-Schlüssel in den Einstellungen erneut ein.",
+    "Key stored": "Schlüssel gespeichert",
+    "Stored key cannot be decrypted": "Der gespeicherte Schlüssel kann nicht entschlüsselt werden",
+    "No key stored": "Kein Schlüssel gespeichert",
+    "Enter the key again.": "Gib den Schlüssel erneut ein."
 }

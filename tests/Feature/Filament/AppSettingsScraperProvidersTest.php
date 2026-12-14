@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Once;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Fakes\FakeNestedSecretScraperProvider;
 use Tests\Fakes\FakeSecretScraperProvider;
 use Tests\TestCase;
@@ -166,7 +167,9 @@ class AppSettingsScraperProvidersTest extends TestCase
     public function test_a_nested_secret_with_closure_conditions_renders_and_gets_the_keep_hint(): void
     {
         $this->useNestedProvider();
-        SettingsHelper::setSetting('integrated_services', ['scraper_providers' => ['fake_provider' => ['enabled' => true, 'mode' => 'live']]]);
+        SettingsHelper::setSetting('integrated_services', ['scraper_providers' => ['fake_provider' => [
+            'enabled' => true, 'mode' => 'live', 'api_key' => Crypt::encryptString('nested-secret'),
+        ]]]);
         $this->flushSettings();
 
         Livewire::test(AppSettingsPage::class)
@@ -198,5 +201,40 @@ class AppSettingsScraperProvidersTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame('nested-secret', Crypt::decryptString((string) $this->storedKey()));
+    }
+
+    /**
+     * @return array<string, array{0: string|null, 1: string, 2: string|null}>
+     */
+    public static function storedStates(): array
+    {
+        return [
+            'nothing stored' => [null, 'No key stored', null],
+            'a key stored' => ['encrypt', 'Key stored', 'Leave blank to keep the current key.'],
+            'a key the app key cannot decrypt' => ['not-encrypted', 'Stored key cannot be decrypted', 'Enter the key again.'],
+        ];
+    }
+
+    #[DataProvider('storedStates')]
+    public function test_a_secret_field_shows_whether_a_key_is_stored(?string $stored, string $hint, ?string $helperText): void
+    {
+        $value = $stored === 'encrypt' ? Crypt::encryptString('secret-1') : $stored;
+        SettingsHelper::setSetting('integrated_services', ['scraper_providers' => ['fake_provider' => ['enabled' => true, 'api_key' => $value]]]);
+        $this->flushSettings();
+
+        $page = Livewire::test(AppSettingsPage::class)->assertSee($hint);
+
+        if ($helperText !== null) {
+            $page->assertSee($helperText);
+        } else {
+            $page->assertDontSee('Leave blank to keep the current key.');
+        }
+
+        foreach (array_diff(['No key stored', 'Key stored', 'Stored key cannot be decrypted'], [$hint]) as $other) {
+            // "Key stored" is part of "No key stored", so compare whole hints only.
+            if (! str_contains($hint, $other)) {
+                $page->assertDontSee($other);
+            }
+        }
     }
 }

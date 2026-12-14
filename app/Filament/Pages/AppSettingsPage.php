@@ -764,8 +764,8 @@ class AppSettingsPage extends SettingsPage
     }
 
     /**
-     * Mask secret inputs and tell the user a blank value keeps the stored one. A
-     * field's own helper text is kept before that hint. A required secret is
+     * Mask secret inputs, show whether a value is stored, and tell the user a blank
+     * value keeps the stored one. A field's own helper text is kept before that hint. A required secret is
      * required only while nothing is stored for it, because the form is filled
      * with a blank value and a blank value keeps the stored one. Inputs inside
      * layout components, such as a Section, are prepared too.
@@ -803,7 +803,6 @@ class AppSettingsPage extends SettingsPage
         $ownRequired = (fn (): bool|Closure => $this->isRequired)->call($field);
         /** @var string|Htmlable|Closure|null $ownHelperText */
         $ownHelperText = (fn (): string|Htmlable|Closure|null => $this->helperText)->call($field);
-        $keepHint = __('Leave blank to keep the current key.');
 
         if ($ownRequired !== false) {
             $field->required(fn (TextInput $component): bool => (bool) $component->evaluate($ownRequired) && blank(
@@ -811,15 +810,57 @@ class AppSettingsPage extends SettingsPage
             ));
         }
 
-        $field->password()->revealable()->helperText(function (TextInput $component) use ($ownHelperText, $keepHint): string|Htmlable {
+        // The stored value is never sent to the form, so a hint says whether one exists.
+        // A hint that the provider set is kept.
+        if ((fn (): string|Htmlable|Closure|null => $this->hint)->call($field) === null) {
+            $field
+                ->hint(fn (): string => match (self::storedSecretState($providerKey, $fieldName)) {
+                    'stored' => __('Key stored'),
+                    'undecryptable' => __('Stored key cannot be decrypted'),
+                    default => __('No key stored'),
+                })
+                ->hintIcon(fn (): ?string => match (self::storedSecretState($providerKey, $fieldName)) {
+                    'stored' => Icons::Success->value,
+                    'undecryptable' => Icons::Warning->value,
+                    default => null,
+                })
+                ->hintColor(fn (): string => match (self::storedSecretState($providerKey, $fieldName)) {
+                    'stored' => 'success',
+                    'undecryptable' => 'danger',
+                    default => 'gray',
+                });
+        }
+
+        $field->password()->revealable()->helperText(function (TextInput $component) use ($ownHelperText, $providerKey, $fieldName): string|Htmlable|null {
             $text = $component->evaluate($ownHelperText);
+            $stateHint = match (self::storedSecretState($providerKey, $fieldName)) {
+                'stored' => __('Leave blank to keep the current key.'),
+                'undecryptable' => __('Enter the key again.'),
+                default => null,
+            };
 
             return match (true) {
-                $text instanceof Htmlable => new HtmlString($text->toHtml().' '.e($keepHint)),
-                filled($text) => $text.' '.$keepHint,
-                default => $keepHint,
+                $stateHint === null => $text,
+                $text instanceof Htmlable => new HtmlString($text->toHtml().' '.e($stateHint)),
+                filled($text) => $text.' '.$stateHint,
+                default => $stateHint,
             };
         });
+    }
+
+    /**
+     * Whether a secret setting of a provider is stored: `stored`, `undecryptable`
+     * (stored, but the app key cannot decrypt it) or `missing`.
+     */
+    protected static function storedSecretState(string $providerKey, string $fieldName): string
+    {
+        $stored = data_get(IntegrationHelper::getScraperProviderSettings($providerKey), $fieldName);
+
+        return match (true) {
+            ! is_string($stored) || blank($stored) => 'missing',
+            SecretSettingsHelper::decrypt($stored) === null => 'undecryptable',
+            default => 'stored',
+        };
     }
 
     protected function getSearXngSettings(): Section
