@@ -23,6 +23,44 @@ is `10` seconds.
 **Max scrape attempts** - If the scraper fails to fetch the page, it will retry
 this amount of times. The default is `3` attempts.
 
+## Scraper providers
+
+Only an admin can see this part. A scraper provider is a paid or self-hosted
+service that gets the product page for PriceBuddy, for a site that blocks the
+normal HTTP and browser services. Go to **Settings > Scraping** to manage them.
+See [Scraper providers](/stores.html#scraper-providers) for the services you can
+add and how stores use them.
+
+**The provider list** - Each row is one provider you have added. It shows the
+name you gave it, the kind of service, and one detail that tells similar
+providers apart, such as the endpoint host of a fetch API or the host and port of
+a proxy. On the right it shows how many stores use the provider, a switch to turn
+it on or off, and a menu with **Edit** and **Delete**. A problem, such as a key
+that cannot be decrypted or a missing setting, shows under the name.
+
+**Add a provider** - Click **Add provider** to open the catalogue. Search by
+name, or use the chips to show only fetch APIs, proxies, product data services or
+free and self-hosted services. Click **Add** next to a service, give the
+provider a name, fill in its settings and save. The provider is on by default.
+
+**Several providers of one kind** - You can add the same kind of service more
+than once, for example two custom fetch APIs or two proxies. Give each its own
+name so you can tell them apart when you pick one for a store. The catalogue
+shows how many of each kind you have added.
+
+**Edit** - Open **Edit** from the row menu to rename a provider or change its
+settings. Renaming does not affect the stores that use it. Keys and passwords
+show as empty when you edit. Leave the field empty to keep the stored value, or
+type a new one to replace it.
+
+**Turn on or off** - The switch saves straight away. Turning off a provider that
+stores use is allowed, but those stores fail to scrape until you turn it on
+again.
+
+**Delete** - You cannot delete a provider while any store uses it. The message
+says how many stores use it. Change those stores to another scraper service
+first, then delete the provider.
+
 ## Locale
 
 This is default locale settings for the app, it's primary use is for the scraper

@@ -51,6 +51,8 @@ Example request:
 }
 ```
 
+`scraper_service` takes `http`, `api` or the key of a [scraper provider](/stores.html#scraper-providers) your admin added.
+
 The response shape is:
 
 ```json

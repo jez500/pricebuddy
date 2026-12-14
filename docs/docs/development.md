@@ -114,10 +114,11 @@ CI then builds the app image for `linux/amd64` and `linux/arm64`. It publishes t
 
 ## Writing a scraper provider
 
-A scraper provider is the way PriceBuddy adds a service that fetches product
-pages, such as a scraping API or a proxy. Admins turn providers on under
-**Settings > Scraping > Scraper providers**, and then pick them as the scraper
-service of a store. See [Scraper providers](/stores.html#scraper-providers) for
+A scraper provider class is a provider type: it describes a kind of service that
+fetches product pages, such as a scraping API or a proxy. Admins add instances of
+a type under **Settings > Scraping > Scraper providers**. Each instance is a
+database row with its own name, key and settings, and a store picks an instance
+as its scraper service. See [Scraper providers](/stores.html#scraper-providers) for
 how they work for users.
 
 The code is in `app/Services/Scrapers/Providers`.
@@ -226,15 +227,16 @@ already registered.
 ### Testing a provider
 
 Tests never call a live vendor API. Fake the HTTP client with `Http::fake()`,
-turn the provider on with test settings, and check the request and the result.
-Secret settings are stored encrypted, so encrypt the key as the settings page
-does:
+create an enabled instance of the type with test settings, and check the request
+and the result. Secret settings are stored encrypted, so encrypt the key as the
+settings form does:
 
 ```php
-SettingsHelper::$settings = ['integrated_services' => ['scraper_providers' => [
-    'scraperapi' => ['enabled' => true, 'api_key' => Crypt::encryptString('test-key')],
-]]];
-Once::flush();
+ScraperProviderInstance::factory()->type('scraperapi')->enabled()->create([
+    'key' => 'scraperapi',
+    'name' => 'ScraperAPI',
+    'settings' => ['api_key' => Crypt::encryptString('test-key')],
+]);
 
 Http::preventStrayRequests();
 Http::fake(['api.scraperapi.com*' => Http::response('<html>...</html>', 200)]);
@@ -245,6 +247,5 @@ $html = $provider->makeScraper()->setUrl('https://shop.example.com/p/1')->get()-
 Http::assertSent(fn (Request $request): bool => $request['api_key'] === 'test-key');
 ```
 
-Reset `SettingsHelper::$settings` and call `Once::flush()` in `tearDown()`. Use
-the `RefreshDatabase` trait. `tests/Unit/Services/Scrapers/Presets/FetchApiPresetsTest.php`
+Use the `RefreshDatabase` trait. `tests/Unit/Services/Scrapers/Presets/FetchApiPresetsTest.php`
 is a full example.
