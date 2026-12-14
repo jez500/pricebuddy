@@ -89,7 +89,17 @@ class ScavioProvider extends ProductApiProvider
 
     protected function docsUrl(): ?string
     {
-        return 'https://scavio.dev';
+        return self::WEBSITE;
+    }
+
+    protected function pricingUrl(): ?string
+    {
+        return 'https://scavio.dev/pricing';
+    }
+
+    protected function signupUrl(): ?string
+    {
+        return 'https://scavio.dev/signup';
     }
 
     public function settingsFields(): array
