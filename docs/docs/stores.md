@@ -789,7 +789,10 @@ JSON by clicking the "Share" button. You can then give this JSON to others and t
 can import it into their PriceBuddy instance.
 
 An export includes the key of the store's scraper service and the provider it uses,
-such as ScrapingBee. When you import a store, it keeps that scraper service only
+such as ScrapingBee. A built-in service, `http` or `api`, is always kept on import
+and shows no warning. The rules below apply only to provider keys.
+
+When you import a store, it keeps its provider only
 when your PriceBuddy has an instance with the same key and the same provider. In
 every other case, such as a key you do not have or a different provider, the store
 uses the default HTTP service and shows a warning that names the missing provider.

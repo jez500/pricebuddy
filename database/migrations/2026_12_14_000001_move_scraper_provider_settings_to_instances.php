@@ -11,22 +11,36 @@ return new class extends Migration
 {
     /**
      * A saved provider block becomes an instance row when it is enabled, is
-     * configured, or a store uses its key. The other blocks were never set up and are
-     * dropped. The row key and type are the old block key,
+     * configured, holds a stored secret, or a store uses its key. The other blocks
+     * were never set up and are dropped. The row key and type are the old block key,
      * so stores that reference the key keep working. Secrets are
      * already ciphertext and are copied as they are. A block whose key already has a
      * row is skipped, so the migration is safe to run again.
+     *
+     * A store that points at a type key gets a row even when no block was saved.
      */
     public function up(): void
     {
+        $registry = app(ScraperProviderRegistry::class);
         $services = SettingsHelper::getSetting('integrated_services', []);
 
-        if (! is_array($services) || ! array_key_exists('scraper_providers', $services)) {
-            return;
+        if (is_array($services) && array_key_exists('scraper_providers', $services)) {
+            $this->moveBlocks($registry, $services['scraper_providers']);
         }
 
-        $blocks = $services['scraper_providers'];
-        $registry = app(ScraperProviderRegistry::class);
+        $this->createRowsForStoreTypeKeys($registry);
+
+        if (is_array($services) && array_key_exists('scraper_providers', $services)) {
+            unset($services['scraper_providers']);
+            SettingsHelper::setSetting('integrated_services', $services);
+        }
+    }
+
+    /**
+     * Create a row for each saved block that was set up.
+     */
+    protected function moveBlocks(ScraperProviderRegistry $registry, mixed $blocks): void
+    {
 
         foreach (is_array($blocks) ? $blocks : [] as $key => $block) {
             $type = $registry->type((string) $key);
@@ -52,7 +66,11 @@ return new class extends Migration
                 'settings' => $block,
             ]))->isConfigured();
 
-            if (! $enabled && ! $configured && ! Store::query()->where('settings->scraper_service', $key)->exists()) {
+            // A stored secret proves the block was set up, even when the current
+            // APP_KEY cannot decrypt it and the type therefore looks unconfigured.
+            $hasSecret = collect($type->secretFields())->contains(fn (string $field): bool => filled($block[$field] ?? null));
+
+            if (! $enabled && ! $configured && ! $hasSecret && ! Store::query()->where('settings->scraper_service', $key)->exists()) {
                 continue;
             }
 
@@ -64,11 +82,6 @@ return new class extends Migration
                 'settings' => $block,
             ]);
         }
-
-        $this->createRowsForStoreTypeKeys($registry);
-
-        unset($services['scraper_providers']);
-        SettingsHelper::setSetting('integrated_services', $services);
     }
 
     /**

@@ -115,6 +115,34 @@ class MoveScraperProviderSettingsTest extends TestCase
         $this->assertFalse(ScraperProviderInstance::where('key', 'scrapingbee')->firstOrFail()->enabled);
     }
 
+    public function test_a_disabled_block_with_an_undecryptable_secret_is_kept(): void
+    {
+        $settings = ['endpoint' => 'https://fetch.example/read', 'api_key' => 'not-valid-ciphertext'];
+        SettingsHelper::setSetting('integrated_services', [
+            'scraper_providers' => [
+                'custom_fetch_api' => ['enabled' => false, ...$settings],
+            ],
+        ]);
+
+        $this->runMigration();
+
+        $row = ScraperProviderInstance::where('key', 'custom_fetch_api')->firstOrFail();
+        $this->assertFalse($row->enabled);
+        $this->assertEquals($settings, $row->settings);
+    }
+
+    public function test_a_store_on_a_type_key_gets_a_row_when_no_block_was_ever_saved(): void
+    {
+        Store::factory()->create(['settings' => ['scraper_service' => 'scrapingbee']]);
+        $services = ['searxng' => ['url' => 'https://s.example']];
+        SettingsHelper::setSetting('integrated_services', $services);
+
+        $this->runMigration();
+
+        $this->assertFalse(ScraperProviderInstance::where('key', 'scrapingbee')->firstOrFail()->enabled);
+        $this->assertSame($services, SettingsHelper::getSetting('integrated_services'));
+    }
+
     public function test_a_disabled_unconfigured_block_that_a_store_uses_is_kept(): void
     {
         Store::factory()->create(['settings' => ['scraper_service' => 'scrapingbee']]);

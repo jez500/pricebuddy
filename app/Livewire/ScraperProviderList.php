@@ -147,9 +147,7 @@ class ScraperProviderList extends Component implements HasActions, HasForms
 
                 $type = $this->typeFor($arguments['type'] ?? null);
 
-                ScraperProviderInstance::query()->create([
-                    'key' => ScraperProviderInstance::nextKeyFor($type->typeKey()),
-                    'type' => $type->typeKey(),
+                ScraperProviderInstance::createWithNextKey($type->typeKey(), [
                     'name' => $data['name'],
                     'enabled' => (bool) ($data['enabled'] ?? false),
                     'settings' => ScraperProviderFields::prepareSecrets($type, $data['settings'] ?? [], []),

@@ -121,7 +121,7 @@ class FetchApiScraper extends AbstractWebScraper
     public function requestCacheKey(): string
     {
         $fingerprint = [
-            'endpoint' => $this->splitEndpoint($this->provider->endpoint())[0],
+            'endpoint' => $this->splitEndpoint($this->provider->endpoint()),
             'method' => strtoupper($this->provider->method()),
             'request_format' => $this->provider->requestFormat(),
             'url_param' => $this->provider->urlParam(),

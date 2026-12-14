@@ -6,8 +6,10 @@ use App\Models\ScraperProviderInstance;
 use App\Services\Scrapers\Providers\Presets\CustomProxyProvider;
 use App\Services\Scrapers\Providers\Presets\ScrapingBeeProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ScraperProviderInstancesTest extends TestCase
@@ -93,6 +95,48 @@ class ScraperProviderInstancesTest extends TestCase
         $this->assertSame('bee', $bound->instance()->key);
         $this->assertNull($registry->type('scrapingbee')->instance());
         $this->assertSame('k', $bound->setting('api_key'));
+    }
+
+    public function test_get_does_not_query_for_a_built_in_service(): void
+    {
+        DB::enableQueryLog();
+
+        $this->assertNull(resolve(ScraperProviderRegistry::class)->get('http'));
+        $this->assertNull(resolve(ScraperProviderRegistry::class)->get('api'));
+        $this->assertSame([], DB::getQueryLog());
+    }
+
+    public function test_create_with_next_key_retries_when_a_concurrent_create_takes_the_key(): void
+    {
+        $raced = false;
+        ScraperProviderInstance::creating(function (ScraperProviderInstance $instance) use (&$raced): void {
+            if (! $raced) {
+                $raced = true;
+                DB::table('scraper_provider_instances')->insert([
+                    'key' => $instance->key,
+                    'type' => 'scrapingbee',
+                    'name' => 'Other admin',
+                    'enabled' => false,
+                    'settings' => '[]',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        });
+
+        $instance = ScraperProviderInstance::createWithNextKey('scrapingbee', ['name' => 'Bee AU', 'enabled' => false, 'settings' => []]);
+
+        $this->assertSame('scrapingbee_2', $instance->key);
+        $this->assertSame(['scrapingbee', 'scrapingbee_2'], ScraperProviderInstance::orderBy('key')->pluck('key')->all());
+    }
+
+    public function test_create_with_next_key_does_not_retry_a_duplicate_name(): void
+    {
+        ScraperProviderInstance::factory()->type('scrapingbee')->create(['name' => 'Bee']);
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        ScraperProviderInstance::createWithNextKey('scrapingbee', ['name' => 'Bee', 'enabled' => false, 'settings' => []]);
     }
 
     public function test_the_registry_reads_the_table_on_each_call(): void

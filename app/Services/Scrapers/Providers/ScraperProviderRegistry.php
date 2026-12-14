@@ -85,6 +85,11 @@ class ScraperProviderRegistry
      */
     public function get(string $key): ?ScraperProvider
     {
+        // A built-in service such as `http` never binds, so it needs no query.
+        if (in_array($key, ScraperServicesEnum::values(), true)) {
+            return null;
+        }
+
         $instance = ScraperProviderInstance::query()->where('key', $key)->first();
 
         return $instance === null ? null : $this->bind($instance);
