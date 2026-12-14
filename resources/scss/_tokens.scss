@@ -107,6 +107,12 @@
     font-feature-settings: "tnum" 1, "cv11" 1;
 }
 
+// Inter's tabular figures also widen the hyphen, so "All-in-one" opens up.
+// Product names are words, not columns of numbers: keep proportional figures there.
+.fi-body :is(.pb-card__title, .pb-list-product__title, .pb-compare-modal__title, .pb-product-head, .pb-verdict__headline) {
+    font-feature-settings: "cv11" 1;
+}
+
 .fi-body.fi-panel-admin {
     background-color: var(--pb-bg);
 }
