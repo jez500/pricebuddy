@@ -1,0 +1,88 @@
+<?php
+
+namespace Tests\Feature\Migrations;
+
+use App\Models\ScraperProviderInstance;
+use App\Services\Helpers\SettingsHelper;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
+use Tests\TestCase;
+
+class MoveScraperProviderSettingsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function runMigration(): void
+    {
+        $migration = require database_path('migrations/2026_12_14_000001_move_scraper_provider_settings_to_instances.php');
+        $migration->up();
+    }
+
+    public function test_each_provider_block_becomes_an_instance_with_its_old_key(): void
+    {
+        $cipher = Crypt::encryptString('bee-key');
+        SettingsHelper::setSetting('integrated_services', [
+            'searxng' => ['url' => 'https://s.example'],
+            'scraper_providers' => [
+                'scrapingbee' => ['enabled' => true, 'api_key' => $cipher],
+                'custom_proxy' => ['enabled' => false, 'host' => 'p.example', 'port' => '8080'],
+            ],
+        ]);
+
+        $this->runMigration();
+
+        $bee = ScraperProviderInstance::where('key', 'scrapingbee')->firstOrFail();
+        $this->assertSame('scrapingbee', $bee->type);
+        $this->assertSame('ScrapingBee', $bee->name);
+        $this->assertTrue($bee->enabled);
+        $this->assertSame($cipher, $bee->settings['api_key']);
+        $this->assertArrayNotHasKey('enabled', $bee->settings);
+        $this->assertFalse(ScraperProviderInstance::where('key', 'custom_proxy')->firstOrFail()->enabled);
+        $this->assertSame(['searxng' => ['url' => 'https://s.example']], SettingsHelper::getSetting('integrated_services'));
+    }
+
+    public function test_a_block_of_an_unregistered_type_is_skipped(): void
+    {
+        Log::spy();
+        SettingsHelper::setSetting('integrated_services', [
+            'scraper_providers' => [
+                'removed_type' => ['enabled' => true, 'api_key' => 'x'],
+            ],
+        ]);
+
+        $this->runMigration();
+
+        $this->assertSame(0, ScraperProviderInstance::count());
+        Log::shouldHaveReceived('warning')->once();
+        $this->assertArrayNotHasKey('scraper_providers', SettingsHelper::getSetting('integrated_services'));
+    }
+
+    public function test_it_runs_when_no_provider_was_ever_saved(): void
+    {
+        SettingsHelper::setSetting('integrated_services', []);
+
+        $this->runMigration();
+
+        $this->assertSame(0, ScraperProviderInstance::count());
+    }
+
+    public function test_it_skips_a_block_whose_key_already_has_an_instance(): void
+    {
+        ScraperProviderInstance::factory()->create([
+            'key' => 'scrapingbee',
+            'type' => 'scrapingbee',
+            'name' => 'Existing',
+        ]);
+        SettingsHelper::setSetting('integrated_services', [
+            'scraper_providers' => [
+                'scrapingbee' => ['enabled' => true, 'api_key' => 'x'],
+            ],
+        ]);
+
+        $this->runMigration();
+
+        $this->assertSame(1, ScraperProviderInstance::count());
+        $this->assertSame('Existing', ScraperProviderInstance::where('key', 'scrapingbee')->firstOrFail()->name);
+    }
+}
