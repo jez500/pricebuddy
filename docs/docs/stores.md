@@ -623,8 +623,10 @@ are not converted.
 
 Scraped pages stay cached for the [scrape cache ttl](/settings.html) (12 hours
 by default), and the container currency is not part of the cache key. If you
-change `ALIEXPRESS_CURRENCY` later, run `php artisan cache:clear` in the
-PriceBuddy container, or cached pages keep saving the old currency. A
+change `ALIEXPRESS_CURRENCY` later, first recreate the proxy container with
+the new value, then run `php artisan cache:clear` in the PriceBuddy container.
+In the other order, a scrape can cache a page from the old container, and
+cached pages keep saving the old currency. A
 `currency` in **Extra params** or in the store options is part of the cache
 key, so changing it needs no clearing.
 
