@@ -615,10 +615,23 @@ When the container runs, set the custom fetch API like this:
 | Each request costs money | Off |
 
 The proxy returns prices in `ALIEXPRESS_CURRENCY` (EUR by default), and
-PriceBuddy saves each price in the store currency without converting it. Set
-`ALIEXPRESS_CURRENCY` on the container to the currency of your AliExpress store,
-or add `currency=USD` (with your store currency) to **Extra params**. If you
-change the store currency instead, prices saved before are not converted.
+PriceBuddy saves each price in the store currency without converting it, so the
+two must match. Set `ALIEXPRESS_CURRENCY` on the container to the currency of
+your AliExpress store, or add `currency=USD` (with your store currency) to
+**Extra params**. If you change the store currency instead, prices saved before
+are not converted.
+
+Scraped pages stay cached for the [scrape cache ttl](/settings.html) (12 hours
+by default), and the container currency is not part of the cache key. If you
+change `ALIEXPRESS_CURRENCY` later, run `php artisan cache:clear` in the
+PriceBuddy container, or cached pages keep saving the old currency. A
+`currency` in **Extra params** or in the store options is part of the cache
+key, so changing it needs no clearing.
+
+If you have AliExpress stores with different currencies, do not put `currency`
+in **Extra params**, because it applies to every store. Add `currency` to
+**Allowed store options** instead, and set it in the
+[provider options](#provider-options) of each store, for example `currency=USD`.
 
 Then edit your AliExpress store: pick **Custom fetch API** as the scraper
 service, and set the title, price, image and availability strategies to
