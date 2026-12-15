@@ -10,7 +10,7 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     container:
-      image: jez500/pricebuddy-tests-8.4:latest
+      image: jez500/pricebuddy-tests-8.5:latest
 
     services:
       mysql:

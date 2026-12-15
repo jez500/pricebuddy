@@ -73,8 +73,8 @@ PriceBuddy uses three Docker images:
 
 | Image | Dockerfile | Built by |
 |---|---|---|
-| `jez500/pricebuddy-base-8.4` | `docker/base.dockerfile` | Hand |
-| `jez500/pricebuddy-tests-8.4` | `docker/tests.dockerfile` | Hand |
+| `jez500/pricebuddy-base-8.5` | `docker/base.dockerfile` | Hand |
+| `jez500/pricebuddy-tests-8.5` | `docker/tests.dockerfile` | Hand |
 | `jez500/pricebuddy` | `docker/php.dockerfile` | CI, when a `v*` tag is pushed |
 
 The tests image starts from the base image, and the app image starts from both. Rebuild the base image and then the tests image when the PHP version changes.
@@ -85,9 +85,9 @@ Build each image for `linux/amd64` and `linux/arm64`. Use the `native` buildx bu
 
 ```shell
 docker buildx build --builder native --platform linux/amd64,linux/arm64 --pull \
-  -f docker/base.dockerfile -t jez500/pricebuddy-base-8.4:latest --push docker
+  -f docker/base.dockerfile -t jez500/pricebuddy-base-8.5:latest --push docker
 docker buildx build --builder native --platform linux/amd64,linux/arm64 --pull \
-  -f docker/tests.dockerfile -t jez500/pricebuddy-tests-8.4:latest --push docker
+  -f docker/tests.dockerfile -t jez500/pricebuddy-tests-8.5:latest --push docker
 ```
 
 If you do not have a `native` builder, use `--builder multiplatform` instead. That builder uses QEMU for the architecture that your machine does not have, so the build is slower.

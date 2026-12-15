@@ -123,7 +123,7 @@ services:
     services:
       command: "/docker-entrypoint-api.sh"
   node:
-    type: node:20
+    type: node:24
   tests_db:
     type: laravel-mysql
     creds:
