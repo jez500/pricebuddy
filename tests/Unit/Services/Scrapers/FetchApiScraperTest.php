@@ -499,6 +499,17 @@ class FetchApiScraperTest extends TestCase
         $this->assertNotSame($us->requestCacheKey(), $gb->requestCacheKey());
     }
 
+    public function test_options_change_the_cache_key_when_the_endpoint_query_is_not_utf8(): void
+    {
+        $provider = $this->makeProvider(['endpoint' => 'https://api.test/v1?token=%E9', 'store_option_keys' => ['country_code']]);
+        $us = $provider->makeScraper()->from(self::TARGET)->setOptions(['country_code' => 'us']);
+        $gb = $provider->makeScraper()->from(self::TARGET)->setOptions(['country_code' => 'gb']);
+        $this->assertInstanceOf(FetchApiScraper::class, $us);
+        $this->assertInstanceOf(FetchApiScraper::class, $gb);
+
+        $this->assertNotSame($us->requestCacheKey(), $gb->requestCacheKey());
+    }
+
     public function test_an_api_redirect_is_an_error_and_is_not_followed(): void
     {
         $options = [];
