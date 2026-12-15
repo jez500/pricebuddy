@@ -97,7 +97,7 @@
 // Underlined tabs: the product page tabs, and the tabs of the edit and settings
 // forms. Form tabs are not contained, so the sections below them are the cards.
 .fi-body .product-view .pb-product-tabs.fi-tabs,
-.fi-body .fi-fo-tabs:not(.fi-contained) > .fi-tabs {
+.fi-body .fi-sc-tabs:not(.fi-contained) > .fi-tabs {
     margin-inline: 0;
     padding: 0;
     gap: 0;
@@ -125,12 +125,12 @@
             font-weight: 500;
         }
 
-        .fi-tabs-item-icon {
+        > .fi-icon {
             color: var(--pb-muted);
         }
 
         &:hover .fi-tabs-item-label,
-        &:hover .fi-tabs-item-icon {
+        &:hover > .fi-icon {
             color: var(--pb-text);
         }
 
@@ -140,7 +140,7 @@
                 font-weight: 600;
             }
 
-            .fi-tabs-item-icon {
+            > .fi-icon {
                 color: var(--pb-brand);
             }
 

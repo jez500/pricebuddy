@@ -5,18 +5,39 @@ namespace Tests\Unit;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The app's Tailwind build loads after Filament's CSS. Its preflight sets the
- * font on `html`, so the build must use the font that the panel configures.
+ * The panel font must apply to the whole app. The only Tailwind build is the
+ * panel theme, which imports Filament's theme. Filament's theme sets the sans
+ * font to the font that the panel configures. The app's Sass build must not
+ * add a second Tailwind preflight, because that preflight would reset the font.
  */
 class TailwindFontConfigTest extends TestCase
 {
-    public function test_the_sans_font_starts_with_the_panel_font(): void
+    private function read(string $path): string
     {
-        $config = (string) file_get_contents(dirname(__DIR__, 2).'/tailwind.config.js');
+        return (string) file_get_contents(dirname(__DIR__, 2).'/'.$path);
+    }
 
-        $this->assertMatchesRegularExpression(
-            "/sans:\s*\[\s*'var\(--font-family,\s*ui-sans-serif\)'\s*,\s*\.\.\.defaultTheme\.fontFamily\.sans\s*\]/",
-            $config,
+    public function test_the_theme_imports_the_filament_theme(): void
+    {
+        $this->assertStringContainsString(
+            "@import '../../../../vendor/filament/filament/resources/css/theme.css';",
+            $this->read('resources/css/filament/admin/theme.css'),
         );
+    }
+
+    public function test_the_filament_theme_uses_the_panel_font(): void
+    {
+        $this->assertMatchesRegularExpression(
+            '/--font-sans:\s*var\(--font-family\)/',
+            $this->read('vendor/filament/filament/resources/css/index.css'),
+        );
+    }
+
+    public function test_the_sass_build_has_no_tailwind_preflight(): void
+    {
+        $scss = $this->read('resources/scss/app.scss');
+
+        $this->assertStringNotContainsString('@tailwind', $scss);
+        $this->assertStringNotContainsString('tailwindcss', $scss);
     }
 }

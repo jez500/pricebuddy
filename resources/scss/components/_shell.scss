@@ -27,7 +27,7 @@
         background-color: var(--pb-nav-tint);
     }
 
-    .fi-sidebar-group-button {
+    .fi-sidebar-group-btn {
         padding: 0 .75rem;
         margin-bottom: .375rem;
     }
@@ -45,7 +45,7 @@
         row-gap: 2px;
     }
 
-    .fi-sidebar-item-button {
+    .fi-sidebar-item-btn {
         min-height: 40px;
         padding: 0 .75rem;
         border-radius: var(--pb-radius-control);
@@ -70,7 +70,7 @@
         color: var(--pb-text-2);
     }
 
-    .fi-sidebar-item.fi-active > .fi-sidebar-item-button {
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
         background-color: var(--pb-nav-active);
 
         .fi-sidebar-item-label {
@@ -177,7 +177,7 @@
     .fi-input-wrp-prefix {
         color: var(--pb-muted);
 
-        .fi-input-wrp-icon { color: var(--pb-muted); }
+        .fi-icon { color: var(--pb-muted); }
     }
 
     .fi-input {

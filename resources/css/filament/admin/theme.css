@@ -1,0 +1,20 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@plugin '@tailwindcss/typography';
+
+@source '../../../../app/**/*.php';
+@source '../../../../resources/views/**/*.blade.php';
+
+/*
+  Tailwind CSS 4 sets the default border colour to `currentcolor`. Keep the
+  Tailwind CSS 3 default, so a bare `border` class in a custom view stays grey.
+*/
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentcolor);
+    }
+}

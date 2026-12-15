@@ -1,16 +1,15 @@
 
-.fi-wi-stats-overview-stat-description-icon,
 .fi-wi-stats-overview-stat-description {
     margin-bottom: .5rem;
 }
 
 // Dark text on the light teal of primary buttons in dark mode. Toggle buttons
 // are <label> elements: only the selected one is teal, so only it gets dark text.
-.dark .fi-btn-color-primary:not(label) .fi-btn-icon,
-.dark .fi-btn-color-primary:not(label),
-.dark input:checked + label.fi-btn-color-primary,
-.dark input:checked + label.fi-btn-color-primary .fi-btn-icon {
-    color: rgba(var(--gray-950), var(--tw-bg-opacity, 1)) !important;
+.dark .fi-btn.fi-color-primary:not(label) .fi-icon,
+.dark .fi-btn.fi-color-primary:not(label),
+.dark input:checked + label.fi-btn.fi-color-primary,
+.dark input:checked + label.fi-btn.fi-color-primary .fi-icon {
+    color: var(--gray-950) !important;
 }
 
 // In light mode, white on teal-600 is 3.7:1, and teal-600 text on white is too.
@@ -21,15 +20,15 @@ html:not(.dark) {
     --primary-600: var(--primary-700);
 }
 
-html:not(.dark) .fi-btn-color-primary:not(label):hover {
-    background-color: rgba(var(--primary-800), 1);
+html:not(.dark) .fi-btn.fi-color-primary:not(label):hover {
+    background-color: var(--primary-800);
 }
 
 // The selected toggle uses the brand teal-700 instead, also on hover.
-html:not(.dark) input:checked + label.fi-btn-color-primary {
-    background-color: rgba(var(--primary-700), 1);
+html:not(.dark) input:checked + label.fi-btn.fi-color-primary {
+    background-color: var(--primary-700);
 
-    &:hover { background-color: rgba(var(--primary-700), 1); }
+    &:hover { background-color: var(--primary-700); }
 }
 
 .product-view-image .fi-section-content {
@@ -108,8 +107,7 @@ html:not(.dark) input:checked + label.fi-btn-color-primary {
             }
 
             // A gray action uses the body ink, so it does not look disabled.
-            .fi-btn-color-gray,
-            .fi-btn-color-gray .fi-btn-label {
+            .fi-btn.fi-color-gray {
                 color: var(--pb-text);
             }
         }
