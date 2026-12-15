@@ -622,13 +622,10 @@ your AliExpress store, or add `currency=USD` (with your store currency) to
 are not converted.
 
 Scraped pages stay cached for the [scrape cache ttl](/settings.html) (12 hours
-by default), and the container currency is not part of the cache key. If you
-change `ALIEXPRESS_CURRENCY` later, first recreate the proxy container with
-the new value, then run `php artisan cache:clear` in the PriceBuddy container.
-In the other order, a scrape can cache a page from the old container, and
-cached pages keep saving the old currency. A
-`currency` in **Extra params** or in the store options is part of the cache
-key, so changing it needs no clearing.
+by default), and the container currency is not part of the cache key. To change
+the currency later, do not change `ALIEXPRESS_CURRENCY`: add `currency` to
+**Extra params** or to the store options instead. It is part of the cache key,
+so pages cached in the old currency are not used again.
 
 If you have AliExpress stores with different currencies, do not put `currency`
 in **Extra params**, because it applies to every store. Add `currency` to
