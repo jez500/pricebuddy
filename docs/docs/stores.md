@@ -532,20 +532,27 @@ gets the product data without a page. Use one for a site that blocks the
 [HTTP and browser services](#scraper-service). Providers are off until an admin
 turns them on.
 
-### Turn a provider on
+### Add a provider
 
 1. Go to **Settings > Scraping > Scraper providers**. Only an admin can see it.
-2. Turn on **Enabled** for the provider and fill in its fields. A provider stays
-   off until its required fields are filled.
-3. Save. The provider now shows in the **Scraper service** list of every store.
+2. Click **Add provider** and pick a service from the catalogue.
+3. Give the provider a name and fill in its fields. A provider stays off until
+   its required fields are filled.
+4. Click **Add provider**. The provider now shows in the **Scraper service** list
+   of every store, under the name you gave it.
+
+You can add the same kind of service more than once, for example two custom
+fetch APIs with different endpoints. Each one has its own name, settings and
+switch. See [Settings](/settings.html#scraper-providers) for the provider list,
+editing, the switch and deleting.
 
 PriceBuddy encrypts keys and passwords before it saves them. When you open the
 settings again the field is empty. Leave it empty to keep the stored key, or type
 a new value to replace it.
 
-### Providers
+### Kinds of provider
 
-| Provider | Type | What it needs |
+| Service | Kind | What it needs |
 |---|---|---|
 | ScrapingBee | Fetch API | API key |
 | ZenRows | Fetch API | API key |
@@ -621,15 +628,16 @@ check the vendor docs before you use it.
 
 ### Use a provider for a store
 
-Edit the store and pick the provider as the **Scraper service**. Only providers
-that are on are listed. A store that already uses a provider that is later turned
-off keeps showing it as "not enabled", and its scrapes fail with a clear error until
-you turn the provider on again.
+Edit the store and pick the provider by its name as the **Scraper service**. Only
+providers that are on are listed. A store that already uses a provider that is
+later turned off keeps showing it as "not enabled", and its scrapes fail with a
+clear error until you turn the provider on again. You cannot delete a provider
+that a store uses.
 
 API keys are stored encrypted with the app key (`APP_KEY`). If the app key
 changes, the stored keys cannot be decrypted. The provider still shows as on,
 but its scrapes fail with an error that asks you to enter the API key again.
-Enter the key again in **Settings > Scraping > Scraper providers** and save.
+Edit the provider in **Settings > Scraping > Scraper providers**, enter the key again and save.
 
 #### Provider options
 
@@ -779,6 +787,23 @@ The API reads and writes the hints as `settings.ai_hints`.
 If you create a store and want to share it with others, you can export the store as
 JSON by clicking the "Share" button. You can then give this JSON to others and they
 can import it into their PriceBuddy instance.
+
+An export includes the key of the store's scraper service and the provider it uses,
+such as ScrapingBee. A built-in service, `http` or `api`, is always kept on import
+and shows no warning. The rules below apply only to provider keys.
+
+When you import a store, it keeps its provider only
+when your PriceBuddy has an instance with the same key and the same provider. In
+every other case, such as a key you do not have or a different provider, the store
+uses the default HTTP service and shows a warning that names the missing provider.
+Ask an admin to add the provider or to pick one for the store.
+
+An export from before provider instances has no provider. Its key is kept only
+when it is the original provider key, such as `scrapingbee`. Any other key gets
+the default service and a warning.
+
+A matching key does not mean the same endpoint, so check that your provider is
+the service you expect.
 
 The export leaves out the store's [price adjustments](#price-adjustments), because tax
 and shipping depend on where the buyer lives. An import ignores them too. The shipping

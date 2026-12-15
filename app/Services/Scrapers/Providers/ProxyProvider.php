@@ -2,6 +2,8 @@
 
 namespace App\Services\Scrapers\Providers;
 
+use App\Enums\ScraperProviderCost;
+use App\Enums\ScraperProviderKind;
 use App\Services\Scrapers\ProxiedWebScraperHttp;
 use Jez500\WebScraperForLaravel\WebScraperInterface;
 
@@ -78,6 +80,26 @@ abstract class ProxyProvider extends AbstractScraperProvider
     public function isBilled(): bool
     {
         return false;
+    }
+
+    protected function kind(): ScraperProviderKind
+    {
+        return ScraperProviderKind::Proxy;
+    }
+
+    protected function cost(): ScraperProviderCost
+    {
+        return ScraperProviderCost::SelfHosted;
+    }
+
+    protected function monogram(): string
+    {
+        return 'PX';
+    }
+
+    protected function colour(): string
+    {
+        return '#475467';
     }
 
     public function secretFields(): array

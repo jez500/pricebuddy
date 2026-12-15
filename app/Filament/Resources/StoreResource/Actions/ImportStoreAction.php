@@ -7,6 +7,7 @@ use App\Enums\Icons;
 use App\Filament\Resources\StoreResource;
 use App\Models\Store;
 use App\Rules\ImportStore;
+use App\Services\Helpers\ScraperServiceOptions;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -58,11 +59,16 @@ class ImportStoreAction extends Action
             Arr::forget($attributes, 'settings.price_adjustments');
 
             $requestedService = data_get($attributes, 'settings.scraper_service');
+            $requestedType = Arr::pull($attributes, 'scraper_service_type');
+
+            $resolvedService = ScraperServiceOptions::resolveImported($requestedService, $requestedType);
+            Arr::set($attributes, 'settings.scraper_service', $resolvedService);
 
             if ($store = (new CreateStoreAction)($attributes)) {
                 $this->success();
+                self::warnWhenProviderWasNotFound($requestedService, $requestedType, $resolvedService);
                 self::warnWhenProviderIsNotEnabled($store);
-                self::warnWhenBilledProviderWasDropped($store, $requestedService);
+                self::warnWhenBilledProviderWasDropped($store, $resolvedService);
 
                 if ($editAfterSave) {
                     $this->redirect(StoreResource::getUrl('edit', ['record' => $store]));
@@ -73,6 +79,26 @@ class ImportStoreAction extends Action
                 $this->failure();
             }
         });
+    }
+
+    /**
+     * An export names a provider instance by key and type. When this install has no such
+     * instance the store gets the default service instead, never another provider. Say so.
+     */
+    protected static function warnWhenProviderWasNotFound(mixed $requestedService, mixed $requestedType, string $resolvedService): void
+    {
+        if (! is_string($requestedService) || $requestedService === $resolvedService) {
+            return;
+        }
+
+        Notification::make()
+            ->warning()
+            ->title(__('This install has no scraper provider :provider of type :type. The store was imported with the default scraper service. Ask an admin to pick a provider.', [
+                'provider' => $requestedService,
+                'type' => is_string($requestedType) ? $requestedType : __('unknown'),
+            ]))
+            ->persistent()
+            ->send();
     }
 
     /**

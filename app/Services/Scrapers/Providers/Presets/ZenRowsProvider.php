@@ -9,19 +9,50 @@ use App\Services\Scrapers\Providers\FetchApiProvider;
  */
 class ZenRowsProvider extends FetchApiProvider
 {
-    public function key(): string
+    public function typeKey(): string
     {
         return 'zenrows';
     }
 
-    public function label(): string
+    public function typeLabel(): string
     {
         return 'ZenRows';
     }
 
     public function description(): string
     {
-        return __('Each request is billed by :vendor. See the docs:', ['vendor' => 'ZenRows']).' https://docs.zenrows.com/universal-scraper-api/api-reference';
+        return __('Fetch pages through the ZenRows universal scraper API.');
+    }
+
+    protected function monogram(): string
+    {
+        return 'ZR';
+    }
+
+    protected function colour(): string
+    {
+        return '#7C3AED';
+    }
+
+    /** @return list<string> */
+    protected function features(): array
+    {
+        return [__('JS rendering'), __('Premium proxies'), __('Country choice')];
+    }
+
+    protected function docsUrl(): ?string
+    {
+        return 'https://docs.zenrows.com/universal-scraper-api/api-reference';
+    }
+
+    protected function pricingUrl(): ?string
+    {
+        return 'https://www.zenrows.com/pricing';
+    }
+
+    protected function signupUrl(): ?string
+    {
+        return 'https://app.zenrows.com/register';
     }
 
     public function endpoint(): string

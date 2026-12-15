@@ -9,19 +9,50 @@ use App\Services\Scrapers\Providers\FetchApiProvider;
  */
 class FirecrawlProvider extends FetchApiProvider
 {
-    public function key(): string
+    public function typeKey(): string
     {
         return 'firecrawl';
     }
 
-    public function label(): string
+    public function typeLabel(): string
     {
         return 'Firecrawl';
     }
 
     public function description(): string
     {
-        return __('Each request is billed by :vendor. See the docs:', ['vendor' => 'Firecrawl']).' https://docs.firecrawl.dev/api-reference/endpoint/scrape';
+        return __('Fetch pages through the Firecrawl scrape API.');
+    }
+
+    protected function monogram(): string
+    {
+        return 'FC';
+    }
+
+    protected function colour(): string
+    {
+        return '#EA580C';
+    }
+
+    /** @return list<string> */
+    protected function features(): array
+    {
+        return [__('JS rendering')];
+    }
+
+    protected function docsUrl(): ?string
+    {
+        return 'https://docs.firecrawl.dev/api-reference/endpoint/scrape';
+    }
+
+    protected function pricingUrl(): ?string
+    {
+        return 'https://www.firecrawl.dev/pricing';
+    }
+
+    protected function signupUrl(): ?string
+    {
+        return 'https://www.firecrawl.dev/signin/signup';
     }
 
     public function endpoint(): string

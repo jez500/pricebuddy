@@ -12,12 +12,12 @@ use Filament\Forms\Components\Toggle;
  */
 class CustomProxyProvider extends ProxyProvider
 {
-    public function key(): string
+    public function typeKey(): string
     {
         return 'custom_proxy';
     }
 
-    public function label(): string
+    public function typeLabel(): string
     {
         return __('Custom proxy');
     }
@@ -25,6 +25,11 @@ class CustomProxyProvider extends ProxyProvider
     public function description(): string
     {
         return __('Fetch product pages through an HTTP proxy, for example a residential proxy service.');
+    }
+
+    public function summary(): ?string
+    {
+        return $this->host() !== '' && $this->port() !== '' ? $this->host().':'.$this->port() : null;
     }
 
     public function settingsFields(): array

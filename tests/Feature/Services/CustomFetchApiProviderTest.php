@@ -2,15 +2,14 @@
 
 namespace Tests\Feature\Services;
 
-use App\Filament\Pages\AppSettingsPage;
+use App\Livewire\ScraperProviderList;
+use App\Models\ScraperProviderInstance;
 use App\Models\User;
-use App\Services\Helpers\IntegrationHelper;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\Scrapers\Providers\Presets\CustomFetchApiProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Once;
@@ -48,12 +47,10 @@ class CustomFetchApiProviderTest extends TestCase
      */
     private function configure(array $settings): CustomFetchApiProvider
     {
-        SettingsHelper::setSetting('integrated_services', [
-            'scraper_providers' => ['custom_fetch_api' => ['enabled' => true, ...$settings]],
-        ]);
-        SettingsHelper::$settings = null;
-        Cache::flush();
-        Once::flush();
+        ScraperProviderInstance::query()->updateOrCreate(
+            ['key' => 'custom_fetch_api'],
+            ['type' => 'custom_fetch_api', 'name' => 'Custom fetch API', 'enabled' => true, 'settings' => $settings],
+        );
 
         $provider = resolve(ScraperProviderRegistry::class)->get('custom_fetch_api');
         $this->assertInstanceOf(CustomFetchApiProvider::class, $provider);
@@ -126,25 +123,25 @@ class CustomFetchApiProviderTest extends TestCase
     public function test_the_settings_page_shows_the_custom_fetch_api_and_encrypts_its_secrets(): void
     {
         $this->actingAs(User::factory()->admin()->create());
-        $path = 'integrated_services.scraper_providers.custom_fetch_api';
 
-        Livewire::test(AppSettingsPage::class)
-            ->assertSee('Custom fetch API')
-            ->fillForm([
-                $path.'.enabled' => true,
-                $path.'.endpoint' => 'https://scrape.example.net/v1',
-                $path.'.auth_type' => 'basic',
-                $path.'.api_key' => 'user',
-                $path.'.password' => 'secret-password',
-            ])
-            ->call('save')
-            ->assertHasNoFormErrors();
+        Livewire::test(ScraperProviderList::class)
+            ->mountAction('addProvider')
+            ->assertSee('Custom fetch API');
 
-        SettingsHelper::$settings = null;
-        Cache::flush();
-        Once::flush();
+        Livewire::test(ScraperProviderList::class)
+            ->callAction('create', data: [
+                'name' => 'My fetch API',
+                'settings' => [
+                    'endpoint' => 'https://scrape.example.net/v1',
+                    'auth_type' => 'basic',
+                    'api_key' => 'user',
+                    'password' => 'secret-password',
+                ],
+                'enabled' => true,
+            ], arguments: ['type' => 'custom_fetch_api'])
+            ->assertHasNoActionErrors();
 
-        $stored = IntegrationHelper::getScraperProviderSettings('custom_fetch_api');
+        $stored = (array) ScraperProviderInstance::query()->where('key', 'custom_fetch_api')->first()?->settings;
         $this->assertNotSame('secret-password', $stored['password'] ?? null);
         $this->assertSame('secret-password', Crypt::decryptString($stored['password']));
         $this->assertSame('user', Crypt::decryptString($stored['api_key']));
@@ -163,8 +160,10 @@ class CustomFetchApiProviderTest extends TestCase
     {
         $this->actingAs(User::factory()->admin()->create());
         $this->configure(['endpoint' => 'https://scrape.example.net/v1', 'auth_type' => 'basic', 'password' => Crypt::encryptString('pw')]);
+        $instance = ScraperProviderInstance::query()->where('key', 'custom_fetch_api')->firstOrFail();
 
-        Livewire::test(AppSettingsPage::class)
+        Livewire::test(ScraperProviderList::class)
+            ->mountAction('edit', ['id' => $instance->id])
             ->assertSee('Only for "Basic auth, user and password". Leave blank to keep the current key.');
     }
 

@@ -2,12 +2,11 @@
 
 namespace Tests\Unit\Services\Scrapers;
 
-use App\Services\Helpers\SettingsHelper;
+use App\Models\ScraperProviderInstance;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use App\Services\Scrapers\Providers\ScraperProviderUnavailableException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Once;
 use InvalidArgumentException;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
 use Jez500\WebScraperForLaravel\WebScraperApi;
@@ -17,7 +16,7 @@ use Tests\TestCase;
 
 class ReservedKeyProvider extends FakeScraperProvider
 {
-    public function key(): string
+    public function typeKey(): string
     {
         return 'http';
     }
@@ -45,29 +44,45 @@ class ScraperProviderRegistryTest extends TestCase
     }
 
     /**
+     * Create or update the fake_provider instance.
+     *
      * @param  array<string, mixed>  $settings
      */
     private function setProviderSettings(array $settings): void
     {
-        SettingsHelper::$settings = ['integrated_services' => ['scraper_providers' => ['fake_provider' => $settings]]];
-        Once::flush();
+        ScraperProviderInstance::query()->updateOrCreate(['key' => 'fake_provider'], [
+            'type' => 'fake_provider',
+            'name' => 'Fake provider',
+            'enabled' => (bool) ($settings['enabled'] ?? false),
+            'settings' => array_diff_key($settings, ['enabled' => true]),
+        ]);
     }
 
-    protected function tearDown(): void
+    /**
+     * A provider bound to an unsaved instance with $settings.
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    private function bind(FakeScraperProvider $provider, array $settings): FakeScraperProvider
     {
-        SettingsHelper::$settings = null;
-        Once::flush();
-
-        parent::tearDown();
+        return $provider->bindInstance(new ScraperProviderInstance([
+            'key' => 'fake_provider',
+            'type' => 'fake_provider',
+            'name' => 'Fake provider',
+            'enabled' => (bool) ($settings['enabled'] ?? false),
+            'settings' => array_diff_key($settings, ['enabled' => true]),
+        ]));
     }
 
     public function test_it_registers_and_returns_a_provider(): void
     {
         $this->registry->register(FakeScraperProvider::class);
+        $this->setProviderSettings([]);
 
         $this->assertTrue($this->registry->has('fake_provider'));
         $this->assertInstanceOf(FakeScraperProvider::class, $this->registry->get('fake_provider'));
-        $this->assertSame($this->registry->get('fake_provider'), $this->registry->get('fake_provider'));
+        $this->assertSame($this->registry->type('fake_provider'), $this->registry->type('fake_provider'));
+        $this->assertArrayHasKey('fake_provider', $this->registry->types());
     }
 
     public function test_it_refuses_a_reserved_key(): void
@@ -101,6 +116,9 @@ class ScraperProviderRegistryTest extends TestCase
     {
         $this->registry->register(FakeScraperProvider::class);
         $this->setProviderSettings(['enabled' => true]);
+        $type = $this->registry->type('fake_provider');
+        $this->assertInstanceOf(FakeScraperProvider::class, $type);
+        $type->scraper = WebScraper::make('fake');
 
         $this->assertSame($this->registry->get('fake_provider')->makeScraper(), WebScraper::make('fake_provider'));
     }
@@ -124,16 +142,14 @@ class ScraperProviderRegistryTest extends TestCase
 
     public function test_provider_settings_decrypt_secret_fields(): void
     {
-        $this->setProviderSettings(['api_key' => Crypt::encryptString('k')]);
+        $provider = $this->bind(app(SecretFakeProvider::class), ['api_key' => Crypt::encryptString('k')]);
 
-        $this->assertSame('k', app(SecretFakeProvider::class)->setting('api_key'));
+        $this->assertSame('k', $provider->setting('api_key'));
     }
 
     public function test_a_non_string_stored_secret_yields_null(): void
     {
-        $provider = new SecretFakeProvider;
-
-        $this->setProviderSettings(['enabled' => true, 'api_key' => ['not', 'a', 'string']]);
+        $provider = $this->bind(new SecretFakeProvider, ['enabled' => true, 'api_key' => ['not', 'a', 'string']]);
 
         $this->assertNull($provider->settings()['api_key']);
     }

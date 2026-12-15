@@ -56,19 +56,50 @@ class ScavioProvider extends ProductApiProvider
 
     protected const string WALMART_ITEM_PATTERN = '~^/ip/(?:[^/]+/)?(\d+)/?$~';
 
-    public function key(): string
+    public function typeKey(): string
     {
         return 'scavio';
     }
 
-    public function label(): string
+    public function typeLabel(): string
     {
         return 'Scavio';
     }
 
     public function description(): string
     {
-        return __('Reads Amazon and Walmart products by ID. Each request is billed by :vendor. See the docs:', ['vendor' => 'Scavio']).' '.self::WEBSITE;
+        return __('Reads Amazon and Walmart products by ID.');
+    }
+
+    protected function monogram(): string
+    {
+        return 'SC';
+    }
+
+    protected function colour(): string
+    {
+        return '#0891B2';
+    }
+
+    /** @return list<string> */
+    protected function sites(): array
+    {
+        return ['Amazon', 'Walmart'];
+    }
+
+    protected function docsUrl(): ?string
+    {
+        return self::WEBSITE;
+    }
+
+    protected function pricingUrl(): ?string
+    {
+        return 'https://scavio.dev/pricing';
+    }
+
+    protected function signupUrl(): ?string
+    {
+        return 'https://scavio.dev/signup';
     }
 
     public function settingsFields(): array

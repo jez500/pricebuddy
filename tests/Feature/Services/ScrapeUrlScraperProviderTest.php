@@ -3,13 +3,13 @@
 namespace Tests\Feature\Services;
 
 use App\Filament\Resources\StoreResource\Pages\EditStore;
+use App\Models\ScraperProviderInstance;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use App\Services\ScrapeUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Once;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
@@ -42,7 +42,7 @@ class ScrapeUrlScraperProviderTest extends TestCase
         WebScraper::clearResolvedInstance('web_scraper');
 
         CountingWebScraper::$gets = 0;
-        $provider = $registry->get(self::PROVIDER);
+        $provider = $registry->type(self::PROVIDER);
         $this->assertInstanceOf(FakeScraperProvider::class, $provider);
         $this->provider = $provider;
         $this->provider->scraper = (new CountingWebScraper)->withPage(self::BODY);
@@ -61,12 +61,10 @@ class ScrapeUrlScraperProviderTest extends TestCase
 
     private function setProviderEnabled(bool $enabled): void
     {
-        SettingsHelper::setSetting('integrated_services', [
-            'scraper_providers' => [self::PROVIDER => ['enabled' => $enabled]],
-        ]);
-        SettingsHelper::$settings = null;
-        Cache::flush();
-        Once::flush();
+        ScraperProviderInstance::query()->updateOrCreate(
+            ['key' => self::PROVIDER],
+            ['type' => self::PROVIDER, 'name' => 'Fake provider', 'enabled' => $enabled],
+        );
     }
 
     private function store(string $service = self::PROVIDER): Store

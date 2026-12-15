@@ -2,11 +2,109 @@
 
 namespace App\Services\Scrapers\Providers;
 
-use App\Services\Helpers\IntegrationHelper;
+use App\Enums\ScraperProviderCost;
+use App\Enums\ScraperProviderKind;
+use App\Models\ScraperProviderInstance;
+use App\Services\Helpers\AffiliateHelper;
 use App\Services\Helpers\SecretSettingsHelper;
 
 abstract class AbstractScraperProvider implements ScraperProvider
 {
+    protected ?ScraperProviderInstance $instance = null;
+
+    public function key(): string
+    {
+        return $this->instance->key ?? $this->typeKey();
+    }
+
+    public function label(): string
+    {
+        return $this->instance->name ?? $this->typeLabel();
+    }
+
+    public function instance(): ?ScraperProviderInstance
+    {
+        return $this->instance;
+    }
+
+    public function bindInstance(ScraperProviderInstance $instance): static
+    {
+        $this->instance = $instance;
+
+        return $this;
+    }
+
+    public function metadata(): ProviderMetadata
+    {
+        $affiliates = AffiliateHelper::new();
+
+        return new ProviderMetadata(
+            kind: $this->kind(),
+            cost: $this->cost(),
+            returnsHtml: $this->returnsHtml(),
+            sites: $this->sites(),
+            features: $this->features(),
+            docsUrl: $affiliates->parseProviderUrl($this->typeKey(), $this->docsUrl()),
+            pricingUrl: $affiliates->parseProviderUrl($this->typeKey(), $this->pricingUrl()),
+            signupUrl: $affiliates->parseProviderUrl($this->typeKey(), $this->signupUrl()),
+            monogram: $this->monogram(),
+            colour: $this->colour(),
+        );
+    }
+
+    abstract protected function kind(): ScraperProviderKind;
+
+    protected function cost(): ScraperProviderCost
+    {
+        return ScraperProviderCost::Paid;
+    }
+
+    /**
+     * Brand names the type reads, null for any site.
+     *
+     * @return list<string>|null
+     */
+    protected function sites(): ?array
+    {
+        return null;
+    }
+
+    /**
+     * Translated feature labels.
+     *
+     * @return list<string>
+     */
+    protected function features(): array
+    {
+        return [];
+    }
+
+    protected function docsUrl(): ?string
+    {
+        return null;
+    }
+
+    protected function pricingUrl(): ?string
+    {
+        return null;
+    }
+
+    protected function signupUrl(): ?string
+    {
+        return null;
+    }
+
+    /** Two capital letters for the catalogue logo tile. */
+    abstract protected function monogram(): string;
+
+    /** Hex colour of the catalogue logo tile. */
+    abstract protected function colour(): string;
+
+    public function summary(): ?string
+    {
+        return null;
+    }
+
     public function secretFields(): array
     {
         return [];
@@ -49,16 +147,16 @@ abstract class AbstractScraperProvider implements ScraperProvider
 
     public function isEnabled(): bool
     {
-        return (bool) $this->setting('enabled') && $this->isConfigured();
+        return (bool) $this->instance?->enabled && $this->isConfigured();
     }
 
     public function hasUndecryptableSecret(): bool
     {
-        $stored = IntegrationHelper::getScraperProviderSettings($this->key());
-
-        if (! data_get($stored, 'enabled')) {
+        if (! $this->instance?->enabled) {
             return false;
         }
+
+        $stored = $this->storedSettings();
 
         foreach ($this->secretFields() as $field) {
             $value = $stored[$field] ?? null;
@@ -78,7 +176,7 @@ abstract class AbstractScraperProvider implements ScraperProvider
      */
     public function settings(): array
     {
-        $settings = IntegrationHelper::getScraperProviderSettings($this->key());
+        $settings = $this->storedSettings();
 
         foreach ($this->secretFields() as $field) {
             if (array_key_exists($field, $settings)) {
@@ -94,5 +192,18 @@ abstract class AbstractScraperProvider implements ScraperProvider
     public function setting(string $name, mixed $default = null): mixed
     {
         return data_get($this->settings(), $name, $default);
+    }
+
+    /**
+     * The bound instance's raw settings, secrets still encrypted. Empty when no
+     * instance is bound.
+     *
+     * @return array<string, mixed>
+     */
+    protected function storedSettings(): array
+    {
+        $settings = $this->instance?->settings;
+
+        return is_array($settings) ? $settings : [];
     }
 }

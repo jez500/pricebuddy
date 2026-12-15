@@ -9,19 +9,50 @@ use App\Services\Scrapers\Providers\FetchApiProvider;
  */
 class ScraperApiProvider extends FetchApiProvider
 {
-    public function key(): string
+    public function typeKey(): string
     {
         return 'scraperapi';
     }
 
-    public function label(): string
+    public function typeLabel(): string
     {
         return 'ScraperAPI';
     }
 
     public function description(): string
     {
-        return __('Each request is billed by :vendor. See the docs:', ['vendor' => 'ScraperAPI']).' https://docs.scraperapi.com/';
+        return __('Fetch pages through ScraperAPI, with optional JavaScript rendering.');
+    }
+
+    protected function monogram(): string
+    {
+        return 'SA';
+    }
+
+    protected function colour(): string
+    {
+        return '#DB2777';
+    }
+
+    /** @return list<string> */
+    protected function features(): array
+    {
+        return [__('JS rendering'), __('Country choice')];
+    }
+
+    protected function docsUrl(): ?string
+    {
+        return 'https://docs.scraperapi.com/';
+    }
+
+    protected function pricingUrl(): ?string
+    {
+        return 'https://www.scraperapi.com/pricing/';
+    }
+
+    protected function signupUrl(): ?string
+    {
+        return 'https://dashboard.scraperapi.com/signup';
     }
 
     public function endpoint(): string

@@ -66,7 +66,10 @@ class ScraperServiceOptions
         ];
 
         foreach (self::registry()->all() as $key => $provider) {
-            $descriptions[$key] = $provider->description();
+            $descriptions[$key] = __(':type. :description', [
+                'type' => $provider->typeLabel(),
+                'description' => $provider->description(),
+            ]);
         }
 
         return $descriptions;
@@ -81,6 +84,34 @@ class ScraperServiceOptions
     public static function values(): array
     {
         return [...ScraperService::values(), ...self::providerKeys(self::registry()->all())];
+    }
+
+    /**
+     * The scraper service an imported store gets. The built-in `http` and `api` are kept. A
+     * provider key is kept only when this install has an instance with that key and the
+     * type the export names, since the same key can be another provider on another install.
+     * An old export names no type, so it keeps only an instance whose key is its type.
+     * Anything else becomes `http`, so an import never lands on a paid provider by chance.
+     */
+    public static function resolveImported(mixed $key, mixed $type): string
+    {
+        if (! is_string($key)) {
+            return ScraperService::Http->value;
+        }
+
+        if (in_array($key, ScraperService::values(), true)) {
+            return $key;
+        }
+
+        $provider = self::registry()->get($key);
+
+        if ($provider === null) {
+            return ScraperService::Http->value;
+        }
+
+        $matches = is_string($type) ? $provider->typeKey() === $type : $provider->typeKey() === $key;
+
+        return $matches ? $key : ScraperService::Http->value;
     }
 
     /**

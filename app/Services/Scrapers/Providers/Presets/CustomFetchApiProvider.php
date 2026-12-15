@@ -2,6 +2,7 @@
 
 namespace App\Services\Scrapers\Providers\Presets;
 
+use App\Enums\ScraperProviderCost;
 use App\Services\Scrapers\Providers\FetchApiProvider;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -14,19 +15,31 @@ use Filament\Forms\Components\Toggle;
  */
 class CustomFetchApiProvider extends FetchApiProvider
 {
-    public function key(): string
+    public function typeKey(): string
     {
         return 'custom_fetch_api';
     }
 
-    public function label(): string
+    public function typeLabel(): string
     {
         return __('Custom fetch API');
     }
 
     public function description(): string
     {
-        return __('Any API that takes a product URL and returns the page HTML. Set the request and the response format below.');
+        return __('Any API that takes a product URL and returns the page HTML.');
+    }
+
+    protected function cost(): ScraperProviderCost
+    {
+        return ScraperProviderCost::SelfHosted;
+    }
+
+    public function summary(): ?string
+    {
+        $host = parse_url($this->endpoint(), PHP_URL_HOST);
+
+        return is_string($host) && $host !== '' ? $host : null;
     }
 
     public function endpoint(): string

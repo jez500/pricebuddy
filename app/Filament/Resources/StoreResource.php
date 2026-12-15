@@ -18,6 +18,7 @@ use App\Filament\Resources\StoreResource\Pages\EditStore;
 use App\Filament\Resources\StoreResource\Pages\ListStores;
 use App\Filament\Traits\FormHelperTrait;
 use App\Filament\Traits\HasTranslatedLabels;
+use App\Models\ScraperProviderInstance;
 use App\Models\Store;
 use App\Models\Url;
 use App\Providers\Filament\AdminPanelProvider;
@@ -615,7 +616,7 @@ class StoreResource extends Resource
                     ->label(__('Scraper'))
                     ->badge()
                     ->sortable()
-                    ->formatStateUsing(fn (string $state) => strtoupper($state))
+                    ->formatStateUsing(fn (string $state): string => once(fn () => ScraperProviderInstance::query()->pluck('name', 'key'))->get($state) ?? strtoupper($state))
                     ->color(fn (Store $record): array => ScraperServiceOptions::color($record->scraper_service))
                     ->visibleFrom('md'),
             ])

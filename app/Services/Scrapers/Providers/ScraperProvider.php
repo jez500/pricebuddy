@@ -2,18 +2,38 @@
 
 namespace App\Services\Scrapers\Providers;
 
+use App\Models\ScraperProviderInstance;
 use Filament\Forms\Components\Component;
 use Jez500\WebScraperForLaravel\WebScraperInterface;
 
 interface ScraperProvider
 {
+    /** The bound instance's key, or the type key when no instance is bound. */
     public function key(): string;
 
-    /** Translated display name. */
+    /** The bound instance's name, or the type label when no instance is bound. */
     public function label(): string;
+
+    /** The provider type key, such as `scrapingbee`. */
+    public function typeKey(): string;
+
+    /** Translated display name of the provider type. */
+    public function typeLabel(): string;
+
+    /** The instance whose settings this provider reads, null for an unbound type. */
+    public function instance(): ?ScraperProviderInstance;
+
+    /** Read settings, key and name from $instance. */
+    public function bindInstance(ScraperProviderInstance $instance): static;
 
     /** Translated description. */
     public function description(): string;
+
+    /** Catalogue details of the provider type. */
+    public function metadata(): ProviderMetadata;
+
+    /** The setting that tells instances of a type apart, such as a host, null when none. */
+    public function summary(): ?string;
 
     /**
      * Form fields, state paths are relative to the provider's settings.

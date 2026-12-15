@@ -45,12 +45,12 @@ class FetchApiScraperTest extends TestCase
              */
             public function __construct(private array $config) {}
 
-            public function key(): string
+            public function typeKey(): string
             {
                 return 'test_fetch_api';
             }
 
-            public function label(): string
+            public function typeLabel(): string
             {
                 return 'Acme';
             }
@@ -487,6 +487,27 @@ class FetchApiScraperTest extends TestCase
         Http::assertSentCount(2);
         $countries = collect(Http::recorded())->map(fn (array $pair) => $this->queryOf($pair[0])['country_code'] ?? null)->all();
         $this->assertSame(['de', 'us'], $countries);
+    }
+
+    public function test_the_endpoint_query_changes_the_cache_key(): void
+    {
+        $us = $this->makeProvider(['endpoint' => 'https://api.test/v1?country=US'])->makeScraper()->from(self::TARGET);
+        $gb = $this->makeProvider(['endpoint' => 'https://api.test/v1?country=GB'])->makeScraper()->from(self::TARGET);
+        $this->assertInstanceOf(FetchApiScraper::class, $us);
+        $this->assertInstanceOf(FetchApiScraper::class, $gb);
+
+        $this->assertNotSame($us->requestCacheKey(), $gb->requestCacheKey());
+    }
+
+    public function test_options_change_the_cache_key_when_the_endpoint_query_is_not_utf8(): void
+    {
+        $provider = $this->makeProvider(['endpoint' => 'https://api.test/v1?token=%E9', 'store_option_keys' => ['country_code']]);
+        $us = $provider->makeScraper()->from(self::TARGET)->setOptions(['country_code' => 'us']);
+        $gb = $provider->makeScraper()->from(self::TARGET)->setOptions(['country_code' => 'gb']);
+        $this->assertInstanceOf(FetchApiScraper::class, $us);
+        $this->assertInstanceOf(FetchApiScraper::class, $gb);
+
+        $this->assertNotSame($us->requestCacheKey(), $gb->requestCacheKey());
     }
 
     public function test_an_api_redirect_is_an_error_and_is_not_followed(): void

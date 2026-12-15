@@ -114,10 +114,11 @@ CI then builds the app image for `linux/amd64` and `linux/arm64`. It publishes t
 
 ## Writing a scraper provider
 
-A scraper provider is the way PriceBuddy adds a service that fetches product
-pages, such as a scraping API or a proxy. Admins turn providers on under
-**Settings > Scraping > Scraper providers**, and then pick them as the scraper
-service of a store. See [Scraper providers](/stores.html#scraper-providers) for
+A scraper provider class is a provider type: it describes a kind of service that
+fetches product pages, such as a scraping API or a proxy. Admins add instances of
+a type under **Settings > Scraping > Scraper providers**. Each instance is a
+database row with its own name, key and settings, and a store picks an instance
+as its scraper service. See [Scraper providers](/stores.html#scraper-providers) for
 how they work for users.
 
 The code is in `app/Services/Scrapers/Providers`.
@@ -128,8 +129,9 @@ A provider implements `ScraperProvider`. The main methods are:
 
 | Method | What it does |
 |---|---|
-| `key()` | The unique key saved on a store. It cannot be `http`, `api`, `extract` or `fake`. |
-| `label()`, `description()` | The translated name and description in the settings and the store form. |
+| `typeKey()`, `typeLabel()` | The provider type key, such as `scrapingbee`, and its display name. Every provider class must implement both. The type key cannot be `http`, `api`, `extract` or `fake`. |
+| `key()`, `label()` | The key saved on a store and the name of the bound instance. The base class supplies both. Do not override them. |
+| `description()` | The translated description in the catalogue and the store form. |
 | `settingsFields()` | The Filament form fields for the settings. Field names are relative to the provider. |
 | `secretFields()` | Names of the settings that hold secrets. PriceBuddy encrypts them and a blank value keeps the stored one. |
 | `isConfigured()`, `isEnabled()` | Whether the required settings are filled, and whether the toggle is on as well. |
@@ -167,19 +169,24 @@ use App\Services\Scrapers\Providers\FetchApiProvider;
 
 class ScraperApiProvider extends FetchApiProvider
 {
-    public function key(): string
+    public function typeKey(): string
     {
         return 'scraperapi';
     }
 
-    public function label(): string
+    public function typeLabel(): string
     {
         return 'ScraperAPI';
     }
 
     public function description(): string
     {
-        return __('Each request is billed by :vendor. See the docs:', ['vendor' => 'ScraperAPI']).' https://docs.scraperapi.com/';
+        return __('Fetch pages through ScraperAPI, with optional JavaScript rendering.');
+    }
+
+    protected function docsUrl(): ?string
+    {
+        return 'https://docs.scraperapi.com/';
     }
 
     public function endpoint(): string
@@ -202,7 +209,10 @@ class ScraperApiProvider extends FetchApiProvider
 `FetchApiProvider` has an `api_key` setting, so the preset does not declare any
 fields. Other methods you can override are `method()`, `requestFormat()`,
 `urlParam()`, `extraParams()`, `responseFormat()`, `htmlPath()`, `htmlBase64()`
-and `targetStatus()`. Every user-facing string must use `__()`, and each new
+and `targetStatus()`. For the "Add provider" catalogue you can also override
+`features()`, `docsUrl()`, `pricingUrl()`, `signupUrl()`, `monogram()` and
+`colour()`. To add affiliate params to the docs, pricing and sign-up links, add the
+type key under `providers` in `config/affiliates.php`. Every user-facing string must use `__()`, and each new
 string needs a translation in the `lang` files. Do not translate brand names.
 
 ### Register a provider
@@ -226,15 +236,16 @@ already registered.
 ### Testing a provider
 
 Tests never call a live vendor API. Fake the HTTP client with `Http::fake()`,
-turn the provider on with test settings, and check the request and the result.
-Secret settings are stored encrypted, so encrypt the key as the settings page
-does:
+create an enabled instance of the type with test settings, and check the request
+and the result. Secret settings are stored encrypted, so encrypt the key as the
+settings form does:
 
 ```php
-SettingsHelper::$settings = ['integrated_services' => ['scraper_providers' => [
-    'scraperapi' => ['enabled' => true, 'api_key' => Crypt::encryptString('test-key')],
-]]];
-Once::flush();
+ScraperProviderInstance::factory()->type('scraperapi')->enabled()->create([
+    'key' => 'scraperapi',
+    'name' => 'ScraperAPI',
+    'settings' => ['api_key' => Crypt::encryptString('test-key')],
+]);
 
 Http::preventStrayRequests();
 Http::fake(['api.scraperapi.com*' => Http::response('<html>...</html>', 200)]);
@@ -245,6 +256,5 @@ $html = $provider->makeScraper()->setUrl('https://shop.example.com/p/1')->get()-
 Http::assertSent(fn (Request $request): bool => $request['api_key'] === 'test-key');
 ```
 
-Reset `SettingsHelper::$settings` and call `Once::flush()` in `tearDown()`. Use
-the `RefreshDatabase` trait. `tests/Unit/Services/Scrapers/Presets/FetchApiPresetsTest.php`
+Use the `RefreshDatabase` trait. `tests/Unit/Services/Scrapers/Presets/FetchApiPresetsTest.php`
 is a full example.

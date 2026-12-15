@@ -2,7 +2,8 @@
 
 namespace Tests\Feature\Services;
 
-use App\Filament\Pages\AppSettingsPage;
+use App\Livewire\ScraperProviderList;
+use App\Models\ScraperProviderInstance;
 use App\Models\User;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\Scrapers\Providers\Presets\CustomProxyProvider;
@@ -11,7 +12,6 @@ use App\Services\Scrapers\ProxiedWebScraperHttp;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -50,19 +50,18 @@ class CustomProxyProviderTest extends TestCase
      */
     private function configure(array $settings = []): CustomProxyProvider
     {
-        SettingsHelper::setSetting('integrated_services', [
-            'scraper_providers' => ['custom_proxy' => [
-                'enabled' => true,
+        ScraperProviderInstance::query()->updateOrCreate(['key' => 'custom_proxy'], [
+            'type' => 'custom_proxy',
+            'name' => 'Custom proxy',
+            'enabled' => true,
+            'settings' => [
                 'host' => 'proxy.test',
                 'port' => '8080',
                 'username' => 'u@x',
                 'password' => Crypt::encryptString(self::PASSWORD),
                 ...$settings,
-            ]],
+            ],
         ]);
-        SettingsHelper::$settings = null;
-        Cache::flush();
-        Once::flush();
 
         $provider = resolve(ScraperProviderRegistry::class)->get('custom_proxy');
         $this->assertInstanceOf(CustomProxyProvider::class, $provider);
@@ -134,17 +133,15 @@ class CustomProxyProviderTest extends TestCase
     public function test_the_settings_form_rejects_a_host_with_credentials_or_a_path_and_a_fractional_port(): void
     {
         $this->actingAs(User::factory()->admin()->create());
-        $path = 'integrated_services.scraper_providers.custom_proxy.';
 
-        $fill = fn (string $host, string $port) => Livewire::test(AppSettingsPage::class)
-            ->fillForm([$path.'enabled' => true, $path.'host' => $host, $path.'port' => $port])
-            ->call('save');
+        $fill = fn (string $host, string $port) => Livewire::test(ScraperProviderList::class)
+            ->callAction('create', data: ['name' => "Proxy {$host} {$port}", 'settings' => ['host' => $host, 'port' => $port], 'enabled' => true], arguments: ['type' => 'custom_proxy']);
 
-        $fill('user@proxy.example.com', '8080')->assertHasFormErrors([$path.'host']);
-        $fill('proxy.example.com/path', '8080')->assertHasFormErrors([$path.'host']);
-        $fill('proxy.example.com', '80.5')->assertHasFormErrors([$path.'port']);
-        $fill('proxy.example.com', '70000')->assertHasFormErrors([$path.'port']);
-        $fill('http://proxy.example.com/', '8080')->assertHasNoFormErrors();
+        $fill('user@proxy.example.com', '8080')->assertHasActionErrors(['settings.host']);
+        $fill('proxy.example.com/path', '8080')->assertHasActionErrors(['settings.host']);
+        $fill('proxy.example.com', '80.5')->assertHasActionErrors(['settings.port']);
+        $fill('proxy.example.com', '70000')->assertHasActionErrors(['settings.port']);
+        $fill('http://proxy.example.com/', '8080')->assertHasNoActionErrors();
     }
 
     public function test_the_provider_needs_a_host_and_a_port(): void

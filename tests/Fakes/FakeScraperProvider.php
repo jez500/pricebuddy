@@ -2,6 +2,7 @@
 
 namespace Tests\Fakes;
 
+use App\Enums\ScraperProviderKind;
 use App\Services\Scrapers\Providers\AbstractScraperProvider;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
 use Jez500\WebScraperForLaravel\WebScraperInterface;
@@ -21,12 +22,12 @@ class FakeScraperProvider extends AbstractScraperProvider
     /** @var array<int, string> */
     public array $optionKeys = [];
 
-    public function key(): string
+    public function typeKey(): string
     {
         return 'fake_provider';
     }
 
-    public function label(): string
+    public function typeLabel(): string
     {
         return 'Fake provider';
     }
@@ -34,6 +35,21 @@ class FakeScraperProvider extends AbstractScraperProvider
     public function description(): string
     {
         return 'A fake scraper provider for tests';
+    }
+
+    protected function kind(): ScraperProviderKind
+    {
+        return ScraperProviderKind::FetchApi;
+    }
+
+    protected function monogram(): string
+    {
+        return 'FK';
+    }
+
+    protected function colour(): string
+    {
+        return '#000000';
     }
 
     public function settingsFields(): array

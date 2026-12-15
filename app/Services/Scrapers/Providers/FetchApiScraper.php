@@ -121,7 +121,7 @@ class FetchApiScraper extends AbstractWebScraper
     public function requestCacheKey(): string
     {
         $fingerprint = [
-            'endpoint' => $this->splitEndpoint($this->provider->endpoint())[0],
+            'endpoint' => $this->splitEndpoint($this->provider->endpoint()),
             'method' => strtoupper($this->provider->method()),
             'request_format' => $this->provider->requestFormat(),
             'url_param' => $this->provider->urlParam(),
@@ -132,7 +132,9 @@ class FetchApiScraper extends AbstractWebScraper
             'target_status' => $this->provider->targetStatus(),
         ];
 
-        return $this->getCacheKey($this->provider->key().':'.$this->url.':'.md5((string) json_encode($fingerprint)));
+        // serialize() is binary-safe. json_encode() returns false for a decoded query byte
+        // that is not valid UTF-8, and different fingerprints would share one key.
+        return $this->getCacheKey($this->provider->key().':'.$this->url.':'.md5(serialize($fingerprint)));
     }
 
     public function getRequest(): PendingRequest

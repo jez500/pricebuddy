@@ -3,8 +3,9 @@
 namespace Tests\Feature\Filament;
 
 use App\Filament\Pages\AppSettingsPage;
+use App\Livewire\ScraperProviderList;
+use App\Models\ScraperProviderInstance;
 use App\Models\User;
-use App\Services\Helpers\IntegrationHelper;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\Scrapers\Providers\Presets\ScrapingBeeProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
@@ -21,10 +22,6 @@ use Tests\TestCase;
 class AppSettingsScraperProvidersTest extends TestCase
 {
     use RefreshDatabase;
-
-    private const ENABLED = 'integrated_services.scraper_providers.fake_provider.enabled';
-
-    private const API_KEY = 'integrated_services.scraper_providers.fake_provider.api_key';
 
     protected function setUp(): void
     {
@@ -55,90 +52,94 @@ class AppSettingsScraperProvidersTest extends TestCase
         Once::flush();
     }
 
-    private function storedKey(): ?string
+    /**
+     * Add an instance of the fake provider through the create form.
+     */
+    private function addFakeProvider(string $key): ScraperProviderInstance
     {
-        $this->flushSettings();
+        Livewire::test(ScraperProviderList::class)
+            ->callAction('create', data: ['name' => 'Fake one', 'settings' => ['api_key' => $key], 'enabled' => true], arguments: ['type' => 'fake_provider'])
+            ->assertHasNoActionErrors();
 
-        return data_get(IntegrationHelper::getScraperProviderSettings('fake_provider'), 'api_key');
+        return ScraperProviderInstance::query()->where('name', 'Fake one')->firstOrFail();
     }
 
-    private function saveKey(string $key): void
+    /**
+     * @param  array<string, mixed>  $settings
+     */
+    private function fakeInstance(array $settings): ScraperProviderInstance
     {
-        Livewire::test(AppSettingsPage::class)
-            ->fillForm([self::ENABLED => true, self::API_KEY => $key])
-            ->call('save')
-            ->assertHasNoFormErrors();
+        return ScraperProviderInstance::factory()->type('fake_provider')->enabled()->create(['name' => 'Fake one', 'settings' => $settings]);
     }
 
     public function test_the_scraping_tab_shows_each_registered_provider(): void
     {
         Livewire::test(AppSettingsPage::class)
+            ->assertSeeLivewire(ScraperProviderList::class);
+
+        Livewire::test(ScraperProviderList::class)
             ->assertSee('Scraper providers')
+            ->mountAction('addProvider')
             ->assertSee('Fake provider');
     }
 
     public function test_saving_encrypts_a_secret_field(): void
     {
-        $this->saveKey('secret-1');
+        $stored = $this->addFakeProvider('secret-1')->settings['api_key'];
 
-        $stored = $this->storedKey();
         $this->assertNotSame('secret-1', $stored);
         $this->assertSame('secret-1', Crypt::decryptString($stored));
     }
 
     public function test_a_blank_secret_keeps_the_stored_value(): void
     {
-        $this->saveKey('secret-1');
-        $this->saveKey('');
+        $instance = $this->addFakeProvider('secret-1');
 
-        $this->assertSame('secret-1', Crypt::decryptString($this->storedKey()));
+        Livewire::test(ScraperProviderList::class)
+            ->callAction('edit', data: ['settings' => ['api_key' => '']], arguments: ['id' => $instance->id])
+            ->assertHasNoActionErrors();
+
+        $this->assertSame('secret-1', Crypt::decryptString($instance->refresh()->settings['api_key']));
     }
 
     public function test_the_form_does_not_send_the_stored_secret_back(): void
     {
-        $this->saveKey('secret-1');
-        $this->flushSettings();
+        $instance = $this->addFakeProvider('secret-1');
 
-        Livewire::test(AppSettingsPage::class)
-            ->assertSet('data.integrated_services.scraper_providers.fake_provider.api_key', null)
-            ->assertSet('data.integrated_services.scraper_providers.fake_provider.enabled', true);
+        Livewire::test(ScraperProviderList::class)
+            ->mountAction('edit', ['id' => $instance->id])
+            ->assertActionDataSet(['settings.api_key' => null, 'enabled' => true])
+            ->assertDontSee($instance->settings['api_key'], false);
     }
 
     public function test_the_page_saves_again_with_a_blank_stored_key_for_a_real_preset(): void
     {
         $this->useScrapingBee();
 
-        Livewire::test(AppSettingsPage::class)
-            ->fillForm([
-                'integrated_services.scraper_providers.scrapingbee.enabled' => true,
-                'integrated_services.scraper_providers.scrapingbee.api_key' => 'bee-key',
-            ])
-            ->call('save')
-            ->assertHasNoFormErrors();
+        Livewire::test(ScraperProviderList::class)
+            ->callAction('create', data: ['name' => 'Bee', 'settings' => ['api_key' => 'bee-key'], 'enabled' => true], arguments: ['type' => 'scrapingbee'])
+            ->assertHasNoActionErrors();
 
-        $this->flushSettings();
+        $instance = ScraperProviderInstance::query()->where('name', 'Bee')->firstOrFail();
 
-        Livewire::test(AppSettingsPage::class)
-            ->assertSet('data.integrated_services.scraper_providers.scrapingbee.api_key', null)
-            ->call('save')
-            ->assertHasNoFormErrors();
+        Livewire::test(ScraperProviderList::class)
+            ->mountAction('edit', ['id' => $instance->id])
+            ->assertActionDataSet(['settings.api_key' => null])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
 
-        $this->flushSettings();
-        $stored = data_get(IntegrationHelper::getScraperProviderSettings('scrapingbee'), 'api_key');
-        $this->assertSame('bee-key', Crypt::decryptString($stored));
+        $this->assertSame('bee-key', Crypt::decryptString($instance->refresh()->settings['api_key']));
     }
 
     public function test_enabling_a_real_preset_with_no_key_and_nothing_stored_fails_validation(): void
     {
         $this->useScrapingBee();
 
-        Livewire::test(AppSettingsPage::class)
-            ->fillForm([
-                'integrated_services.scraper_providers.scrapingbee.enabled' => true,
-                'integrated_services.scraper_providers.scrapingbee.api_key' => '',
-            ])
-            ->call('save')
-            ->assertHasFormErrors(['integrated_services.scraper_providers.scrapingbee.api_key' => 'required']);
+        Livewire::test(ScraperProviderList::class)
+            ->callAction('create', data: ['name' => 'Bee', 'settings' => ['api_key' => ''], 'enabled' => true], arguments: ['type' => 'scrapingbee'])
+            ->assertHasActionErrors(['settings.api_key' => 'required']);
+
+        $this->assertSame(0, ScraperProviderInstance::query()->count());
     }
 
     private function useScrapingBee(): void
@@ -146,15 +147,6 @@ class AppSettingsScraperProvidersTest extends TestCase
         $registry = new ScraperProviderRegistry;
         $registry->register(ScrapingBeeProvider::class);
         $this->app->instance(ScraperProviderRegistry::class, $registry);
-    }
-
-    public function test_with_no_providers_registered_the_section_is_hidden(): void
-    {
-        $this->app->instance(ScraperProviderRegistry::class, new ScraperProviderRegistry);
-
-        Livewire::test(AppSettingsPage::class)
-            ->assertDontSee('Scraper providers')
-            ->assertDontSee('Fake provider');
     }
 
     private function useNestedProvider(): void
@@ -167,12 +159,10 @@ class AppSettingsScraperProvidersTest extends TestCase
     public function test_a_nested_secret_with_closure_conditions_renders_and_gets_the_keep_hint(): void
     {
         $this->useNestedProvider();
-        SettingsHelper::setSetting('integrated_services', ['scraper_providers' => ['fake_provider' => [
-            'enabled' => true, 'mode' => 'live', 'api_key' => Crypt::encryptString('nested-secret'),
-        ]]]);
-        $this->flushSettings();
+        $instance = $this->fakeInstance(['mode' => 'live', 'api_key' => Crypt::encryptString('nested-secret')]);
 
-        Livewire::test(AppSettingsPage::class)
+        Livewire::test(ScraperProviderList::class)
+            ->mountAction('edit', ['id' => $instance->id])
             ->assertSuccessful()
             ->assertSee('Key for mode live. Leave blank to keep the current key.');
     }
@@ -180,27 +170,20 @@ class AppSettingsScraperProvidersTest extends TestCase
     public function test_a_nested_required_secret_is_required_only_while_nothing_is_stored(): void
     {
         $this->useNestedProvider();
-        $mode = 'integrated_services.scraper_providers.fake_provider.mode';
 
-        Livewire::test(AppSettingsPage::class)
-            ->fillForm([self::ENABLED => true, $mode => 'live', self::API_KEY => ''])
-            ->call('save')
-            ->assertHasFormErrors([self::API_KEY => 'required']);
+        $create = fn (string $name, string $mode) => Livewire::test(ScraperProviderList::class)
+            ->callAction('create', data: ['name' => $name, 'settings' => ['mode' => $mode, 'api_key' => '']], arguments: ['type' => 'fake_provider']);
 
-        Livewire::test(AppSettingsPage::class)
-            ->fillForm([self::ENABLED => true, $mode => 'none', self::API_KEY => ''])
-            ->call('save')
-            ->assertHasNoFormErrors();
+        $create('Live', 'live')->assertHasActionErrors(['settings.api_key' => 'required']);
+        $create('None', 'none')->assertHasNoActionErrors();
 
-        $this->saveKey('nested-secret');
-        $this->flushSettings();
+        $instance = $this->fakeInstance(['mode' => 'live', 'api_key' => Crypt::encryptString('nested-secret')]);
 
-        Livewire::test(AppSettingsPage::class)
-            ->fillForm([self::ENABLED => true, $mode => 'live', self::API_KEY => ''])
-            ->call('save')
-            ->assertHasNoFormErrors();
+        Livewire::test(ScraperProviderList::class)
+            ->callAction('edit', data: ['settings' => ['mode' => 'live', 'api_key' => '']], arguments: ['id' => $instance->id])
+            ->assertHasNoActionErrors();
 
-        $this->assertSame('nested-secret', Crypt::decryptString((string) $this->storedKey()));
+        $this->assertSame('nested-secret', Crypt::decryptString($instance->refresh()->settings['api_key']));
     }
 
     /**
@@ -219,21 +202,22 @@ class AppSettingsScraperProvidersTest extends TestCase
     public function test_a_secret_field_shows_whether_a_key_is_stored(?string $stored, string $hint, ?string $helperText): void
     {
         $value = $stored === 'encrypt' ? Crypt::encryptString('secret-1') : $stored;
-        SettingsHelper::setSetting('integrated_services', ['scraper_providers' => ['fake_provider' => ['enabled' => true, 'api_key' => $value]]]);
-        $this->flushSettings();
+        $instance = $this->fakeInstance(['api_key' => $value]);
 
-        $page = Livewire::test(AppSettingsPage::class)->assertSee($hint);
+        $form = Livewire::test(ScraperProviderList::class)
+            ->mountAction('edit', ['id' => $instance->id])
+            ->assertSee($hint);
 
         if ($helperText !== null) {
-            $page->assertSee($helperText);
+            $form->assertSee($helperText);
         } else {
-            $page->assertDontSee('Leave blank to keep the current key.');
+            $form->assertDontSee('Leave blank to keep the current key.');
         }
 
         foreach (array_diff(['No key stored', 'Key stored', 'Stored key cannot be decrypted'], [$hint]) as $other) {
             // "Key stored" is part of "No key stored", so compare whole hints only.
             if (! str_contains($hint, $other)) {
-                $page->assertDontSee($other);
+                $form->assertDontSee($other);
             }
         }
     }

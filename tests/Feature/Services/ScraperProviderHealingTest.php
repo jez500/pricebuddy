@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Services;
 
+use App\Models\ScraperProviderInstance;
 use App\Models\Store;
 use App\Models\Url;
 use App\Services\AiConfigHealer;
 use App\Services\AiService;
 use App\Services\Helpers\SettingsHelper;
+use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use App\Services\ScrapeUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -117,7 +119,11 @@ class ScraperProviderHealingTest extends TestCase
                     'base_url' => 'http://ai.example:11434', 'model' => 'm',
                 ]],
             ],
-            'scraper_providers' => [$providerKey => ['enabled' => true, 'api_key' => Crypt::encryptString('provider-key-1')]],
+        ]);
+        ScraperProviderInstance::factory()->type($providerKey)->enabled()->create([
+            'key' => $providerKey,
+            'name' => resolve(ScraperProviderRegistry::class)->type($providerKey)?->typeLabel(),
+            'settings' => ['api_key' => Crypt::encryptString('provider-key-1')],
         ]);
         SettingsHelper::$settings = null;
         Cache::flush();
