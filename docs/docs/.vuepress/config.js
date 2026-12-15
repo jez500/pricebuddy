@@ -11,8 +11,7 @@ export default defineUserConfig({
     description: 'A dollar saved is a dollar earned',
 
     theme: defaultTheme({
-        logo: '/logo-light.svg',
-        logoDark: '/logo-dark.svg',
+        logo: {light: '/logo-light.svg', dark: '/logo-dark.svg'},
 
         navbar: [
             {link: '/installation', text: 'Docs'},
@@ -39,7 +38,15 @@ export default defineUserConfig({
         ],
     }),
 
-    bundler: viteBundler(),
+    bundler: viteBundler({
+        viteOptions: {
+            ssr: {
+                // The default theme imports @vuepress/theme-helper, which imports the
+                // virtual @internal modules. Bundle it, so the server render can find them.
+                noExternal: ['@vuepress/theme-helper'],
+            },
+        },
+    }),
 
     plugins: [
         googleTagManagerPlugin({
