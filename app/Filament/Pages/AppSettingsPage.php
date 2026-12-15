@@ -514,16 +514,16 @@ class AppSettingsPage extends SettingsPage
                     ->hintIcon(Icons::Help->value, __('Host domain or IP address of the SMTP server'))
                     ->required(),
                 TextInput::make('smtp_port')
-                    ->label(__('SMTP Port'))
+                    ->label(__('SMTP port'))
                     ->hintIcon(Icons::Help->value, __('The port of the SMTP server'))
                     ->required()
                     ->default('25'),
                 TextInput::make('smtp_user')
-                    ->label(__('SMTP Username'))
+                    ->label(__('SMTP username'))
                     ->hintIcon(Icons::Help->value, __('The optional username for the SMTP server')),
                 TextInput::make('smtp_password')
                     ->password()
-                    ->label(__('SMTP Password'))
+                    ->label(__('SMTP password'))
                     ->hintIcon(Icons::Help->value, __('The optional password for the SMTP server')),
                 TextInput::make('from_address')
                     ->required()
@@ -538,7 +538,7 @@ class AppSettingsPage extends SettingsPage
                     ])
                     ->hintIcon(Icons::Help->value, __('The encryption method to use when sending emails')),
             ],
-            __('SMTP settings for sending emails'),
+            __('SMTP settings for sending emails.'),
         );
     }
 
@@ -554,7 +554,7 @@ class AppSettingsPage extends SettingsPage
                     ->hint(new HtmlString('<a href="https://pushover.net/apps/build" target="_blank">Create an application</a>'))
                     ->required(),
             ],
-            __('Push notifications via Pushover'),
+            __('Push notifications via Pushover.'),
         );
     }
 
@@ -578,7 +578,7 @@ class AppSettingsPage extends SettingsPage
                             ->setSettings(fn () => $this->form->getState()['notification_services']['gotify'] ?? []),
                     ),
             ],
-            __('Push notifications via Gotify'),
+            __('Push notifications via Gotify.'),
         );
     }
 
@@ -601,7 +601,7 @@ class AppSettingsPage extends SettingsPage
                             ->setSettings(fn () => data_get($this->form->getState(), 'notification_services.apprise', [])),
                     ),
             ],
-            __('Push notifications via Apprise'),
+            __('Push notifications via Apprise.'),
         );
     }
 
@@ -623,7 +623,7 @@ class AppSettingsPage extends SettingsPage
                             ->setSettings(fn () => data_get($this->form->getState(), 'notification_services.telegram', [])),
                     ),
             ],
-            __('Push notifications via a Telegram bot'),
+            __('Push notifications via a Telegram bot.'),
         );
     }
 
@@ -646,7 +646,7 @@ class AppSettingsPage extends SettingsPage
                             ->setSettings(fn () => data_get($this->form->getState(), 'notification_services.discord', [])),
                     ),
             ],
-            __('Push notifications to a Discord channel via webhooks'),
+            __('Push notifications to a Discord channel via webhooks.'),
         );
     }
 
@@ -729,7 +729,9 @@ class AppSettingsPage extends SettingsPage
                     ])
                     ->default(SearchService::DEFAULT_MAX_PAGES),
             ],
-            new HtmlString('Automatically search for additional products urls via <a href="https://searxng.org/" target="_blank">SearXng</a>'),
+            new HtmlString(__('Search for more product URLs with :searxng.', [
+                'searxng' => '<a href="https://searxng.org/" target="_blank">SearXNG</a>',
+            ])),
         );
     }
 

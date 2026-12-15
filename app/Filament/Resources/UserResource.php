@@ -168,7 +168,7 @@ class UserResource extends Resource
     protected static function getPushoverSettings(): Section
     {
         return self::makeSettingsSection(
-            __('Pushover'),
+            'Pushover',
             'settings.notifications',
             NotificationMethods::Pushover->value,
             [
@@ -182,7 +182,7 @@ class UserResource extends Resource
     protected static function getGotifySettings(): Section
     {
         return self::makeSettingsSection(
-            __('Gotify'),
+            'Gotify',
             'settings.notifications',
             NotificationMethods::Gotify->value,
         );
@@ -191,7 +191,7 @@ class UserResource extends Resource
     protected static function getAppriseSettings(): Section
     {
         return self::makeSettingsSection(
-            __('Apprise'),
+            'Apprise',
             'settings.notifications',
             NotificationMethods::Apprise->value,
             [
@@ -209,7 +209,7 @@ class UserResource extends Resource
     protected static function getTelegramSettings(): Section
     {
         return self::makeSettingsSection(
-            __('Telegram'),
+            'Telegram',
             'settings.notifications',
             NotificationMethods::Telegram->value,
             [
@@ -225,7 +225,7 @@ class UserResource extends Resource
     protected static function getDiscordSettings(): Section
     {
         return self::makeSettingsSection(
-            __('Discord'),
+            'Discord',
             'settings.notifications',
             NotificationMethods::Discord->value,
             [
@@ -241,7 +241,7 @@ class UserResource extends Resource
     protected static function getNtfySettings(): Section
     {
         return self::makeSettingsSection(
-            __('ntfy'),
+            'ntfy',
             'settings.notifications',
             NotificationMethods::Ntfy->value,
             [
