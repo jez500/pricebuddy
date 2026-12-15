@@ -624,8 +624,9 @@ are not converted.
 Scraped pages stay cached for the [scrape cache ttl](/settings.html) (12 hours
 by default), and the container currency is not part of the cache key. To change
 the currency later, do not change `ALIEXPRESS_CURRENCY`: add `currency` to
-**Extra params** or to the store options instead. It is part of the cache key,
-so pages cached in the old currency are not used again.
+**Extra params**, or set it in the store options (with `currency` in **Allowed
+store options**, or it is ignored). It is part of the cache key, so pages
+cached in the old currency are not used again.
 
 If you have AliExpress stores with different currencies, do not put `currency`
 in **Extra params**, because it applies to every store. Add `currency` to
