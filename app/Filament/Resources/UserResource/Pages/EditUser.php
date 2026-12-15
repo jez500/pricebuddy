@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\UserResource\Pages;
 
+use Filament\Actions\DeleteAction;
 use App\Enums\Icons;
 use App\Filament\Resources\UserResource;
 use App\Filament\Traits\HasPhoneFormBar;
@@ -17,7 +18,7 @@ class EditUser extends EditRecord
     protected function formHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make()->icon(Icons::Delete->value),
+            DeleteAction::make()->icon(Icons::Delete->value),
         ];
     }
 }

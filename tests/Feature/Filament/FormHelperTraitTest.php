@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Filament;
 
+use Filament\Schemas\Components\Section;
 use App\Filament\Pages\AppSettingsPage;
-use Filament\Forms\Components\Section;
 use Filament\Forms\Components\TextInput;
 use Illuminate\Support\Facades\App;
 use Tests\TestCase;

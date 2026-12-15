@@ -2,13 +2,13 @@
 
 namespace App\Filament\Forms;
 
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Component;
 use App\Enums\Icons;
 use App\Models\ScraperProviderInstance;
 use App\Services\Helpers\SecretSettingsHelper;
 use App\Services\Scrapers\Providers\ScraperProvider;
 use Closure;
-use Filament\Forms\Components\Component;
-use Filament\Forms\Components\Group;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Illuminate\Contracts\Support\Htmlable;
@@ -24,7 +24,7 @@ use Illuminate\Support\HtmlString;
 class ScraperProviderFields
 {
     /**
-     * @return array<int, Component>
+     * @return array<int, \Filament\Schemas\Components\Component>
      */
     public static function make(ScraperProvider $type, ?ScraperProviderInstance $instance): array
     {

@@ -2,6 +2,9 @@
 
 namespace App\Filament\Concerns;
 
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
 use App\Enums\AiFeature;
 use App\Enums\Icons;
 use App\Enums\ScraperService;
@@ -11,15 +14,11 @@ use App\Services\Helpers\IntegrationHelper;
 use App\Services\Helpers\ScraperServiceOptions;
 use App\Services\Scrapers\Providers\ScraperProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
-use Filament\Forms\Components\Component;
 use Filament\Forms\Components\Radio;
-use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Get;
-use Filament\Forms\Set;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 
@@ -136,7 +135,7 @@ trait HasScraperTrait
     /**
      * @param  bool  $withProviders  Offer the scraper providers. Only stores use them;
      *                               product sources keep `http` and `api`.
-     * @return array<int, Component>
+     * @return array<int, \Filament\Schemas\Components\Component>
      */
     protected static function getScraperSettingsFields(bool $withProviders = false): array
     {

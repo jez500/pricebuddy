@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Filament\Resources\UserResource\Pages\CreateUser;
 use App\Filament\Pages\Login;
 use App\Filament\Resources\UserResource;
 use App\Filament\Resources\UserResource\Pages\EditUser;
@@ -48,7 +49,7 @@ class UserTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->assertTrue($user->canAccessPanel(filament()->getCurrentPanel()));
+        $this->assertTrue($user->canAccessPanel(filament()->getCurrentOrDefaultPanel()));
 
         Livewire::test(Login::class)
             ->fillForm([
@@ -133,7 +134,7 @@ class UserTest extends TestCase
 
         $this->get(UserResource::getUrl('create'))->assertOk();
 
-        Livewire::test(UserResource\Pages\CreateUser::class)
+        Livewire::test(CreateUser::class)
             ->fillForm([
                 'name' => 'New user',
                 'email' => 'newuser@example.com',

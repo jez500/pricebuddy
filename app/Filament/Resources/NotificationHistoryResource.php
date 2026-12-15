@@ -2,6 +2,10 @@
 
 namespace App\Filament\Resources;
 
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use App\Filament\Resources\NotificationHistoryResource\Pages\ListNotifications;
 use App\Filament\Resources\NotificationHistoryResource\Pages;
 use App\Filament\Traits\HasTranslatedLabels;
 use App\Models\Notification;
@@ -31,9 +35,9 @@ class NotificationHistoryResource extends Resource
     // Accessed via the user menu rather than the sidebar (see AdminPanelProvider).
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static ?string $navigationIcon = 'heroicon-o-bell';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-bell';
 
-    protected static ?string $navigationGroup = 'System';
+    protected static string | \UnitEnum | null $navigationGroup = 'System';
 
     protected static ?string $navigationLabel = 'Notifications';
 
@@ -127,16 +131,16 @@ class NotificationHistoryResource extends Resource
             ])
             ->paginated(AdminPanelProvider::DEFAULT_PAGINATION)
             ->defaultSort('created_at', 'desc')
-            ->actions([
-                Tables\Actions\Action::make('open')
+            ->recordActions([
+                Action::make('open')
                     ->label(__('Open'))
                     ->icon('heroicon-m-arrow-top-right-on-square')
                     ->url(fn (Notification $record) => self::productUrl($record))
                     ->visible(fn (Notification $record) => filled(self::productUrl($record))),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ])
             ->emptyStateHeading(__('No notifications yet'))
@@ -156,7 +160,7 @@ class NotificationHistoryResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListNotifications::route('/'),
+            'index' => ListNotifications::route('/'),
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Models;
 
+use DateTimeInterface;
 use App\Dto\ProductPageDto;
 use App\Enums\Statuses;
 use App\Models\Product;
@@ -41,7 +42,7 @@ class CheckOverdueTest extends TestCase
     /**
      * A product with one listing, checked (and recorded) at the given time.
      */
-    private function checkedAt(\DateTimeInterface $time, array $attributes = []): Product
+    private function checkedAt(DateTimeInterface $time, array $attributes = []): Product
     {
         $url = Url::factory()->for(Product::factory()->for($this->user)->state(array_merge(['status' => Statuses::Published, 'paused' => false], $attributes)))->create();
 

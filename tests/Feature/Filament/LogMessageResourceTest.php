@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Filament\Resources\LogMessageResource\Pages\ListLogMessages;
 use App\Filament\Resources\LogMessageResource;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,7 +36,7 @@ class LogMessageResourceTest extends TestCase
         $this->actingAs(User::factory()->admin()->create());
         $this->makeLog('"><img src=x onerror=alert(1)>');
 
-        $html = Livewire::test(LogMessageResource\Pages\ListLogMessages::class)
+        $html = Livewire::test(ListLogMessages::class)
             ->assertSuccessful()
             ->html();
 
@@ -48,7 +49,7 @@ class LogMessageResourceTest extends TestCase
         $this->actingAs(User::factory()->admin()->create());
         $this->makeLog('https://example.com/product?id=1&ref=a');
 
-        Livewire::test(LogMessageResource\Pages\ListLogMessages::class)
+        Livewire::test(ListLogMessages::class)
             ->assertSuccessful()
             ->assertSeeHtml('title="https://example.com/product?id=1&amp;ref=a"')
             ->assertSee('https://example.com/product?id=1&ref=a');
@@ -59,7 +60,7 @@ class LogMessageResourceTest extends TestCase
         $this->actingAs(User::factory()->admin()->create());
         $this->makeLog(null);
 
-        Livewire::test(LogMessageResource\Pages\ListLogMessages::class)
+        Livewire::test(ListLogMessages::class)
             ->assertSuccessful()
             ->assertSee('Scrape failed');
     }

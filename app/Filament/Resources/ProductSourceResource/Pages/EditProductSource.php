@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ProductSourceResource\Pages;
 
+use Filament\Actions\DeleteAction;
 use App\Enums\Icons;
 use App\Filament\Actions\BaseAction;
 use App\Filament\Resources\ProductSourceResource;
@@ -22,7 +23,7 @@ class EditProductSource extends EditRecord
                 ->resourceName('product-sources')
                 ->resourceUrl('search', $this->record)
                 ->label(__('Search')),
-            Actions\DeleteAction::make(),
+            DeleteAction::make(),
         ];
     }
 

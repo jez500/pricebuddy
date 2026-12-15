@@ -2,6 +2,16 @@
 
 namespace App\Filament\Pages;
 
+use Throwable;
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Livewire;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Actions;
+use Filament\Actions\Action;
 use App\Enums\AiFeature;
 use App\Enums\AiProvider;
 use App\Enums\ExchangeRateProvider;
@@ -30,21 +40,13 @@ use App\Services\Helpers\SettingsHelper;
 use App\Services\OllamaService;
 use App\Services\SearchService;
 use App\Settings\AppSettings;
-use Filament\Forms\Components\Actions;
-use Filament\Forms\Components\Actions\Action;
-use Filament\Forms\Components\Group;
 use Filament\Forms\Components\Hidden;
-use Filament\Forms\Components\Livewire;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Tabs;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 use Filament\Pages\SettingsPage;
 use Illuminate\Contracts\Support\Htmlable;
@@ -62,11 +64,11 @@ class AppSettingsPage extends SettingsPage
 
     const INTEGRATED_SERVICES_KEY = 'integrated_services';
 
-    protected static ?string $navigationIcon = 'heroicon-o-cog-6-tooth';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-cog-6-tooth';
 
     protected static ?string $title = 'Settings';
 
-    protected static ?string $navigationGroup = 'System';
+    protected static string | \UnitEnum | null $navigationGroup = 'System';
 
     protected static string $settings = AppSettings::class;
 
@@ -207,7 +209,7 @@ class AppSettingsPage extends SettingsPage
                 ->title(trans_choice('Loaded :count Ollama model.|Loaded :count Ollama models.', count($this->ollamaModels[$providerId]), ['count' => count($this->ollamaModels[$providerId])]))
                 ->success()
                 ->send();
-        } catch (\Throwable) {
+        } catch (Throwable) {
             Notification::make()->title(__('Could not reach Ollama'))->body(__('No response from :url.', ['url' => $baseUrl]))->danger()->send();
         }
     }
@@ -314,22 +316,22 @@ class AppSettingsPage extends SettingsPage
         return $data;
     }
 
-    public function form(Form $form): Form
+    public function form(Schema $schema): Schema
     {
-        return $form->schema([
+        return $schema->components([
             Tabs::make('Settings')
                 ->persistTabInQueryString()
                 ->contained(false)
                 ->columnSpanFull()
                 ->tabs([
-                    Tabs\Tab::make(__('General'))
+                    Tab::make(__('General'))
                         ->icon('heroicon-o-cog-6-tooth')
                         ->schema([
                             $this->getLocaleSection(),
                             $this->getLoggingSection(),
                         ]),
 
-                    Tabs\Tab::make(__('Scraping'))
+                    Tab::make(__('Scraping'))
                         ->icon('heroicon-o-magnifying-glass')
                         ->schema([
                             $this->getScrapeSection(),
@@ -338,7 +340,7 @@ class AppSettingsPage extends SettingsPage
                                 ->key('scraper-provider-list'),
                         ]),
 
-                    Tabs\Tab::make(__('Notifications'))
+                    Tab::make(__('Notifications'))
                         ->icon('heroicon-o-bell')
                         ->schema([
                             $this->getEmailSettings(),
@@ -350,13 +352,13 @@ class AppSettingsPage extends SettingsPage
                             $this->getNtfySettings(),
                         ]),
 
-                    Tabs\Tab::make(__('Currency'))
+                    Tab::make(__('Currency'))
                         ->icon('heroicon-o-currency-dollar')
                         ->schema([
                             $this->getCurrencyConversionSection(),
                         ]),
 
-                    Tabs\Tab::make(__('AI'))
+                    Tab::make(__('AI'))
                         ->icon('heroicon-o-sparkles')
                         ->schema([
                             $this->getAiSettings(),

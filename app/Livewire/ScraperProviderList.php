@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use Filament\Support\Enums\Width;
 use App\Enums\ScraperProviderCost;
 use App\Enums\ScraperProviderKind;
 use App\Filament\Forms\ScraperProviderFields;
@@ -13,11 +14,9 @@ use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
-use Filament\Actions\StaticAction;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
-use Filament\Support\Enums\MaxWidth;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\HtmlString;
@@ -125,7 +124,7 @@ class ScraperProviderList extends Component implements HasActions, HasForms
         return Action::make('addProvider')
             ->label(__('Add provider'))
             ->authorize(fn (): bool => (bool) auth()->user()?->isAdmin())
-            ->modalWidth(MaxWidth::TwoExtraLarge)
+            ->modalWidth(Width::TwoExtraLarge)
             ->modalHeading(__('Add a scraper provider'))
             ->modalContent(fn (): View => view('livewire.scraper-provider-catalogue', $this->catalogue()))
             ->modalSubmitAction(false)
@@ -140,7 +139,7 @@ class ScraperProviderList extends Component implements HasActions, HasForms
                 .'<span class="pb-provider-form__arrow" aria-hidden="true">←</span> '.e(__('All providers'))
                 .'</button>'
             ))
-            ->form(fn (array $arguments): array => ScraperProviderFields::make($this->typeFor($arguments['type'] ?? null), null))
+            ->schema(fn (array $arguments): array => ScraperProviderFields::make($this->typeFor($arguments['type'] ?? null), null))
             ->modalSubmitActionLabel(__('Add provider'))
             ->action(function (array $arguments, array $data): void {
                 $this->authorizeAdmin();
@@ -168,7 +167,7 @@ class ScraperProviderList extends Component implements HasActions, HasForms
     public function editAction(): Action
     {
         return $this->providerFormAction('edit')
-            ->form(function (array $arguments): array {
+            ->schema(function (array $arguments): array {
                 $instance = $this->instanceFor($arguments);
 
                 return ScraperProviderFields::make($this->typeFor($instance->type), $instance);
@@ -212,7 +211,7 @@ class ScraperProviderList extends Component implements HasActions, HasForms
     {
         return Action::make($name)
             ->authorize(fn (): bool => (bool) auth()->user()?->isAdmin())
-            ->modalWidth(MaxWidth::TwoExtraLarge)
+            ->modalWidth(Width::TwoExtraLarge)
             ->modalHeading(fn (array $arguments): string => $this->typeForAction($arguments)->typeLabel())
             ->modalDescription(fn (array $arguments): Htmlable => $this->typeLinks($this->typeForAction($arguments)));
     }
@@ -326,7 +325,7 @@ class ScraperProviderList extends Component implements HasActions, HasForms
                     ? trans_choice('Used by :count store. Move it to another provider first.|Used by :count stores. Move them to another provider first.', $count, ['count' => $count])
                     : __('This removes the provider. This cannot be undone.');
             })
-            ->modalSubmitAction(fn (StaticAction $action, array $arguments) => $this->instanceFor($arguments)->storeCount() > 0 ? false : $action)
+            ->modalSubmitAction(fn (Action $action, array $arguments) => $this->instanceFor($arguments)->storeCount() > 0 ? false : $action)
             ->action(function (array $arguments): void {
                 $instance = $this->instanceFor($arguments);
 

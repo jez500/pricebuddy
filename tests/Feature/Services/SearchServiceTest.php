@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Services;
 
+use ReflectionMethod;
 use App\Enums\Icons;
 use App\Models\UrlResearch;
 use App\Services\Helpers\IntegrationHelper;
@@ -260,7 +261,7 @@ class SearchServiceTest extends TestCase
             ['title' => 'Blank host', 'url' => 'https:///', 'domain' => ''],
         ]);
 
-        $method = new \ReflectionMethod(SearchService::class, 'addStores');
+        $method = new ReflectionMethod(SearchService::class, 'addStores');
         $method->setAccessible(true);
         $method->invoke($service);
 

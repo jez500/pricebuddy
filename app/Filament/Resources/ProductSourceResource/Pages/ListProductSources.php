@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ProductSourceResource\Pages;
 
+use Filament\Actions\CreateAction;
 use App\Enums\Icons;
 use App\Filament\Resources\ProductSourceResource;
 use Filament\Actions;
@@ -14,7 +15,7 @@ class ListProductSources extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Actions\CreateAction::make()
+            CreateAction::make()
                 ->color('gray')
                 ->icon(Icons::Add->value),
         ];

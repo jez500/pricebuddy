@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
+use Filament\Actions\ActionGroup;
 use App\Filament\Resources\LogMessageResource\Pages\ListLogMessages;
 use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProductResource\Pages\ListProducts;
@@ -14,7 +15,6 @@ use App\Models\ProductSource;
 use App\Models\Store;
 use App\Models\Tag;
 use App\Models\User;
-use Filament\Tables\Actions\ActionGroup;
 use Filament\Tables\Columns\Layout\Component as LayoutComponent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;

@@ -30,7 +30,7 @@ RUN apt-get update && apt-get upgrade -y \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-RUN docker-php-ext-install exif \
+RUN docker-php-ext-install bcmath exif \
     && docker-php-ext-configure pcntl --enable-pcntl \
     && docker-php-ext-install pcntl posix \
     && docker-php-ext-install mysqli pdo pdo_mysql pdo_pgsql \

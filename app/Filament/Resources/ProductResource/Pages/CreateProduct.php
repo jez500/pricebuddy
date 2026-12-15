@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ProductResource\Pages;
 
+use App\Filament\Resources\ProductResource\Widgets\CreateViaSearchForm;
 use App\Filament\Resources\ProductResource;
 use App\Filament\Traits\HasPhoneFormBar;
 use App\Models\Tag;
@@ -64,7 +65,7 @@ class CreateProduct extends CreateRecord
     protected function getFooterWidgets(): array
     {
         return [
-            ProductResource\Widgets\CreateViaSearchForm::class,
+            CreateViaSearchForm::class,
         ];
     }
 }

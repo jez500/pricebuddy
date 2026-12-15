@@ -2,10 +2,9 @@
 
 namespace App\Filament\Concerns;
 
+use Filament\Schemas\Components\Utilities\Get;
 use App\Models\Url;
-use Filament\Forms\Components\Component;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Get;
 
 /**
  * The listing's "Ignore shipping" switch, for the two forms that edit a listing. Shown
@@ -16,7 +15,7 @@ trait HasIgnoreShippingFields
     use HasPastPricesFields;
 
     /**
-     * @return array<int, Component>
+     * @return array<int, \Filament\Schemas\Components\Component>
      */
     protected static function makeIgnoreShippingFields(?Url $url): array
     {

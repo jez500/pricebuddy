@@ -2,12 +2,11 @@
 
 namespace App\Filament\Forms;
 
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Utilities\Get;
 use App\Enums\Icons;
-use Filament\Forms\Components\Component;
-use Filament\Forms\Components\Group;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Get;
 use Illuminate\Support\Js;
 
 /**
@@ -39,7 +38,7 @@ class UrlSettingsFields
      *
      * Hidden settings are still validated and saved, so turning the switch off never clears them.
      *
-     * @param  array<int, Component>  $components
+     * @param  array<int, \Filament\Schemas\Components\Component>  $components
      * @param  array<int, string>  $expandWhenFilled  fields that turn the switch on when they have a value other than the default
      */
     public static function moreSettings(array $components, array $expandWhenFilled = ['price_factor', 'variant.values', 'variant.id', 'ignore_shipping']): Group

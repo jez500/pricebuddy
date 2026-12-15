@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Widgets;
 
+use ReflectionProperty;
 use App\Filament\Widgets\ProductStats;
 use App\Models\Product;
 use App\Models\Tag;
@@ -255,7 +256,7 @@ class ProductStatsInteractionTest extends TestCase
      */
     public function test_the_watchlist_widget_loads_after_the_page(): void
     {
-        $this->assertTrue((new \ReflectionProperty(ProductStats::class, 'isLazy'))->getValue());
+        $this->assertTrue((new ReflectionProperty(ProductStats::class, 'isLazy'))->getValue());
     }
 
     public function test_category_group_exposes_sortable_containers(): void

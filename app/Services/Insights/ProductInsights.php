@@ -2,6 +2,7 @@
 
 namespace App\Services\Insights;
 
+use WeakMap;
 use App\Dto\Insights\ListingHistory;
 use App\Dto\Insights\ProductInsightsData;
 use App\Dto\Insights\TargetTrackerData;
@@ -26,9 +27,9 @@ class ProductInsights
      * Products without an insights cache get a build. The build is kept for the
      * request until the price cache changes, so a page builds it one time.
      *
-     * @var ?\WeakMap<Product, array{raw: mixed, data: ProductInsightsData}>
+     * @var ?WeakMap<Product, array{raw: mixed, data: ProductInsightsData}>
      */
-    private static ?\WeakMap $built = null;
+    private static ?WeakMap $built = null;
 
     public static function for(Product $product): ProductInsightsData
     {
@@ -36,7 +37,7 @@ class ProductInsights
             return ProductInsightsData::fromArray($product->insights_cache);
         }
 
-        self::$built ??= new \WeakMap;
+        self::$built ??= new WeakMap;
         // The target tracker reads the target and the stats read the price range, so a change to either builds the insights again.
         $attributes = $product->getAttributes();
         $raw = [$attributes['price_cache'] ?? null, $attributes['notify_price'] ?? null, $attributes['ignore_price_below'] ?? null, $attributes['ignore_price_above'] ?? null];

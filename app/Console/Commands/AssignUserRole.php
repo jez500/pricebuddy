@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use Closure;
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Console\Command;
@@ -58,7 +59,7 @@ class AssignUserRole extends Command implements PromptsForMissingInput
     /**
      * Prompt for any missing arguments interactively.
      *
-     * @return array<string, \Closure>
+     * @return array<string, Closure>
      */
     protected function promptForMissingArgumentsUsing(): array
     {

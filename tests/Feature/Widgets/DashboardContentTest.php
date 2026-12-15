@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Widgets;
 
+use Filament\Support\Enums\Width;
 use App\Enums\StockStatus;
 use App\Filament\Pages\HomeDashboard;
 use App\Filament\Widgets\ProductStats;
@@ -11,7 +12,6 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Notifications\PriceAlertNotification;
 use App\Services\Dashboard\DashboardSections;
-use Filament\Support\Enums\MaxWidth;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Str;
@@ -276,7 +276,7 @@ class DashboardContentTest extends TestCase
             ->instance();
 
         $this->assertSame('gray', $page->getMountedAction()->getModalSubmitAction()->getColor());
-        $this->assertSame(MaxWidth::Medium, $page->getMountedAction()->getModalWidth());
+        $this->assertSame(Width::Medium, $page->getMountedAction()->getModalWidth());
     }
 
     /**

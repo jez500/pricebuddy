@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\ProductSourceResource\Pages;
 
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Section;
+use Filament\Actions\DeleteAction;
 use App\Enums\Icons;
 use App\Filament\Actions\BaseAction;
 use App\Filament\Concerns\InteractsWithSearchProgress;
@@ -14,9 +17,7 @@ use App\Services\SearchService;
 use Carbon\Carbon;
 use Filament\Actions;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Section;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Contracts\Support\Htmlable;
@@ -32,7 +33,7 @@ class SearchProductSource extends EditRecord
 
     protected static ?string $title = 'Search Product Source';
 
-    protected static string $view = 'filament.resources.product-source-resource.pages.search-product-source';
+    protected string $view = 'filament.resources.product-source-resource.pages.search-product-source';
 
     public ?string $searchQuery = null;
 
@@ -67,10 +68,10 @@ class SearchProductSource extends EditRecord
         }
     }
 
-    public function form(Form $form): Form
+    public function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 Section::make(__('Search Configuration'))
                     ->description(__('Search for products using this product source'))
                     ->schema([
@@ -176,7 +177,7 @@ class SearchProductSource extends EditRecord
                 ->resourceName('product-sources')
                 ->resourceUrl('edit', $this->record)
                 ->label(__('Edit')),
-            Actions\DeleteAction::make()->icon(Icons::Delete->value),
+            DeleteAction::make()->icon(Icons::Delete->value),
         ];
     }
 

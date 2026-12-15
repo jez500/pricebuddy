@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Console;
 
+use Exception;
 use App\Console\Commands\BuildSearchResearch;
 use App\Console\Commands\CreateStores;
 use App\Console\Commands\FetchAll;
@@ -163,7 +164,7 @@ class ConsoleCommandsTest extends TestCase
         try {
             DB::connection()->getPdo();
             $this->assertTrue(true);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             $this->fail('Database connection failed: '.$e->getMessage());
         }
     }

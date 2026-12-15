@@ -2,10 +2,10 @@
 
 namespace App\Filament\Actions\Notifications;
 
+use Filament\Actions\Action;
 use App\Notifications\Channels\AppriseChannel;
 use Closure;
 use Exception;
-use Filament\Forms\Components\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Http\Client\RequestException;
 

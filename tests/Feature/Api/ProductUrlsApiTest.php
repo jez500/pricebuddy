@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use RuntimeException;
 use App\Actions\AddUrlsToProductAction;
 use App\Filament\Resources\ProductResource\Pages\ViewProduct;
 use App\Jobs\AddUrlToProductJob;
@@ -158,7 +159,7 @@ class ProductUrlsApiTest extends TestCase
         Notification::fake();
 
         (new AddUrlToProductJob($this->product->id, 'https://example.com/slow', $this->user->id))
-            ->failed(new \RuntimeException('Job timed out'));
+            ->failed(new RuntimeException('Job timed out'));
 
         Notification::assertSentTo(
             $this->user,
@@ -174,7 +175,7 @@ class ProductUrlsApiTest extends TestCase
         $this->product->delete();
 
         (new AddUrlToProductJob($productId, 'https://example.com/slow', $this->user->id))
-            ->failed(new \RuntimeException('Job timed out'));
+            ->failed(new RuntimeException('Job timed out'));
 
         Notification::assertNothingSent();
     }

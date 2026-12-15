@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Throwable;
 use App\Dto\PriceAdjustmentsDto;
 use App\Dto\VariantFilterDto;
 use App\Enums\CheckFailureReason;
@@ -230,7 +231,7 @@ class Url extends Model
 
         try {
             $uri = Uri::of($input);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return '';
         }
 

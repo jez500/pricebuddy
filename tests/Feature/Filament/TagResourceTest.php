@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Filament\Resources\TagResource\Pages\CreateTag;
+use App\Filament\Resources\TagResource\Pages\EditTag;
+use App\Filament\Resources\TagResource\Pages\ListTags;
 use App\Filament\Resources\TagResource;
 use App\Models\Product;
 use App\Models\Tag;
@@ -43,7 +46,7 @@ class TagResourceTest extends TestCase
             'weight' => 10,
         ];
 
-        Livewire::test(TagResource\Pages\CreateTag::class)
+        Livewire::test(CreateTag::class)
             ->fillForm($newData)
             ->call('create')
             ->assertHasNoFormErrors();
@@ -63,7 +66,7 @@ class TagResourceTest extends TestCase
             'name' => 'Books',
         ];
 
-        Livewire::test(TagResource\Pages\CreateTag::class)
+        Livewire::test(CreateTag::class)
             ->fillForm($newData)
             ->call('create')
             ->assertHasNoFormErrors();
@@ -79,7 +82,7 @@ class TagResourceTest extends TestCase
     {
         $this->actingAs($this->user);
 
-        Livewire::test(TagResource\Pages\CreateTag::class)
+        Livewire::test(CreateTag::class)
             ->fillForm([
                 'name' => '',
             ])
@@ -94,7 +97,7 @@ class TagResourceTest extends TestCase
 
         $params = ['record' => $tag->getRouteKey()];
 
-        Livewire::test(TagResource\Pages\EditTag::class, $params)
+        Livewire::test(EditTag::class, $params)
             ->fillForm([
                 'name' => 'Updated Name',
                 'weight' => 20,
@@ -113,7 +116,7 @@ class TagResourceTest extends TestCase
 
         $params = ['record' => $tag->getRouteKey()];
 
-        Livewire::test(TagResource\Pages\EditTag::class, $params)
+        Livewire::test(EditTag::class, $params)
             ->callAction('delete');
 
         $this->assertDatabaseMissing('tags', ['id' => $tag->id]);
@@ -131,7 +134,7 @@ class TagResourceTest extends TestCase
             'user_id' => $this->user->id,
         ]);
 
-        Livewire::test(TagResource\Pages\ListTags::class)
+        Livewire::test(ListTags::class)
             ->searchTable('Electronics')
             ->assertCanSeeTableRecords([$tag1])
             ->assertCanNotSeeTableRecords([$tag2]);
@@ -149,7 +152,7 @@ class TagResourceTest extends TestCase
             'user_id' => $this->user->id,
         ]);
 
-        Livewire::test(TagResource\Pages\ListTags::class)
+        Livewire::test(ListTags::class)
             ->sortTable('name')
             ->assertCanSeeTableRecords([$tagA, $tagZ], inOrder: true)
             ->sortTable('name', 'desc')
@@ -170,7 +173,7 @@ class TagResourceTest extends TestCase
             'user_id' => $this->user->id,
         ]);
 
-        Livewire::test(TagResource\Pages\ListTags::class)
+        Livewire::test(ListTags::class)
             ->sortTable('weight')
             ->assertCanSeeTableRecords([$tag2, $tag1], inOrder: true);
     }
@@ -180,7 +183,7 @@ class TagResourceTest extends TestCase
         $this->actingAs($this->user);
         $tags = Tag::factory()->count(3)->create(['user_id' => $this->user->id]);
 
-        Livewire::test(TagResource\Pages\ListTags::class)
+        Livewire::test(ListTags::class)
             ->callTableBulkAction('delete', $tags);
 
         foreach ($tags as $tag) {
@@ -203,7 +206,7 @@ class TagResourceTest extends TestCase
         ]);
         $product->tags()->attach($tag);
 
-        Livewire::test(TagResource\Pages\ListTags::class)
+        Livewire::test(ListTags::class)
             ->assertCanSeeTableRecords([$tag])
             ->assertTableColumnExists('name')
             ->assertTableColumnExists('products_count')
@@ -224,7 +227,7 @@ class TagResourceTest extends TestCase
             'user_id' => $this->user->id,
         ]);
 
-        Livewire::test(TagResource\Pages\ListTags::class)
+        Livewire::test(ListTags::class)
             ->assertCanSeeTableRecords([$tag1, $tag2], inOrder: true);
     }
 
@@ -234,7 +237,7 @@ class TagResourceTest extends TestCase
         $userTag = Tag::factory()->create(['user_id' => $this->user->id]);
         $otherUserTag = Tag::factory()->create(['user_id' => User::factory()->create()->id]);
 
-        Livewire::test(TagResource\Pages\ListTags::class)
+        Livewire::test(ListTags::class)
             ->assertCanSeeTableRecords([$userTag])
             ->assertCanNotSeeTableRecords([$otherUserTag]);
     }

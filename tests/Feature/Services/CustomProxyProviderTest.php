@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Services;
 
+use ArrayObject;
 use App\Livewire\ScraperProviderList;
 use App\Models\ScraperProviderInstance;
 use App\Models\User;
@@ -72,11 +73,11 @@ class CustomProxyProviderTest extends TestCase
     /**
      * Fake every request with the page, and collect the Guzzle options of each one.
      *
-     * @return \ArrayObject<int, array<string, mixed>>
+     * @return ArrayObject<int, array<string, mixed>>
      */
-    private function captureRequestOptions(): \ArrayObject
+    private function captureRequestOptions(): ArrayObject
     {
-        $captured = new \ArrayObject;
+        $captured = new ArrayObject;
 
         Http::fake(function (Request $request, array $options) use ($captured) {
             $captured[] = $options;

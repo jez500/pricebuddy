@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use Filament\Support\Enums\Width;
 use App\Filament\Pages\HomeDashboard;
 use App\Filament\Pages\Login;
 use App\Filament\Pages\StatusPage;
@@ -21,7 +22,6 @@ use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Support\Enums\MaxWidth;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -49,7 +49,7 @@ class AdminPanelProvider extends PanelProvider
             ->login(Login::class)
             // Warn before leaving a form with unsaved changes.
             ->unsavedChangesAlerts()
-            ->maxContentWidth(MaxWidth::Full)
+            ->maxContentWidth(Width::Full)
             // Scale the sidebar with the screen, so it does not take a quarter of a laptop screen.
             ->sidebarWidth('clamp(14rem, 16vw, 17rem)')
             // Teal is brand, actions and a good price. Success uses the brand colour, so the

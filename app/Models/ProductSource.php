@@ -90,12 +90,12 @@ class ProductSource extends Model
      * Scopes.
      **************************************************/
 
-    public function scopeStatus(Builder $query, ProductSourceStatus $status): Builder
+    public function scopeStatus(EloquentBuilder $query, ProductSourceStatus $status): EloquentBuilder
     {
         return $query->where('status', $status->value);
     }
 
-    public function scopeEnabled(Builder $query): Builder
+    public function scopeEnabled(EloquentBuilder $query): EloquentBuilder
     {
         return $query->status(ProductSourceStatus::Active);
     }
@@ -134,7 +134,7 @@ class ProductSource extends Model
         ];
     }
 
-    public static function userScopedQuery(?User $user = null, int $max = 100, bool $enabledOnly = true): Builder
+    public static function userScopedQuery(?User $user = null, int $max = 100, bool $enabledOnly = true): EloquentBuilder
     {
         /** @var ?User $user */
         $user = $user ?? auth()->user();

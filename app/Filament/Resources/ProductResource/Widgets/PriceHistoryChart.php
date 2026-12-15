@@ -41,16 +41,16 @@ class PriceHistoryChart extends ChartWidget
 
     public Model|Product|null $record = null;
 
-    protected static ?string $maxHeight = '300px';
+    protected ?string $maxHeight = '300px';
 
-    protected static ?string $heading = 'Price by store';
+    protected ?string $heading = 'Price by store';
 
     public function getHeading(): string|Htmlable|null
     {
         return __(static::$heading);
     }
 
-    protected static ?string $pollingInterval = null;
+    protected ?string $pollingInterval = null;
 
     /**
      * Redraw the chart when prices are deleted in the "History" tab.

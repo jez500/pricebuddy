@@ -2,10 +2,9 @@
 
 namespace App\Filament\Traits;
 
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Group;
 use Closure;
-use Filament\Forms\Components\Component;
-use Filament\Forms\Components\Group;
-use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ViewField;
 use Illuminate\Support\HtmlString;
@@ -38,7 +37,7 @@ trait FormHelperTrait
     /**
      * A section card of fields, with a heading and a line of help text, for one group in a tab.
      *
-     * @param  array<int, Component>  $schema
+     * @param  array<int, \Filament\Schemas\Components\Component>  $schema
      * @param  string|HtmlString|Closure(): (string|HtmlString)|null  $description
      */
     public static function makeSection(string $label, string|HtmlString|Closure|null $description, array $schema, int $columns = 2): Section

@@ -2,6 +2,25 @@
 
 namespace App\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use App\Filament\Resources\ProductResource\Pages\CreateProduct;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Forms\Components\RichEditor;
+use Filament\Schemas\Components\Livewire;
+use Filament\Forms\Components\Placeholder;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Actions\Action;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use App\Filament\Resources\ProductResource\Pages\ListProducts;
+use App\Filament\Resources\ProductResource\Pages\EditProduct;
+use App\Filament\Resources\ProductResource\Pages\ViewProduct;
 use App\Dto\ProductCardDto;
 use App\Dto\ProductPageDto;
 use App\Enums\Icons;
@@ -28,8 +47,6 @@ use Filament\Forms;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -47,7 +64,7 @@ class ProductResource extends Resource
 
     protected static ?int $navigationSort = -1;
 
-    protected static ?string $navigationIcon = 'heroicon-o-shopping-cart';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-shopping-cart';
 
     protected static ?string $recordTitleAttribute = 'title';
 
@@ -76,16 +93,16 @@ class ProductResource extends Resource
         return ProductTransformer::class;
     }
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema(fn ($livewire) => $livewire instanceof Pages\CreateProduct
-                ? self::createForm($form)
-                : self::editForm($form)
+        return $schema
+            ->components(fn ($livewire) => $livewire instanceof CreateProduct
+                ? self::createForm($schema)
+                : self::editForm($schema)
             );
     }
 
-    public static function createForm(?Form $form = null, ?int $productId = null): array
+    public static function createForm(?Schema $form = null, ?int $productId = null): array
     {
         $components = [];
 
@@ -112,7 +129,7 @@ class ProductResource extends Resource
         $components[] = self::createTagsSelect();
 
         $components[] = UrlSettingsFields::moreSettings([
-            Forms\Components\Toggle::make('create_store')
+            Toggle::make('create_store')
                 ->label(__('Create a store if none matches'))
                 ->hintIcon(Icons::Help->value, __('Work out the store settings from the page. This does not work for every store'))
                 ->default(true)
@@ -122,7 +139,7 @@ class ProductResource extends Resource
         ]);
 
         return [
-            Forms\Components\Section::make(__('Product URL'))->schema($components)
+            Section::make(__('Product URL'))->schema($components)
                 ->columns(2)
                 ->description(__('PriceBuddy reads the title, price and image from the page. Each product and its URLs belong to your account.')),
         ];
@@ -171,15 +188,15 @@ class ProductResource extends Resource
             ->noSearchResultsMessage(__('No tags found'));
     }
 
-    public static function editForm(Form $form): array
+    public static function editForm(Schema $schema): array
     {
         return [
-            Forms\Components\Tabs::make('Product')
+            Tabs::make('Product')
                 ->persistTabInQueryString()
                 ->contained(false)
                 ->columnSpanFull()
                 ->tabs([
-                    Forms\Components\Tabs\Tab::make(__('Product'))
+                    Tab::make(__('Product'))
                         ->icon('heroicon-o-shopping-bag')
                         ->schema([
                             self::makeSection('Details', __('The name and image shown for this product.'), [
@@ -240,14 +257,14 @@ class ProductResource extends Resource
                             ]),
 
                             self::makeSection('Notes', __('Optional notes about this product, for example compatibility details or buying decisions.'), [
-                                Forms\Components\RichEditor::make('notes')
+                                RichEditor::make('notes')
                                     ->hiddenLabel()
                                     ->maxLength(20000)
                                     ->columnSpanFull(),
                             ]),
 
                             self::makeSection('Dashboard', __('How this product shows on the dashboard.'), [
-                                Forms\Components\Toggle::make('favourite')
+                                Toggle::make('favourite')
                                     ->label(__('Favourite'))
                                     ->inline(false)
                                     ->helperText(__('Show this product in the product groups on the dashboard.'))
@@ -261,18 +278,18 @@ class ProductResource extends Resource
                             ]),
                         ]),
 
-                    Forms\Components\Tabs\Tab::make(__('URLs'))
+                    Tab::make(__('URLs'))
                         ->icon('heroicon-o-link')
                         ->schema([
-                            Forms\Components\Livewire::make(UrlsTableWidget::class)
+                            Livewire::make(UrlsTableWidget::class)
                                 ->key('product-urls'),
                         ]),
 
-                    Forms\Components\Tabs\Tab::make(__('Alerts'))
+                    Tab::make(__('Alerts'))
                         ->icon('heroicon-o-bell')
                         ->schema([
                             self::makeSection('Alerts', __('When to send you a notification. Choose how you get notifications in your account settings.'), [
-                                Forms\Components\Placeholder::make('price_context')
+                                Placeholder::make('price_context')
                                     ->label(__('Prices to compare with'))
                                     ->content(fn (?Product $record): ?string => $record ? ProductPageDto::alertPriceContext($record) : null)
                                     ->visible(fn (?Product $record): bool => $record !== null && ProductPageDto::alertPriceContext($record) !== null)
@@ -296,19 +313,19 @@ class ProductResource extends Resource
                                     ->suffix('%')
                                     ->hintIcon(Icons::Help->value, __('Notify you when the price is this percentage below the first price recorded')),
 
-                                Forms\Components\Toggle::make('notify_in_stock')
+                                Toggle::make('notify_in_stock')
                                     ->label(__('Back in stock'))
                                     ->helperText(__('Notify you when a URL that was out of stock is available again.'))
                                     ->columnSpanFull(),
 
-                                Forms\Components\Toggle::make('notify_on_change')
+                                Toggle::make('notify_on_change')
                                     ->label(__('Any price change'))
                                     ->helperText(__('Notify you each time a price goes up or down, also when the target price and price drop are not reached.'))
                                     ->columnSpanFull(),
                             ]),
                         ]),
 
-                    Forms\Components\Tabs\Tab::make(__('Tracking'))
+                    Tab::make(__('Tracking'))
                         ->icon('heroicon-o-clock')
                         ->schema([
                             self::makeSection('Price checks', __('When this product is checked for new prices.'), [
@@ -326,7 +343,7 @@ class ProductResource extends Resource
                                     ->native(false)
                                     ->hintIcon(Icons::Help->value, __('Leave empty to use the global schedule. Some stores block very frequent checks')),
 
-                                Forms\Components\Toggle::make('paused')
+                                Toggle::make('paused')
                                     ->label(__('Pause checks'))
                                     ->helperText(__('Stop checking this product until you turn this off.'))
                                     ->columnSpanFull(),
@@ -413,7 +430,7 @@ class ProductResource extends Resource
                     ->label(__('Tags'))
                     ->multiple()
                     ->native(false),
-                Tables\Filters\TernaryFilter::make('paused')
+                TernaryFilter::make('paused')
                     ->label(__('Checking'))
                     ->placeholder(__('All'))
                     ->trueLabel(__('Paused only'))
@@ -421,15 +438,15 @@ class ProductResource extends Resource
             ])
             ->paginated(AdminPanelProvider::DEFAULT_PAGINATION)
             ->defaultSort('created_at', 'desc')
-            ->actions([
+            ->recordActions([
                 RowActionMenu::make([
-                    Tables\Actions\Action::make('buy')
+                    Action::make('buy')
                         ->label(__('Buy at best store'))
                         ->icon('heroicon-o-arrow-top-right-on-square')
                         ->url(fn (Product $record): ?string => ProductCardDto::for($record)->latestPrice?->getUrl())
                         ->openUrlInNewTab()
                         ->hidden(fn (Product $record): bool => ProductCardDto::for($record)->latestPrice?->getUrl() === null),
-                    Tables\Actions\Action::make('fetch')
+                    Action::make('fetch')
                         ->label(__('Check now'))
                         ->icon('heroicon-o-arrow-path')
                         ->action(function (Product $record): void {
@@ -440,16 +457,16 @@ class ProductResource extends Resource
                                 ->success()
                                 ->send();
                         }),
-                    Tables\Actions\EditAction::make(),
-                    Tables\Actions\DeleteAction::make(),
+                    EditAction::make(),
+                    DeleteAction::make(),
                 ]),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
+            ->toolbarActions([
+                BulkActionGroup::make([
                     FetchBulkAction::make(),
                     PauseBulkAction::make(),
                     ResumeBulkAction::make(),
-                    Tables\Actions\DeleteBulkAction::make(),
+                    DeleteBulkAction::make(),
                 ]),
             ])
             ->modifyQueryUsing(function (Builder $query) {
@@ -468,10 +485,10 @@ class ProductResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListProducts::route('/'),
-            'create' => Pages\CreateProduct::route('/create'),
-            'edit' => Pages\EditProduct::route('/{record}/edit'),
-            'view' => Pages\ViewProduct::route('/{record}'),
+            'index' => ListProducts::route('/'),
+            'create' => CreateProduct::route('/create'),
+            'edit' => EditProduct::route('/{record}/edit'),
+            'view' => ViewProduct::route('/{record}'),
         ];
     }
 

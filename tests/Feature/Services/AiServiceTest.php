@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Services;
 
+use RuntimeException;
 use App\Exceptions\AiProviderException;
 use App\Services\Ai\ConfiguredStructuredAgent;
 use App\Services\AiService;
@@ -101,7 +102,7 @@ class AiServiceTest extends TestCase
         Log::spy();
 
         ConfiguredStructuredAgent::fake(function () {
-            throw new \RuntimeException('Unauthorized: Bearer test-key was rejected');
+            throw new RuntimeException('Unauthorized: Bearer test-key was rejected');
         });
 
         try {
@@ -160,7 +161,7 @@ class AiServiceTest extends TestCase
         $this->setActiveProvider();
 
         ConfiguredStructuredAgent::fake(function () {
-            throw new \RuntimeException('boom');
+            throw new RuntimeException('boom');
         });
 
         $result = AiService::new()->testConnection();

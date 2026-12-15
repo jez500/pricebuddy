@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Throwable;
 use App\Dto\PriceCacheDto;
 use App\Enums\CheckFailureReason;
 use App\Enums\Statuses;
@@ -294,7 +295,7 @@ class Product extends Model
 
         try {
             return Carbon::instance((new CronExpression($expression))->getPreviousRunDate('now', 1))->subHour();
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
     }
@@ -312,7 +313,7 @@ class Product extends Model
             return Carbon::instance(
                 $direction === 'previous' ? $cron->getPreviousRunDate() : $cron->getNextRunDate()
             );
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
     }

@@ -9,7 +9,7 @@ class ApiKeyCreated extends Page
 {
     protected static string $resource = ApiKeyResource::class;
 
-    protected static string $view = 'filament.resources.api-key-resource.pages.api-key-created';
+    protected string $view = 'filament.resources.api-key-resource.pages.api-key-created';
 
     public ?string $plainTextToken = null;
 

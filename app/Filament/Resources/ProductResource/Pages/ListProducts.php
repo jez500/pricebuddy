@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\ProductResource\Pages;
 
+use Filament\Schemas\Components\Tabs\Tab;
 use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProductResource\Actions\CreateAction;
 use App\Models\User;
 use App\Services\ProductListSegments;
-use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
@@ -47,7 +47,7 @@ class ListProducts extends ListRecords
     }
 
     /**
-     * @return array<string, Tab>
+     * @return array<string, \Filament\Schemas\Components\Tabs\Tab>
      */
     public function getTabs(): array
     {

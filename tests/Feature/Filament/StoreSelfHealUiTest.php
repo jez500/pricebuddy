@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
+use Mockery;
 use App\Filament\Resources\StoreResource\Pages\EditStore;
 use App\Models\Store;
 use App\Models\User;
@@ -47,7 +48,7 @@ class StoreSelfHealUiTest extends TestCase
 
         $this->mock(AiConfigHealer::class, fn ($m) => $m->shouldReceive('previewForUrl')
             ->once()
-            ->with('https://shop.test/from-button', \Mockery::any(), \Mockery::any())
+            ->with('https://shop.test/from-button', Mockery::any(), Mockery::any())
             ->andReturn($this->preview()));
 
         Livewire::test(EditStore::class, ['record' => $store->getKey()])

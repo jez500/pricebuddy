@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Integrations\SearchXNG;
 
+use ReflectionMethod;
 use App\Enums\IntegratedServices;
 use App\Filament\Resources\ProductResource\Actions\AddSearchResultUrlBulkAction;
 use App\Filament\Resources\ProductResource\Widgets\CreateViaSearchForm;
@@ -309,7 +310,7 @@ class SearchResearchTest extends TestCase
      */
     protected function markSearchComplete(SearchService $service): void
     {
-        (new \ReflectionMethod(SearchService::class, 'setIsComplete'))->invoke($service, true);
+        (new ReflectionMethod(SearchService::class, 'setIsComplete'))->invoke($service, true);
     }
 
     protected function getFixture(string $path): string

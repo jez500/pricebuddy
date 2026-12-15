@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ProductResource\Actions;
 
+use Filament\Schemas\Components\Utilities\Get;
 use App\Actions\AddUrlsToProductAction;
 use App\Enums\Icons;
 use App\Filament\Forms\UrlSettingsFields;
@@ -13,7 +14,6 @@ use Closure;
 use Exception;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 
 /**
@@ -41,7 +41,7 @@ class AddUrlAction extends Action
 
         $this->icon(Icons::Add->value);
 
-        $this->form([
+        $this->schema([
             Textarea::make('url')
                 ->hiddenLabel(true)
                 ->placeholder("http://my-store.com/product\nhttp://other-store.com/product")

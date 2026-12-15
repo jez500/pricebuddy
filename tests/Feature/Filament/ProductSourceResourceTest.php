@@ -2,6 +2,10 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Filament\Resources\ProductSourceResource\Pages\CreateProductSource;
+use App\Filament\Resources\ProductSourceResource\Pages\EditProductSource;
+use App\Filament\Resources\ProductSourceResource\Pages\ListProductSources;
+use App\Filament\Resources\ProductSourceResource\Pages\SearchProductSource;
 use App\Enums\ProductSourceStatus;
 use App\Enums\ProductSourceType;
 use App\Filament\Resources\ProductSourceResource;
@@ -63,7 +67,7 @@ class ProductSourceResourceTest extends TestCase
             ],
         ];
 
-        Livewire::test(ProductSourceResource\Pages\CreateProductSource::class)
+        Livewire::test(CreateProductSource::class)
             ->fillForm($newData)
             ->call('create')
             ->assertHasNoFormErrors();
@@ -101,7 +105,7 @@ class ProductSourceResourceTest extends TestCase
             ],
         ];
 
-        Livewire::test(ProductSourceResource\Pages\CreateProductSource::class)
+        Livewire::test(CreateProductSource::class)
             ->fillForm($newData)
             ->call('create')
             ->assertHasNoFormErrors();
@@ -138,7 +142,7 @@ class ProductSourceResourceTest extends TestCase
             ],
         ];
 
-        Livewire::test(ProductSourceResource\Pages\CreateProductSource::class)
+        Livewire::test(CreateProductSource::class)
             ->fillForm($newData)
             ->call('create')
             ->assertHasNoFormErrors();
@@ -174,7 +178,7 @@ class ProductSourceResourceTest extends TestCase
             ],
         ];
 
-        Livewire::test(ProductSourceResource\Pages\CreateProductSource::class)
+        Livewire::test(CreateProductSource::class)
             ->fillForm($newData)
             ->call('create')
             ->assertHasFormErrors(['search_url']);
@@ -187,7 +191,7 @@ class ProductSourceResourceTest extends TestCase
 
         $params = ['record' => $source->getRouteKey()];
 
-        Livewire::test(ProductSourceResource\Pages\EditProductSource::class, $params)
+        Livewire::test(EditProductSource::class, $params)
             ->fillForm([
                 'name' => 'Updated Name',
             ])
@@ -204,7 +208,7 @@ class ProductSourceResourceTest extends TestCase
 
         $params = ['record' => $source->getRouteKey()];
 
-        Livewire::test(ProductSourceResource\Pages\EditProductSource::class, $params)
+        Livewire::test(EditProductSource::class, $params)
             ->callAction('delete');
 
         $this->assertDatabaseMissing('product_sources', ['id' => $source->id]);
@@ -220,7 +224,7 @@ class ProductSourceResourceTest extends TestCase
             'status' => ProductSourceStatus::Inactive,
         ]);
 
-        Livewire::test(ProductSourceResource\Pages\ListProductSources::class)
+        Livewire::test(ListProductSources::class)
             ->assertCanSeeTableRecords([$activeSource, $inactiveSource])
             ->filterTable('status', ProductSourceStatus::Active->value)
             ->assertCanSeeTableRecords([$activeSource])
@@ -233,7 +237,7 @@ class ProductSourceResourceTest extends TestCase
         $dealsSource = ProductSource::factory()->dealsSite()->user($this->user)->create();
         $storeSource = ProductSource::factory()->onlineStore()->user($this->user)->create();
 
-        Livewire::test(ProductSourceResource\Pages\ListProductSources::class)
+        Livewire::test(ListProductSources::class)
             ->assertCanSeeTableRecords([$dealsSource, $storeSource])
             ->filterTable('type', ProductSourceType::DealsSite->value)
             ->assertCanSeeTableRecords([$dealsSource])
@@ -250,7 +254,7 @@ class ProductSourceResourceTest extends TestCase
             'name' => 'eBay Deals',
         ]);
 
-        Livewire::test(ProductSourceResource\Pages\ListProductSources::class)
+        Livewire::test(ListProductSources::class)
             ->searchTable('Amazon')
             ->assertCanSeeTableRecords([$source1])
             ->assertCanNotSeeTableRecords([$source2]);
@@ -266,7 +270,7 @@ class ProductSourceResourceTest extends TestCase
             'name' => 'Z Store',
         ]);
 
-        Livewire::test(ProductSourceResource\Pages\ListProductSources::class)
+        Livewire::test(ListProductSources::class)
             ->sortTable('name')
             ->assertCanSeeTableRecords([$sourceA, $sourceZ], inOrder: true)
             ->sortTable('name', 'desc')
@@ -278,7 +282,7 @@ class ProductSourceResourceTest extends TestCase
         $this->actingAs($this->user);
         $sources = ProductSource::factory()->count(3)->user($this->user)->create();
 
-        Livewire::test(ProductSourceResource\Pages\ListProductSources::class)
+        Livewire::test(ListProductSources::class)
             ->callTableBulkAction('delete', $sources);
 
         foreach ($sources as $source) {
@@ -298,7 +302,7 @@ class ProductSourceResourceTest extends TestCase
             'status' => ProductSourceStatus::Active,
         ]);
 
-        Livewire::test(ProductSourceResource\Pages\ListProductSources::class)
+        Livewire::test(ListProductSources::class)
             ->assertCanSeeTableRecords([$source])
             ->assertTableColumnExists('name')
             ->assertTableColumnExists('store.name')
@@ -320,7 +324,7 @@ class ProductSourceResourceTest extends TestCase
         $this->actingAs($this->user);
         $source = $this->createProductSource();
 
-        Livewire::test(ProductSourceResource\Pages\SearchProductSource::class, ['record' => $source->getRouteKey()])
+        Livewire::test(SearchProductSource::class, ['record' => $source->getRouteKey()])
             ->fillForm([
                 'search_query' => 'laptop',
             ])
@@ -333,7 +337,7 @@ class ProductSourceResourceTest extends TestCase
         $this->actingAs($this->user);
         $this->createProductSource();
 
-        Livewire::test(ProductSourceResource\Pages\ListProductSources::class)
+        Livewire::test(ListProductSources::class)
             ->assertTableActionExists('search');
     }
 
@@ -345,7 +349,7 @@ class ProductSourceResourceTest extends TestCase
         $response = $this->get(ProductSourceResource::getUrl('search', ['record' => $source, 'search' => 'laptop']));
 
         $response->assertSuccessful()
-            ->assertSeeLivewire(ProductSourceResource\Pages\SearchProductSource::class);
+            ->assertSeeLivewire(SearchProductSource::class);
     }
 
     public function test_show_log_is_false_when_no_search_query()
@@ -353,7 +357,7 @@ class ProductSourceResourceTest extends TestCase
         $this->actingAs($this->user);
         $source = ProductSource::factory()->user($this->user)->create();
 
-        Livewire::test(ProductSourceResource\Pages\SearchProductSource::class, ['record' => $source->getRouteKey()])
+        Livewire::test(SearchProductSource::class, ['record' => $source->getRouteKey()])
             ->assertSet('showLog', false)
             ->assertSet('searchQuery', null);
     }
@@ -376,7 +380,7 @@ class ProductSourceResourceTest extends TestCase
 
         $params = ['record' => $source->getRouteKey()];
 
-        Livewire::test(ProductSourceResource\Pages\EditProductSource::class, $params)
+        Livewire::test(EditProductSource::class, $params)
             ->assertForbidden();
     }
 
@@ -412,7 +416,7 @@ class ProductSourceResourceTest extends TestCase
         $ownSource = ProductSource::factory()->user($this->user)->create();
         $otherSource = ProductSource::factory()->user($otherUser)->create();
 
-        Livewire::test(ProductSourceResource\Pages\ListProductSources::class)
+        Livewire::test(ListProductSources::class)
             ->assertCanSeeTableRecords([$ownSource])
             ->assertCanNotSeeTableRecords([$otherSource]);
     }

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Filament\Resources\ProductResource\Widgets\UrlsTableWidget;
+use App\Filament\Resources\ProductResource\Pages\EditProduct;
 use App\Enums\Statuses;
 use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProductResource\Pages\CreateProduct;
@@ -69,9 +71,9 @@ class ProductTest extends TestCase
 
         $this->get(ProductResource::getUrl('edit', $params))
             ->assertOk()
-            ->assertSeeLivewire(ProductResource\Widgets\UrlsTableWidget::class);
+            ->assertSeeLivewire(UrlsTableWidget::class);
 
-        Livewire::test(ProductResource\Pages\EditProduct::class, $params)
+        Livewire::test(EditProduct::class, $params)
             ->assertSeeText(['Product', 'URLs', 'Alerts', 'Tracking'])
             ->fillForm([
                 'title' => 'My new product',

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services;
 
+use ReflectionMethod;
 use App\Enums\StockStatus;
 use App\Models\Store;
 use App\Models\User;
@@ -459,7 +460,7 @@ HTML),
     public function test_looks_like_not_found_page_detects_common_markers()
     {
         $scrapeUrl = ScrapeUrl::new(self::TEST_URL);
-        $method = new \ReflectionMethod(ScrapeUrl::class, 'looksLikeNotFoundPage');
+        $method = new ReflectionMethod(ScrapeUrl::class, 'looksLikeNotFoundPage');
         $method->setAccessible(true);
 
         $this->assertTrue($method->invoke($scrapeUrl, '404 Not Found', ''));
@@ -486,7 +487,7 @@ HTML),
     public function test_looks_like_not_found_page_ignores_404_used_as_a_model_number()
     {
         $scrapeUrl = ScrapeUrl::new(self::TEST_URL);
-        $method = new \ReflectionMethod(ScrapeUrl::class, 'looksLikeNotFoundPage');
+        $method = new ReflectionMethod(ScrapeUrl::class, 'looksLikeNotFoundPage');
 
         foreach (['Roland SP-404', 'Roland SP-404MKII Sampler', 'Peugeot 404 Wing Mirror', 'AR-404 Amplifier'] as $title) {
             $this->assertFalse(
@@ -510,7 +511,7 @@ HTML),
     public function test_looks_like_not_found_page_ignores_incidental_404_mentions_in_body()
     {
         $scrapeUrl = ScrapeUrl::new(self::TEST_URL);
-        $method = new \ReflectionMethod(ScrapeUrl::class, 'looksLikeNotFoundPage');
+        $method = new ReflectionMethod(ScrapeUrl::class, 'looksLikeNotFoundPage');
 
         $this->assertFalse($method->invoke(
             $scrapeUrl,

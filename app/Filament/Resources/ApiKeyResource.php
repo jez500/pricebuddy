@@ -2,15 +2,18 @@
 
 namespace App\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use App\Filament\Resources\ApiKeyResource\Pages\ListApiKeys;
+use App\Filament\Resources\ApiKeyResource\Pages\CreateApiKey;
+use App\Filament\Resources\ApiKeyResource\Pages\ApiKeyCreated;
 use App\Enums\ApiAbility;
 use App\Filament\Resources\ApiKeyResource\Pages;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Radio;
-use Filament\Forms\Components\Section;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
 use Illuminate\Support\Str;
 use Rupadana\ApiService\ApiServicePlugin;
 use Rupadana\ApiService\Resources\TokenResource;
@@ -29,9 +32,9 @@ class ApiKeyResource extends TokenResource
         return __('API keys');
     }
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form->schema([
+        return $schema->components([
             Section::make(__('General'))->schema([
                 TextInput::make('name')
                     ->label(__('Name'))
@@ -59,13 +62,13 @@ class ApiKeyResource extends TokenResource
     }
 
     /**
-     * @return array<int, Section>
+     * @return array<int, \Filament\Schemas\Components\Section>
      */
     public static function getPermissionSchema(): array
     {
         $sections = [];
 
-        foreach (ApiServicePlugin::getAbilities(Filament::getCurrentPanel()) as $resource => $handlers) {
+        foreach (ApiServicePlugin::getAbilities(Filament::getCurrentOrDefaultPanel()) as $resource => $handlers) {
             $options = [];
             foreach ($handlers as $abilities) {
                 foreach ($abilities as $ability) {
@@ -118,7 +121,7 @@ class ApiKeyResource extends TokenResource
     {
         $abilities = [];
 
-        foreach (ApiServicePlugin::getAbilities(Filament::getCurrentPanel()) as $handlers) {
+        foreach (ApiServicePlugin::getAbilities(Filament::getCurrentOrDefaultPanel()) as $handlers) {
             foreach ($handlers as $list) {
                 foreach ($list as $ability) {
                     $abilities[] = $ability;
@@ -136,9 +139,9 @@ class ApiKeyResource extends TokenResource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListApiKeys::route('/'),
-            'create' => Pages\CreateApiKey::route('/create'),
-            'created' => Pages\ApiKeyCreated::route('/created'),
+            'index' => ListApiKeys::route('/'),
+            'create' => CreateApiKey::route('/create'),
+            'created' => ApiKeyCreated::route('/created'),
         ];
     }
 }

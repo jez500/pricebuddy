@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
+use RuntimeException;
 use App\Filament\Resources\ProductResource\Widgets\ProductUrlStats;
 use App\Filament\Resources\ProductResource\Widgets\UrlsTableWidget;
 use App\Models\Price;
@@ -161,14 +162,14 @@ class IgnoreShippingFormTest extends TestCase
             $written = $written || str_starts_with($query->sql, 'insert into `prices`');
 
             if ($written && str_starts_with($query->sql, 'update `products`')) {
-                throw new \RuntimeException('database went away');
+                throw new RuntimeException('database went away');
             }
         });
 
         try {
             $this->editInTable(['ignore_shipping' => true]);
             $this->fail('expected the edit to fail');
-        } catch (\RuntimeException) {
+        } catch (RuntimeException) {
         }
 
         $this->assertFalse($this->url->fresh()->ignore_shipping);

@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\Filament;
 
+use Filament\Schemas\Components\Section;
 use App\Filament\Pages\AppSettingsPage;
 use App\Models\User;
 use Filament\Forms\Components\Field;
-use Filament\Forms\Components\Section;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\App;
 use Livewire\Livewire;
@@ -28,7 +28,7 @@ class SettingsFormTextTest extends TestCase
     }
 
     /**
-     * @return array<int, Section>
+     * @return array<int, \Filament\Schemas\Components\Section>
      */
     private function sections(): array
     {

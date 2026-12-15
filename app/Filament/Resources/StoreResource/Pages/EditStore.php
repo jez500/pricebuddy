@@ -2,6 +2,11 @@
 
 namespace App\Filament\Resources\StoreResource\Pages;
 
+use App\Filament\Resources\StoreResource\Actions\ShareStoreAction;
+use Filament\Actions\Action;
+use Filament\Support\Enums\Width;
+use Filament\Schemas\Schema;
+use Filament\Actions\DeleteAction;
 use App\Enums\ScraperService;
 use App\Exceptions\AiProviderException;
 use App\Exceptions\PriceRecalculationRunningException;
@@ -16,10 +21,8 @@ use App\Services\Helpers\ScraperServiceOptions;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use App\Services\ScrapeUrl;
 use Filament\Actions;
-use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
-use Filament\Support\Enums\MaxWidth;
 use Filament\Support\Exceptions\Halt;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
@@ -321,8 +324,8 @@ class EditStore extends EditRecord
     protected function formHeaderActions(): array
     {
         return [
-            StoreResource\Actions\ShareStoreAction::make(),
-            Actions\Action::make('test')
+            ShareStoreAction::make(),
+            Action::make('test')
                 ->label(__('Test'))->color('gray')
                 ->icon('heroicon-o-rocket-launch')
                 ->modalHeading(__('Test store'))
@@ -331,7 +334,7 @@ class EditStore extends EditRecord
                     : __('Dry run the current store settings'))
                 ->modalSubmitAction(false)
                 ->modalCancelAction(false)
-                ->modalWidth(MaxWidth::FiveExtraLarge)
+                ->modalWidth(Width::FiveExtraLarge)
                 ->mountUsing(function (EditStore $livewire): void {
                     $livewire->testScrapeResult = null;
                     $livewire->testAiResult = null;
@@ -339,13 +342,13 @@ class EditStore extends EditRecord
                     $livewire->testScraper = null;
                     $livewire->healPreview = null;
                 })
-                ->form(function (Form $form): Form {
+                ->schema(function (Schema $schema): Schema {
                     /** @var Store $store */
                     $store = $this->getRecord();
 
-                    return StoreResource::testForm($form, $store);
+                    return StoreResource::testForm($schema, $store);
                 }),
-            Actions\DeleteAction::make()->icon('heroicon-o-trash'),
+            DeleteAction::make()->icon('heroicon-o-trash'),
         ];
     }
 

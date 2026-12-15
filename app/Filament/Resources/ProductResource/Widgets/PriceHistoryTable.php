@@ -2,6 +2,13 @@
 
 namespace App\Filament\Resources\ProductResource\Widgets;
 
+use Filament\Actions\Contracts\HasActions;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use App\Filament\Traits\HasLoadingMessage;
 use App\Models\Price;
 use App\Models\Product;
@@ -16,14 +23,9 @@ use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
-use Filament\Forms\Set;
 use Filament\Notifications\Notification;
 use Filament\Support\Exceptions\Cancel;
 use Filament\Support\Exceptions\Halt;
-use Filament\Tables\Actions\Action as TableAction;
-use Filament\Tables\Actions\BulkAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
@@ -46,10 +48,11 @@ use Throwable;
  * The raw price records of a product, with filters and deletion. Shown in the
  * "Price history" tab of the product page. The filters apply as the user changes them.
  *
- * @property Form $filtersForm
+ * @property \Filament\Schemas\Schema $filtersForm
  */
-class PriceHistoryTable extends Widget implements HasForms, HasTable
+class PriceHistoryTable extends Widget implements HasForms, HasTable, HasActions
 {
+    use InteractsWithActions;
     use HasLoadingMessage;
 
     public function getLoadingMessage(): string
@@ -65,14 +68,14 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
      */
     public const string UPDATED_EVENT = 'price-history-updated';
 
-    protected static string $view = 'filament.resources.product-resource.widgets.price-history-table';
+    protected string $view = 'filament.resources.product-resource.widgets.price-history-table';
 
     protected int|string|array $columnSpan = 'full';
 
     public Product $product;
 
     /** @var array<string, mixed> */
-    public array $filters = [];
+    public array $pageFilters = [];
 
     /** @var array<string, mixed> */
     #[Locked]
@@ -124,9 +127,9 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
         return ['filtersForm'];
     }
 
-    public function filtersForm(Form $form): Form
+    public function filtersForm(Schema $schema): Schema
     {
-        return $form->statePath('filters')->columns(['default' => 1, 'md' => 2])->schema([
+        return $schema->statePath('filters')->columns(['default' => 1, 'md' => 2])->components([
             Select::make('listing_id')->label(__('Listing'))
                 ->options(fn (): array => $this->listingOptions())
                 ->placeholder(__('All listings'))
@@ -231,8 +234,8 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
                 TextColumn::make('unit_price')->label(__('Unit price'))->alignEnd()->extraAttributes(['class' => 'tabular-nums'])
                     ->formatStateUsing(fn (Price $record): string => $this->formatPrice($record, 'unit_price')),
             ])
-            ->actions([
-                TableAction::make('delete')->label(__('Delete'))->icon('heroicon-o-trash')->color('danger')
+            ->recordActions([
+                Action::make('delete')->label(__('Delete'))->icon('heroicon-o-trash')->color('danger')
                     ->requiresConfirmation()
                     ->mountUsing(fn (Price $record) => $this->prepareDeletion([$record->getKey()]))
                     ->modalHeading(__('Delete price record?'))
@@ -240,7 +243,7 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
                     ->modalSubmitActionLabel(__('Delete record'))
                     ->action(fn () => $this->deleteConfirmed()),
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 BulkAction::make('delete')->label(__('Delete selected'))->icon('heroicon-o-trash')->color('danger')
                     ->requiresConfirmation()
                     ->fetchSelectedRecords(false)
@@ -476,7 +479,7 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable
 
         // Without unusual prices the toggle hides, so its filter turns off too.
         if ($this->onlyUnusual && ! $this->hasUnusualPrices()) {
-            $this->filters['unusual_only'] = false;
+            $this->pageFilters['unusual_only'] = false;
             $this->onlyUnusual = false;
         }
 

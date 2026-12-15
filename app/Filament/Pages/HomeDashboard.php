@@ -2,6 +2,8 @@
 
 namespace App\Filament\Pages;
 
+use Filament\Panel;
+use Filament\Support\Enums\Width;
 use App\Dto\PriceCacheDto;
 use App\Filament\Resources\ProductResource;
 use App\Filament\Widgets\ProductStats;
@@ -11,12 +13,10 @@ use App\Services\Dashboard\DashboardLayoutService;
 use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\StaticAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Filament\Support\Enums\MaxWidth;
 use Filament\Support\Facades\FilamentIcon;
 use Filament\Widgets\Widget;
 use Filament\Widgets\WidgetConfiguration;
@@ -56,7 +56,7 @@ class HomeDashboard extends Page
     /**
      * @var view-string
      */
-    protected static string $view = 'filament-panels::pages.dashboard'; // @pun-ignore analyse/types/property-default -- vendor view namespaces are not resolved
+    protected string $view = 'filament-panels::pages.dashboard'; // @pun-ignore analyse/types/property-default -- vendor view namespaces are not resolved
 
     public static function getNavigationLabel(): string
     {
@@ -72,7 +72,7 @@ class HomeDashboard extends Page
             ?? (Filament::hasTopNavigation() ? 'heroicon-m-home' : 'heroicon-o-home');
     }
 
-    public static function getRoutePath(): string
+    public static function getRoutePath(Panel $panel): string
     {
         return static::$routePath;
     }
@@ -203,12 +203,12 @@ class HomeDashboard extends Page
             ->icon('heroicon-o-adjustments-horizontal')
             ->color('gray')
             ->modalHeading(__('Customize dashboard'))
-            ->modalWidth(MaxWidth::Medium)
+            ->modalWidth(Width::Medium)
             ->modalSubmitActionLabel(__('Save'))
             // Buy is the only filled brand-colour button.
-            ->modalSubmitAction(fn (StaticAction $action): StaticAction => $action->color('gray'))
+            ->modalSubmitAction(fn (Action $action): Action => $action->color('gray'))
             ->fillForm(fn (): array => $this->currentSectionVisibility())
-            ->form(
+            ->schema(
                 array_map(
                     fn (string $key): Toggle => Toggle::make($key)
                         ->label(__(self::SECTION_LABELS[$key]))

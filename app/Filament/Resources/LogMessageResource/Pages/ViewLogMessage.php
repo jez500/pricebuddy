@@ -10,7 +10,7 @@ class ViewLogMessage extends ViewRecord
 {
     protected static string $resource = LogMessageResource::class;
 
-    protected static string $view = 'filament.pages.log_message.view';
+    protected string $view = 'filament.pages.log_message.view';
 
     public function getTitle(): string|Htmlable
     {

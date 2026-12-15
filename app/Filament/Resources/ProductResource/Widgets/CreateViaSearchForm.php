@@ -2,6 +2,11 @@
 
 namespace App\Filament\Resources\ProductResource\Widgets;
 
+use Filament\Actions\Contracts\HasActions;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Section;
+use Filament\Actions\Action;
 use App\Enums\Icons;
 use App\Filament\Concerns\InteractsWithSearchProgress;
 use App\Filament\Traits\HasLoadingMessage;
@@ -10,21 +15,19 @@ use App\Models\Product;
 use App\Services\Helpers\IntegrationHelper;
 use App\Services\SearchService;
 use Carbon\Carbon;
-use Filament\Forms\Components\Actions\Action;
-use Filament\Forms\Components\Section;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
-use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Widgets\Widget;
 use Livewire\Attributes\Url;
 
 /**
- * @property Form $form
+ * @property \Filament\Schemas\Schema $form
  */
-class CreateViaSearchForm extends Widget implements HasForms
+class CreateViaSearchForm extends Widget implements HasForms, HasActions
 {
+    use InteractsWithActions;
     use HasLoadingMessage;
     use InteractsWithForms;
     use InteractsWithSearchProgress;
@@ -33,14 +36,14 @@ class CreateViaSearchForm extends Widget implements HasForms
         'refreshSearchForm' => '$refresh',
     ];
 
-    protected static string $view = 'filament.resources.product-resource.widgets.create-via-search';
+    protected string $view = 'filament.resources.product-resource.widgets.create-via-search';
 
     public ?array $data = [];
 
     #[Url]
     public ?string $searchQuery = null;
 
-    public array $filters = [];
+    public array $pageFilters = [];
 
     public array $results = [];
 
@@ -75,13 +78,13 @@ class CreateViaSearchForm extends Widget implements HasForms
         }
     }
 
-    public function form(Form $form): Form
+    public function form(Schema $schema): Schema
     {
         $settings = IntegrationHelper::getSearchSettings();
         $prefix = data_get($settings, 'search_prefix');
 
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 Section::make('product_search')
                     ->description($this->product
                         ? null

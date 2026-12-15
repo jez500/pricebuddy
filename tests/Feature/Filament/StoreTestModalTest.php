@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
+use Mockery;
 use App\Dto\AiExtractionResultDto;
 use App\Enums\StockStatus;
 use App\Exceptions\AiProviderException;
@@ -354,7 +355,7 @@ class StoreTestModalTest extends TestCase
         // Capture the store passed to the scraper and assert the override took effect.
         // ScrapeUrl::new() calls resolve(static::class, ['url' => $url]) which passes
         // constructor args, so we bind a factory closure to intercept the resolution.
-        $mock = \Mockery::mock(ScrapeUrl::class);
+        $mock = Mockery::mock(ScrapeUrl::class);
         $mock->shouldReceive('scrape')->once()
             ->withArgs(fn (array $opts): bool => $opts['store']->scraper_service === 'api')
             ->andReturn(['title' => 'Widget', 'price' => '9.99', 'body' => '<html>']);
@@ -404,7 +405,7 @@ class StoreTestModalTest extends TestCase
         ]);
 
         $seen = [];
-        $mock = \Mockery::mock(ScrapeUrl::class);
+        $mock = Mockery::mock(ScrapeUrl::class);
         $mock->shouldReceive('scrape')->andReturnUsing(function (array $opts) use (&$seen) {
             $seen[] = ['scraper' => $opts['store']->scraper_service, 'use_cache' => $opts['use_cache']];
 
@@ -443,7 +444,7 @@ class StoreTestModalTest extends TestCase
         ]);
 
         $seen = [];
-        $mock = \Mockery::mock(ScrapeUrl::class);
+        $mock = Mockery::mock(ScrapeUrl::class);
         $mock->shouldReceive('scrape')->andReturnUsing(function (array $opts) use (&$seen) {
             $seen[] = $opts['store']->scraper_service;
 

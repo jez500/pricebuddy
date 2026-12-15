@@ -26,7 +26,7 @@ class NotificationsUserMenuTest extends TestCase
 
     public function test_notifications_is_available_in_the_user_menu()
     {
-        $items = collect(Filament::getCurrentPanel()->getUserMenuItems());
+        $items = collect(Filament::getCurrentOrDefaultPanel()->getUserMenuItems());
 
         $notifications = $items->first(fn ($item) => $item->getLabel() === 'Notifications');
 
