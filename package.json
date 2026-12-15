@@ -6,19 +6,24 @@
         "dev": "vite"
     },
     "devDependencies": {
-        "@tailwindcss/forms": "^0.5.10",
-        "@tailwindcss/typography": "^0.5.16",
-        "autoprefixer": "^10.4.20",
-        "chart.js": "^4.4.7",
-        "concurrently": "^9.0.1",
-        "laravel-vite-plugin": "^1.0",
-        "lodash": "^4.17.21",
+        "@tailwindcss/forms": "^0.5.11",
+        "@tailwindcss/typography": "^0.5.20",
+        "autoprefixer": "^10.7.1",
+        "chart.js": "^4.6.3",
+        "concurrently": "^9.2.5",
+        "laravel-vite-plugin": "^3.2.1",
+        "lodash": "^4.18.1",
         "path": "^0.12.7",
-        "postcss": "^8.5.0",
-        "postcss-nesting": "^12.1.5",
-        "sass": "^1.83.3",
-        "tailwindcss": "^3.4.17",
-        "vite": "^6.0",
-        "vite-plugin-sass-glob-import": "^5.0.0"
+        "postcss": "^8.5.35",
+        "postcss-nesting": "^14.0.3",
+        "sass": "^1.109.0",
+        "tailwindcss": "^3.4.19",
+        "vite": "^8.4.3",
+        "vite-plugin-sass-glob-import": "^6.0.3"
+    },
+    "overrides": {
+        "vite-plugin-sass-glob-import": {
+            "vite": "$vite"
+        }
     }
 }
