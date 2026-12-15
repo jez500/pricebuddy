@@ -2,26 +2,23 @@
 
 namespace App\Filament\Resources;
 
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Section;
-use Filament\Forms\Components\TextInput;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Actions\Action;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use App\Filament\Resources\TagResource\Pages\ListTags;
+use App\Filament\Actions\RowActionMenu;
 use App\Filament\Resources\TagResource\Pages\CreateTag;
 use App\Filament\Resources\TagResource\Pages\EditTag;
-use App\Filament\Actions\RowActionMenu;
-use App\Filament\Resources\TagResource\Pages;
+use App\Filament\Resources\TagResource\Pages\ListTags;
 use App\Filament\Traits\HasTranslatedLabels;
 use App\Models\Tag;
-use Filament\Forms;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
-use Filament\Tables;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -35,7 +32,7 @@ class TagResource extends Resource
 
     protected static ?int $navigationSort = 10;
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-tag';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-tag';
 
     public static function getWeightHelperText(): string
     {
@@ -94,7 +91,7 @@ class TagResource extends Resource
                     Action::make('products')
                         ->label(__('View products'))
                         ->icon('heroicon-o-shopping-cart')
-                        ->url(fn (Tag $record): string => ProductResource::getUrl('index', ['tableFilters' => ['tags' => ['values' => [$record->id]]]])),
+                        ->url(fn (Tag $record): string => ProductResource::getUrl('index', ['filters' => ['tags' => ['values' => [$record->id]]]])),
                     EditAction::make(),
                     DeleteAction::make(),
                 ]),

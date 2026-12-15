@@ -2,21 +2,19 @@
 
 namespace App\Filament\Resources;
 
-use Filament\Schemas\Schema;
-use Filament\Actions\ViewAction;
-use Filament\Actions\Action;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use App\Filament\Resources\LogMessageResource\Pages\ListLogMessages;
-use App\Filament\Resources\LogMessageResource\Pages\ViewLogMessage;
 use App\Enums\LogLevels;
 use App\Filament\Actions\RowActionMenu;
-use App\Filament\Resources\LogMessageResource\Pages;
+use App\Filament\Resources\LogMessageResource\Pages\ListLogMessages;
+use App\Filament\Resources\LogMessageResource\Pages\ViewLogMessage;
 use App\Filament\Traits\HasTranslatedLabels;
 use App\Providers\Filament\AdminPanelProvider;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\ViewAction;
 use Filament\Resources\Resource;
-use Filament\Tables;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -30,9 +28,9 @@ class LogMessageResource extends Resource
 
     protected static ?string $model = LogMessage::class;
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-information-circle';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-information-circle';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'System';
+    protected static string|\UnitEnum|null $navigationGroup = 'System';
 
     protected static ?int $navigationSort = 120;
 

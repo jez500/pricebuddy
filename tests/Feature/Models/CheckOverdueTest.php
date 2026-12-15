@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\Models;
 
-use DateTimeInterface;
 use App\Dto\ProductPageDto;
 use App\Enums\Statuses;
 use App\Models\Product;
 use App\Models\Url;
 use App\Models\User;
 use App\Services\Helpers\SettingsHelper;
+use DateTimeInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

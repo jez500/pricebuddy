@@ -2,13 +2,13 @@
 
 namespace App\Services\Insights;
 
-use WeakMap;
 use App\Dto\PriceCacheDto;
 use App\Dto\ProductCardDto;
 use App\Models\Price;
 use App\Models\Product;
 use App\Services\CurrencyConverter;
 use Illuminate\Support\Carbon;
+use WeakMap;
 
 /**
  * The days and price records that the meter leaves out as unusual.

@@ -44,7 +44,7 @@ class VariantStrategyDto implements Arrayable, JsonSerializable
      */
     public static function fromArray(?array $data): ?self
     {
-        $type = VariantSourceType::tryFrom((string) ($data['type'] ?? ''));
+        $type = (($data['type'] ?? null) instanceof VariantSourceType ? $data['type'] : VariantSourceType::tryFrom((string) ($data['type'] ?? '')));
 
         if ($type === null) {
             return null;

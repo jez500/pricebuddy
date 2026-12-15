@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\ProductResource\Pages;
 
-use App\Filament\Resources\ProductResource\Widgets\CreateViaSearchForm;
 use App\Filament\Resources\ProductResource;
+use App\Filament\Resources\ProductResource\Widgets\CreateViaSearchForm;
 use App\Filament\Traits\HasPhoneFormBar;
 use App\Models\Tag;
 use App\Models\Url;

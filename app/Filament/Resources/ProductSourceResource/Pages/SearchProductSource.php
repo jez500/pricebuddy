@@ -2,9 +2,6 @@
 
 namespace App\Filament\Resources\ProductSourceResource\Pages;
 
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Section;
-use Filament\Actions\DeleteAction;
 use App\Enums\Icons;
 use App\Filament\Actions\BaseAction;
 use App\Filament\Concerns\InteractsWithSearchProgress;
@@ -15,11 +12,13 @@ use App\Jobs\CacheSearchResults;
 use App\Models\ProductSource;
 use App\Services\SearchService;
 use Carbon\Carbon;
-use Filament\Actions;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 
 /**

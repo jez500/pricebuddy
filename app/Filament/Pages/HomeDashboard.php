@@ -2,8 +2,6 @@
 
 namespace App\Filament\Pages;
 
-use Filament\Panel;
-use Filament\Support\Enums\Width;
 use App\Dto\PriceCacheDto;
 use App\Filament\Resources\ProductResource;
 use App\Filament\Widgets\ProductStats;
@@ -17,6 +15,10 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Panel;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
 use Filament\Support\Facades\FilamentIcon;
 use Filament\Widgets\Widget;
 use Filament\Widgets\WidgetConfiguration;
@@ -52,11 +54,6 @@ class HomeDashboard extends Page
     ];
 
     protected static ?int $navigationSort = -2;
-
-    /**
-     * @var view-string
-     */
-    protected string $view = 'filament-panels::pages.dashboard'; // @pun-ignore analyse/types/property-default -- vendor view namespaces are not resolved
 
     public static function getNavigationLabel(): string
     {
@@ -101,6 +98,15 @@ class HomeDashboard extends Page
     public function getColumns(): int|string|array
     {
         return 1;
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Grid::make($this->getColumns())
+                    ->schema(fn (): array => $this->getWidgetsSchemaComponents($this->getWidgets())),
+            ]);
     }
 
     public function getTitle(): string|Htmlable

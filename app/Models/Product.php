@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Throwable;
 use App\Dto\PriceCacheDto;
 use App\Enums\CheckFailureReason;
 use App\Enums\Statuses;
@@ -32,6 +31,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * @property ?string $title

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Services;
 
-use RuntimeException;
 use App\Exceptions\AiProviderException;
 use App\Services\Ai\ConfiguredStructuredAgent;
 use App\Services\AiService;
@@ -15,6 +14,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Once;
+use RuntimeException;
 use Tests\TestCase;
 
 class AiServiceTest extends TestCase

@@ -23,10 +23,11 @@ class FormLayoutTest extends TestCase
     private function assertNewFormLayout(TestResponse $response): void
     {
         $response->assertOk()
-            ->assertSee('fi-fo-tabs', false)
-            ->assertDontSee('fi-fo-tabs flex flex-col fi-contained', false)
+            ->assertSee('fi-sc-tabs', false)
             ->assertSee('fi-section', false)
-            ->assertDontSee('fi-fo-fieldset', false);
+            ->assertDontSee('fi-fieldset', false);
+
+        $this->assertDoesNotMatchRegularExpression('/class="[^"]*\bfi-sc-tabs\b[^"]*\bfi-contained\b/', $response->getContent());
     }
 
     public function test_product_edit_form(): void

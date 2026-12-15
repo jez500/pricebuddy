@@ -3,6 +3,7 @@
 namespace App\Services\Scrapers\Providers;
 
 use App\Models\ScraperProviderInstance;
+use Filament\Schemas\Components\Component;
 use Jez500\WebScraperForLaravel\WebScraperInterface;
 
 interface ScraperProvider
@@ -37,7 +38,7 @@ interface ScraperProvider
     /**
      * Form fields, state paths are relative to the provider's settings.
      *
-     * @return array<int, \Filament\Schemas\Components\Component>
+     * @return array<int, Component>
      */
     public function settingsFields(): array;
 

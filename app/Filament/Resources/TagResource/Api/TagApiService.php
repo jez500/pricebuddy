@@ -2,12 +2,12 @@
 
 namespace App\Filament\Resources\TagResource\Api;
 
-use App\Filament\Resources\TagResource\Api\Handlers\CreateHandler;
-use App\Filament\Resources\TagResource\Api\Handlers\UpdateHandler;
-use App\Filament\Resources\TagResource\Api\Handlers\DeleteHandler;
-use App\Filament\Resources\TagResource\Api\Handlers\PaginationHandler;
-use App\Filament\Resources\TagResource\Api\Handlers\DetailHandler;
 use App\Filament\Resources\TagResource;
+use App\Filament\Resources\TagResource\Api\Handlers\CreateHandler;
+use App\Filament\Resources\TagResource\Api\Handlers\DeleteHandler;
+use App\Filament\Resources\TagResource\Api\Handlers\DetailHandler;
+use App\Filament\Resources\TagResource\Api\Handlers\PaginationHandler;
+use App\Filament\Resources\TagResource\Api\Handlers\UpdateHandler;
 use Rupadana\ApiService\ApiService;
 
 class TagApiService extends ApiService

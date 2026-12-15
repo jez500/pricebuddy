@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\ProductResource\Pages;
 
-use App\Filament\Resources\ProductResource\Actions\AddUrlAction;
-use App\Filament\Resources\ProductResource\Actions\FetchAction;
 use App\Dto\PriceCacheDto;
 use App\Dto\ProductCardDto;
 use App\Enums\Icons;
 use App\Filament\Actions\BaseAction;
 use App\Filament\Resources\ProductResource;
+use App\Filament\Resources\ProductResource\Actions\AddUrlAction;
+use App\Filament\Resources\ProductResource\Actions\FetchAction;
 use App\Filament\Resources\ProductResource\Widgets\PriceHistoryTable;
 use App\Models\Product;
 use App\Models\Tag;

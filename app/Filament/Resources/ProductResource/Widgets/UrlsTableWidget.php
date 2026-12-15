@@ -2,14 +2,6 @@
 
 namespace App\Filament\Resources\ProductResource\Widgets;
 
-use Filament\Tables\Columns\Layout\Split;
-use Filament\Tables\Columns\Layout\Stack;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Actions\ActionGroup;
-use Filament\Actions\EditAction;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use App\Dto\PriceCacheDto;
 use App\Dto\VariantFilterDto;
 use App\Filament\Concerns\HasIgnoreShippingFields;
@@ -21,9 +13,16 @@ use App\Models\Url;
 use App\Rules\StoreUrl;
 use App\Services\Helpers\LinkHelper;
 use Carbon\CarbonInterface;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
-use Filament\Tables;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Database\Eloquent\Model;

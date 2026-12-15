@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\ProductResource\Widgets;
 
-use Filament\Schemas\Components\Utilities\Get;
 use App\Dto\PriceCacheDto;
 use App\Dto\VariantFilterDto;
 use App\Filament\Concerns\HasIgnoreShippingFields;
@@ -21,6 +20,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Illuminate\Database\Eloquent\Model;
 

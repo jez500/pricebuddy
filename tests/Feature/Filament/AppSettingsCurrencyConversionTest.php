@@ -12,6 +12,8 @@ use App\Models\User;
 use App\Services\CurrencyConverter;
 use App\Services\ExchangeRates\FrankfurterRateSource;
 use App\Services\ExchangeRates\YahooFinanceRateSource;
+use Filament\Notifications\Livewire\Notifications;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -218,9 +220,15 @@ class AppSettingsCurrencyConversionTest extends TestCase
 
         Livewire::test(AppSettingsPage::class)->call('fetchExchangeRates');
 
-        $notification = collect(session('filament.notifications'))->last();
-        $this->assertSame('Some exchange rates could not be fetched', $notification['title']);
-        $body = (string) $notification['body'];
+        // Filament 5 keeps sent notifications in a mailbox, not in the session.
+        app(NotificationMailbox::class)->flush();
+        $notifications = new Notifications;
+        $notifications->mount();
+        $notifications->pullNotifications();
+        $notification = $notifications->notifications->last();
+
+        $this->assertSame('Some exchange rates could not be fetched', $notification->getTitle());
+        $body = (string) $notification->getBody();
         $this->assertStringNotContainsString('<img', $body);
         $this->assertStringContainsString('&lt;img src=x', $body);
     }

@@ -33,7 +33,7 @@ $export = json_encode($export, JSON_PRETTY_PRINT);
 
         <div class="share-content">
             <div x-show="tab === 'export'" x-data="{'copied': false}">
-                <pre id="export-content" class="text-xs p-4 rounded bg-gray-100 dark:bg-gray-800/30 shadow-sm ring-1 ring-gray-950/5 dark:ring-white/10"><code>{{ $export }}</code></pre>
+                <pre id="export-content" class="text-xs p-4 rounded-sm bg-gray-100 dark:bg-gray-800/30 shadow-xs ring-1 ring-gray-950/5 dark:ring-white/10"><code>{{ $export }}</code></pre>
                 <x-filament::button class="copy-to-clipboard mt-6" data-clipboard-target="#export-content" @click="copied = true; setTimeout(() => copied = false, 2000)">
                     <span x-show="! copied">{{ __('Copy to clipboard') }}</span>
                     <span x-show="copied">{{ __('Copied!') }}</span>

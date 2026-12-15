@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Widgets;
 
-use Filament\Support\Enums\Width;
 use App\Enums\StockStatus;
 use App\Filament\Pages\HomeDashboard;
 use App\Filament\Widgets\ProductStats;
@@ -12,6 +11,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Notifications\PriceAlertNotification;
 use App\Services\Dashboard\DashboardSections;
+use Filament\Support\Enums\Width;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Str;
@@ -269,10 +269,10 @@ class DashboardContentTest extends TestCase
     {
         $page = Livewire::test(HomeDashboard::class)
             ->mountAction('customize')
-            ->assertSee('Good to buy now')
-            ->assertSee('In-stock products with a good or great price.')
-            ->assertSee('Price and stock alerts')
-            ->assertDontSee("What's good to buy now")
+            ->assertMountedActionModalSee('Good to buy now')
+            ->assertMountedActionModalSee('In-stock products with a good or great price.')
+            ->assertMountedActionModalSee('Price and stock alerts')
+            ->assertMountedActionModalDontSee("What's good to buy now")
             ->instance();
 
         $this->assertSame('gray', $page->getMountedAction()->getModalSubmitAction()->getColor());

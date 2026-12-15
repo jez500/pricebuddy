@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\Services;
 
-use ReflectionMethod;
 use App\Enums\Icons;
 use App\Models\UrlResearch;
 use App\Services\Helpers\IntegrationHelper;
 use App\Services\SearchService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use ReflectionMethod;
 use Tests\TestCase;
 
 class SearchServiceTest extends TestCase

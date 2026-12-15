@@ -14,4 +14,23 @@ class ApiKeyPlugin extends ApiServicePlugin
             ApiKeyResource::class,
         ]);
     }
+
+    /**
+     * Find the API service of a resource.
+     *
+     * The resources use the Filament 3 folder layout, for example
+     * `ProductResource\Api\ProductApiService`. The plugin only looks in the
+     * Filament 4 layouts, so look in the Filament 3 layout first.
+     */
+    protected static function resolveApiServiceClass(string $resource): ?string
+    {
+        $resourceName = str($resource)->beforeLast('Resource')->explode('\\')->last();
+        $apiServiceClass = $resource.'\\Api\\'.$resourceName.'ApiService';
+
+        if (class_exists($apiServiceClass)) {
+            return $apiServiceClass;
+        }
+
+        return parent::resolveApiServiceClass($resource);
+    }
 }

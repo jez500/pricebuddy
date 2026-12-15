@@ -3,10 +3,10 @@
 namespace App\Filament\Concerns;
 
 use Closure;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Component;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Carbon;
 
 /**
@@ -23,7 +23,7 @@ trait HasPastPricesFields
     /**
      * @param  Closure  $changed  whether the setting was changed, with the usual Filament injections
      * @param  bool  $offerNewOnly  whether "New prices only" is a choice
-     * @return array<int, \Filament\Schemas\Components\Component>
+     * @return array<int, Component>
      */
     protected static function makePastPricesFields(Closure $changed, bool $dehydrated = true, bool $offerNewOnly = true, ?string $label = null): array
     {

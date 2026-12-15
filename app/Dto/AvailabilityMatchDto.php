@@ -32,7 +32,7 @@ class AvailabilityMatchDto implements Arrayable, JsonSerializable
         }
 
         return new self(
-            type: AvailabilityMatchType::tryFrom((string) ($data['type'] ?? 'match')) ?? AvailabilityMatchType::Match,
+            type: (($data['type'] ?? null) instanceof AvailabilityMatchType ? $data['type'] : AvailabilityMatchType::tryFrom((string) ($data['type'] ?? 'match'))) ?? AvailabilityMatchType::Match,
             value: (string) $value,
         );
     }

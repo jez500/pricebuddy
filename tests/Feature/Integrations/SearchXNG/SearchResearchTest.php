@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Integrations\SearchXNG;
 
-use ReflectionMethod;
 use App\Enums\IntegratedServices;
 use App\Filament\Resources\ProductResource\Actions\AddSearchResultUrlBulkAction;
 use App\Filament\Resources\ProductResource\Widgets\CreateViaSearchForm;
@@ -20,6 +19,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Once;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use ReflectionMethod;
 use Tests\TestCase;
 
 class SearchResearchTest extends TestCase

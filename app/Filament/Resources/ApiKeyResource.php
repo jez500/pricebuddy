@@ -2,20 +2,19 @@
 
 namespace App\Filament\Resources;
 
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Utilities\Get;
-use App\Filament\Resources\ApiKeyResource\Pages\ListApiKeys;
-use App\Filament\Resources\ApiKeyResource\Pages\CreateApiKey;
-use App\Filament\Resources\ApiKeyResource\Pages\ApiKeyCreated;
 use App\Enums\ApiAbility;
-use App\Filament\Resources\ApiKeyResource\Pages;
+use App\Filament\Plugins\ApiKeyPlugin;
+use App\Filament\Resources\ApiKeyResource\Pages\ApiKeyCreated;
+use App\Filament\Resources\ApiKeyResource\Pages\CreateApiKey;
+use App\Filament\Resources\ApiKeyResource\Pages\ListApiKeys;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
-use Rupadana\ApiService\ApiServicePlugin;
 use Rupadana\ApiService\Resources\TokenResource;
 
 class ApiKeyResource extends TokenResource
@@ -62,13 +61,13 @@ class ApiKeyResource extends TokenResource
     }
 
     /**
-     * @return array<int, \Filament\Schemas\Components\Section>
+     * @return array<int, Section>
      */
     public static function getPermissionSchema(): array
     {
         $sections = [];
 
-        foreach (ApiServicePlugin::getAbilities(Filament::getCurrentOrDefaultPanel()) as $resource => $handlers) {
+        foreach (ApiKeyPlugin::getAbilities(Filament::getCurrentOrDefaultPanel()) as $resource => $handlers) {
             $options = [];
             foreach ($handlers as $abilities) {
                 foreach ($abilities as $ability) {
@@ -121,7 +120,7 @@ class ApiKeyResource extends TokenResource
     {
         $abilities = [];
 
-        foreach (ApiServicePlugin::getAbilities(Filament::getCurrentOrDefaultPanel()) as $handlers) {
+        foreach (ApiKeyPlugin::getAbilities(Filament::getCurrentOrDefaultPanel()) as $handlers) {
             foreach ($handlers as $list) {
                 foreach ($list as $ability) {
                     $abilities[] = $ability;

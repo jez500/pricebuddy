@@ -63,8 +63,8 @@ class ScraperProviderListTest extends TestCase
 
         Livewire::test(ScraperProviderList::class)
             ->mountAction('delete', ['id' => $instance->id])
-            ->assertSee('Used by 1 store. Move it to another provider first.')
-            ->callAction('delete', arguments: ['id' => $instance->id]);
+            ->assertMountedActionModalSee('Used by 1 store. Move it to another provider first.')
+            ->callMountedAction();
 
         $this->assertModelExists($instance);
     }

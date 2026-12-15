@@ -81,7 +81,8 @@ class ScraperProviderFormTest extends TestCase
             ->callAction('edit', data: ['name' => 'Home proxy', 'settings' => ['port' => '3128']], arguments: ['id' => $instance->id])
             ->assertHasNoActionErrors();
 
-        $this->assertSame('3128', $instance->refresh()->settings['port']);
+        // Filament 4 saves an integer() field as an integer.
+        $this->assertSame(3128, $instance->refresh()->settings['port']);
     }
 
     public function test_rename_keeps_the_key_and_the_stores(): void
@@ -119,8 +120,8 @@ class ScraperProviderFormTest extends TestCase
         Livewire::test(ScraperProviderList::class)
             ->mountAction('edit', ['id' => $instance->id])
             ->assertActionDataSet(['name' => 'Bee', 'enabled' => true, 'settings.api_key' => null])
-            ->assertSee('Key stored')
-            ->assertDontSee($cipher, false)
+            ->assertMountedActionModalSee('Key stored')
+            ->assertMountedActionModalDontSee($cipher, false)
             ->setActionData(['settings.api_key' => ''])
             ->callMountedAction()
             ->assertHasNoActionErrors();
@@ -149,14 +150,14 @@ class ScraperProviderFormTest extends TestCase
 
         $component = Livewire::test(ScraperProviderList::class)
             ->mountAction('addProvider')
-            ->assertSee('Add a scraper provider')
-            ->assertSee('Search providers')
-            ->assertSee('1 added')
-            ->assertSee('Free or self-hosted');
+            ->assertMountedActionModalSee('Add a scraper provider')
+            ->assertMountedActionModalSee('Search providers')
+            ->assertMountedActionModalSee('1 added')
+            ->assertMountedActionModalSee('Free or self-hosted');
 
         foreach (resolve(ScraperProviderRegistry::class)->types() as $type) {
-            $component->assertSee($type->typeLabel());
-            $component->assertSee("replaceMountedAction('create', { type: '{$type->typeKey()}' })", false);
+            $component->assertMountedActionModalSee($type->typeLabel());
+            $component->assertMountedActionModalSee("replaceMountedAction('create', { type: '{$type->typeKey()}' })", false);
         }
     }
 
@@ -172,19 +173,19 @@ class ScraperProviderFormTest extends TestCase
         Livewire::test(ScraperProviderList::class)
             ->mountAction('addProvider')
             ->call('replaceMountedAction', 'create', ['type' => 'scrapingbee'])
-            ->assertSee('href="https://www.scrapingbee.com/pricing/?ref=test-ref" target="_blank" rel="noopener" '.$title, false);
+            ->assertMountedActionModalSee('href="https://www.scrapingbee.com/pricing/?ref=test-ref" target="_blank" rel="noopener" '.$title, false);
 
         Livewire::test(ScraperProviderList::class)
             ->mountAction('addProvider')
             ->call('replaceMountedAction', 'create', ['type' => 'scrapfly'])
-            ->assertDontSee($title, false);
+            ->assertMountedActionModalDontSee($title, false);
 
         config(['affiliates.enabled' => false]);
 
         Livewire::test(ScraperProviderList::class)
             ->mountAction('addProvider')
             ->call('replaceMountedAction', 'create', ['type' => 'scrapingbee'])
-            ->assertDontSee($title, false);
+            ->assertMountedActionModalDontSee($title, false);
     }
 
     public function test_the_create_form_shows_the_cost_and_the_links_and_goes_back_to_the_catalogue(): void
@@ -198,16 +199,16 @@ class ScraperProviderFormTest extends TestCase
             ->mountAction('addProvider')
             ->call('replaceMountedAction', 'create', ['type' => 'scrapingbee'])
             ->assertActionMounted('create')
-            ->assertSee('ScrapingBee')
-            ->assertSee('Paid per request')
-            ->assertSee('href="https://www.scrapingbee.com/documentation/?ref=test-ref" target="_blank" rel="noopener"', false)
-            ->assertSee('Pricing')
-            ->assertSee('Sign up')
-            ->assertSee('All providers')
-            ->assertSee('Add provider')
+            ->assertMountedActionModalSee('ScrapingBee')
+            ->assertMountedActionModalSee('Paid per request')
+            ->assertMountedActionModalSee('href="https://www.scrapingbee.com/documentation/?ref=test-ref" target="_blank" rel="noopener"', false)
+            ->assertMountedActionModalSee('Pricing')
+            ->assertMountedActionModalSee('Sign up')
+            ->assertMountedActionModalSee('All providers')
+            ->assertMountedActionModalSee('Add provider')
             ->call('replaceMountedAction', 'addProvider')
             ->assertActionMounted('addProvider')
-            ->assertSee('Add a scraper provider');
+            ->assertMountedActionModalSee('Add a scraper provider');
     }
 
     public function test_the_edit_form_has_no_back_link_and_saves_changes(): void
@@ -216,8 +217,8 @@ class ScraperProviderFormTest extends TestCase
 
         Livewire::test(ScraperProviderList::class)
             ->mountAction('edit', ['id' => $instance->id])
-            ->assertSee('Save changes')
-            ->assertDontSee('All providers');
+            ->assertMountedActionModalSee('Save changes')
+            ->assertMountedActionModalDontSee('All providers');
     }
 
     public function test_an_admin_can_make_the_same_staged_create_and_edit_calls(): void

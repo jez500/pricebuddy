@@ -2,13 +2,13 @@
 
 namespace App\Services\Insights;
 
-use WeakMap;
 use App\Dto\Insights\ListingHistory;
 use App\Dto\Insights\ProductInsightsData;
 use App\Dto\Insights\TargetTrackerData;
 use App\Dto\PriceCacheDto;
 use App\Models\Product;
 use Illuminate\Support\Collection;
+use WeakMap;
 
 class ProductInsights
 {

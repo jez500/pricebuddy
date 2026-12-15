@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands;
 
-use Closure;
 use App\Enums\Role;
 use App\Models\User;
+use Closure;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\PromptsForMissingInput;
 

@@ -47,7 +47,7 @@ class PriceHistoryChart extends ChartWidget
 
     public function getHeading(): string|Htmlable|null
     {
-        return __(static::$heading);
+        return __($this->heading);
     }
 
     protected ?string $pollingInterval = null;

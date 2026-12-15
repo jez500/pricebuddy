@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Api;
 
-use RuntimeException;
 use App\Actions\AddUrlsToProductAction;
 use App\Filament\Resources\ProductResource\Pages\ViewProduct;
 use App\Jobs\AddUrlToProductJob;
@@ -17,6 +16,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
+use RuntimeException;
 use Tests\TestCase;
 use Tests\Traits\ScraperTrait;
 

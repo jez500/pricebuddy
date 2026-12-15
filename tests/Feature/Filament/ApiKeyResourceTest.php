@@ -79,18 +79,36 @@ class ApiKeyResourceTest extends TestCase
                 'abilities' => ['custom' => ['*']],
             ])
             ->call('create')
-            ->assertHasFormErrors(['permission_mode']);
+            ->assertHasFormErrors(['abilities.custom.0']);
 
         $this->assertNull($this->user->tokens()->first());
     }
 
-    public function test_custom_mode_drops_unknown_abilities_and_keeps_known_ones(): void
+    /**
+     * Filament 5 checks each checked value against the offered options, so an
+     * unknown ability fails validation and no token is created.
+     */
+    public function test_custom_mode_rejects_unknown_abilities(): void
     {
         Livewire::test(CreateApiKey::class)
             ->fillForm([
                 'name' => 'Mixed key',
                 'permission_mode' => 'custom',
                 'abilities' => ['custom' => ['meta-extraction:extract', '*', 'not-a-real-ability']],
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['abilities.custom.1', 'abilities.custom.2']);
+
+        $this->assertNull($this->user->tokens()->first());
+    }
+
+    public function test_custom_mode_keeps_known_abilities(): void
+    {
+        Livewire::test(CreateApiKey::class)
+            ->fillForm([
+                'name' => 'Known key',
+                'permission_mode' => 'custom',
+                'abilities' => ['custom' => ['meta-extraction:extract']],
             ])
             ->call('create')
             ->assertHasNoFormErrors();

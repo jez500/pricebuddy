@@ -2,12 +2,12 @@
 
 namespace App\Dto;
 
-use WeakMap;
 use App\Models\Product;
 use App\Services\Helpers\CurrencyHelper;
 use App\Services\Insights\ProductInsights;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use WeakMap;
 
 /**
  * View data for one dashboard product card.

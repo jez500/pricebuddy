@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Widgets;
 
-use ReflectionProperty;
 use App\Filament\Widgets\ProductStats;
 use App\Models\Product;
 use App\Models\Tag;
@@ -10,6 +9,7 @@ use App\Models\User;
 use App\Services\Dashboard\DashboardLayoutService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use ReflectionProperty;
 use Tests\TestCase;
 use Tests\Traits\DealScoreTrait;
 

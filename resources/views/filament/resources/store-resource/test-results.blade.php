@@ -53,12 +53,12 @@
         @endphp
         {{-- Loader is scoped to the "Change scraper" re-test only. The scrape buttons and the
              Compare with AI action each show their own button loading indicator. --}}
-        <div wire:loading wire:target="mountedActionsData.0.test_scraper" class="flex items-center gap-2 py-6 text-sm text-gray-500 dark:text-gray-400">
+        <div wire:loading wire:target="mountedActions.0.data.test_scraper" class="flex items-center gap-2 py-6 text-sm text-gray-500 dark:text-gray-400">
             <x-filament::loading-indicator class="h-5 w-5" />
             {{ __('Scraping…') }}
         </div>
 
-        <div wire:loading.remove wire:target="mountedActionsData.0.test_scraper">
+        <div wire:loading.remove wire:target="mountedActions.0.data.test_scraper">
         <table class="w-full text-sm border-collapse table-fixed">
             <thead>
                 <tr class="border-b border-gray-200 dark:border-white/10 text-left">
@@ -78,11 +78,11 @@
                             {{-- Scraper has no currency field; AI may. --}}
                             @php $scrapedVal = $key === 'currency' ? null : data_get($scrape, $key); @endphp
                             @if ($key === 'image' && $isUrl($scrapedVal))
-                                <img src="{{ $scrapedVal }}" alt="" class="h-16 w-16 rounded object-contain bg-white" />
+                                <img src="{{ $scrapedVal }}" alt="" class="h-16 w-16 rounded-sm object-contain bg-white" />
                             @elseif ($key === 'availability' && filled($scrapedVal))
                                 {{ $resolvedStatus->getLabel() }}@if ($matchedRule) <span class="text-gray-400">— {{ __('matched :rule', ['rule' => $matchedRule]) }}</span>@elseif ($isSchemaOrgAvailability) <span class="text-gray-400">— {{ __('inferred from schema.org') }}</span>@elseif ($resolvedStatus === $configuredDefault) <span class="text-gray-400">— {{ __('no match (default)') }}</span>@endif
                             @elseif (filled($scrapedVal))
-                                <span class="break-words">{{ $scrapedVal }}</span>
+                                <span class="wrap-break-word">{{ $scrapedVal }}</span>
                             @else
                                 <span class="text-gray-400">—</span>
                             @endif
@@ -92,9 +92,9 @@
                             <td class="py-2 pr-4">
                                 @php $aiVal = data_get($ai, $key); @endphp
                                 @if ($key === 'image' && $isUrl($aiVal))
-                                    <img src="{{ $aiVal }}" alt="" class="h-16 w-16 rounded object-contain bg-white" />
+                                    <img src="{{ $aiVal }}" alt="" class="h-16 w-16 rounded-sm object-contain bg-white" />
                                 @elseif (filled($aiVal))
-                                    <span class="break-words">{{ $aiVal }}</span>
+                                    <span class="wrap-break-word">{{ $aiVal }}</span>
                                 @else
                                     <span class="text-gray-400">—</span>
                                 @endif
@@ -135,7 +135,7 @@
                         <tbody>
                             @foreach ($variants as $variant)
                                 <tr class="border-b border-gray-100 dark:border-white/5 align-top" data-variant-row>
-                                    <td class="py-2 pr-4 break-words">{{ $variant->label }}</td>
+                                    <td class="py-2 pr-4 wrap-break-word">{{ $variant->label }}</td>
                                     <td class="py-2 pr-4">
                                         <x-filament::badge :color="$variant->status->getColor()" :icon="$variant->status->getIcon()">{{ $variant->status->getLabel() }}</x-filament::badge>
                                     </td>

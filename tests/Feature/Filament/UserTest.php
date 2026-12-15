@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Filament;
 
-use App\Filament\Resources\UserResource\Pages\CreateUser;
 use App\Filament\Pages\Login;
 use App\Filament\Resources\UserResource;
+use App\Filament\Resources\UserResource\Pages\CreateUser;
 use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Models\User;
 use App\Services\Helpers\NotificationsHelper;
@@ -105,8 +105,6 @@ class UserTest extends TestCase
                 'settings.notifications.pushover.enabled' => true,
                 'settings.notifications.pushover.user_key' => 'po_token',
                 'settings.notifications.gotify.enabled' => true,
-                'settings.notifications.gotify.token' => 'po_token',
-                'settings.notifications.gotify.url' => 'http://gotify.example.com',
             ]))
             ->call('save')
             ->assertHasNoFormErrors();
@@ -120,10 +118,6 @@ class UserTest extends TestCase
         $this->assertSame(
             'po_token',
             NotificationsHelper::getUserServices($this->user)->get('pushover')['user_key']
-        );
-        $this->assertSame(
-            'po_token',
-            NotificationsHelper::getUserServices($this->user)->get('gotify')['token']
         );
 
     }

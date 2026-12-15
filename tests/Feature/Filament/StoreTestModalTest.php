@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Filament;
 
-use Mockery;
 use App\Dto\AiExtractionResultDto;
 use App\Enums\StockStatus;
 use App\Exceptions\AiProviderException;
@@ -20,6 +19,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Once;
 use Livewire\Livewire;
+use Mockery;
 use Tests\TestCase;
 use Tests\Traits\ScraperTrait;
 
@@ -111,10 +111,10 @@ class StoreTestModalTest extends TestCase
         Livewire::test(EditStore::class, ['record' => $store->getKey()])
             ->assertActionExists('test')
             ->mountAction('test')
-            ->assertSee('Shortcut Product 1')
-            ->assertSee('Shortcut Product 2')
-            ->assertSee('Shortcut Product 3')
-            ->assertSee('Or product URL'); // label adapts when shortcuts are present
+            ->assertMountedActionModalSee('Shortcut Product 1')
+            ->assertMountedActionModalSee('Shortcut Product 2')
+            ->assertMountedActionModalSee('Shortcut Product 3')
+            ->assertMountedActionModalSee('Or product URL'); // label adapts when shortcuts are present
     }
 
     public function test_modal_caps_product_shortcuts_at_five(): void
@@ -124,9 +124,9 @@ class StoreTestModalTest extends TestCase
         // The 5 most-recently-added products are shown (newest first); the oldest is dropped.
         Livewire::test(EditStore::class, ['record' => $store->getKey()])
             ->mountAction('test')
-            ->assertSee('Shortcut Product 6')
-            ->assertSee('Shortcut Product 2')
-            ->assertDontSee('Shortcut Product 1');
+            ->assertMountedActionModalSee('Shortcut Product 6')
+            ->assertMountedActionModalSee('Shortcut Product 2')
+            ->assertMountedActionModalDontSee('Shortcut Product 1');
     }
 
     public function test_modal_without_products_still_shows_url_input(): void
@@ -135,9 +135,9 @@ class StoreTestModalTest extends TestCase
 
         Livewire::test(EditStore::class, ['record' => $store->getKey()])
             ->mountAction('test')
-            ->assertSee('Product URL')
-            ->assertDontSee('Or product URL')
-            ->assertDontSee('Existing products');
+            ->assertMountedActionModalSee('Product URL')
+            ->assertMountedActionModalDontSee('Or product URL')
+            ->assertMountedActionModalDontSee('Existing products');
     }
 
     public function test_dedicated_test_route_is_removed(): void
@@ -273,7 +273,7 @@ class StoreTestModalTest extends TestCase
         Livewire::test(EditStore::class, ['record' => $store->getKey()])
             ->mountAction('test')
             ->call('runScrape', 'https://example.com/p')
-            ->assertSee('Scraped'); // results-table header — only the results table renders this
+            ->assertMountedActionModalSee('Scraped'); // results-table header — only the results table renders this
     }
 
     public function test_compare_with_ai_renders_the_ai_column(): void
@@ -292,8 +292,8 @@ class StoreTestModalTest extends TestCase
             ->mountAction('test')
             ->call('runScrape', 'https://example.com/p')
             ->call('compareWithAi')
-            ->assertSee('AI Widget') // value only present in the AI column
-            ->assertSee('AI description text');
+            ->assertMountedActionModalSee('AI Widget') // value only present in the AI column
+            ->assertMountedActionModalSee('AI description text');
     }
 
     public function test_compare_button_hidden_when_ai_not_configured(): void
@@ -307,7 +307,7 @@ class StoreTestModalTest extends TestCase
         Livewire::test(EditStore::class, ['record' => $store->getKey()])
             ->mountAction('test')
             ->call('runScrape', 'https://example.com/p')
-            ->assertDontSee('Compare with AI');
+            ->assertMountedActionModalDontSee('Compare with AI');
     }
 
     public function test_compare_button_shown_when_ai_configured_after_scrape(): void
@@ -322,7 +322,7 @@ class StoreTestModalTest extends TestCase
         Livewire::test(EditStore::class, ['record' => $store->getKey()])
             ->mountAction('test')
             ->call('runScrape', 'https://example.com/p')
-            ->assertSee('Compare with AI');
+            ->assertMountedActionModalSee('Compare with AI');
     }
 
     public function test_modal_description_without_ai(): void
@@ -331,8 +331,8 @@ class StoreTestModalTest extends TestCase
 
         Livewire::test(EditStore::class, ['record' => $store->getKey()])
             ->mountAction('test')
-            ->assertSee('Dry run the current store settings')
-            ->assertDontSee('and compare with AI');
+            ->assertMountedActionModalSee('Dry run the current store settings')
+            ->assertMountedActionModalDontSee('and compare with AI');
     }
 
     public function test_modal_description_with_ai(): void
@@ -342,7 +342,7 @@ class StoreTestModalTest extends TestCase
 
         Livewire::test(EditStore::class, ['record' => $store->getKey()])
             ->mountAction('test')
-            ->assertSee('Dry run the current store settings and compare with AI');
+            ->assertMountedActionModalSee('Dry run the current store settings and compare with AI');
     }
 
     public function test_run_scrape_uses_the_selected_scraper(): void
@@ -433,7 +433,7 @@ class StoreTestModalTest extends TestCase
         Livewire::test(EditStore::class, ['record' => $store->getKey()])
             ->mountAction('test')
             ->call('runScrape', 'https://example.com/p')
-            ->assertSeeHtml('wire:model.live="mountedActionsData.0.test_scraper"');
+            ->assertMountedActionModalSeeHtml('wire:model.live="mountedActions.0.data.test_scraper"');
     }
 
     public function test_changing_the_scraper_select_retests_with_the_new_scraper(): void
@@ -455,7 +455,7 @@ class StoreTestModalTest extends TestCase
         $component = Livewire::test(EditStore::class, ['record' => $store->getKey()])
             ->mountAction('test')
             ->call('runScrape', 'https://example.com/p')        // initial scrape (http)
-            ->set('mountedActionsData.0.test_scraper', 'api');  // change select -> reactive re-test
+            ->set('mountedActions.0.data.test_scraper', 'api');  // change select -> reactive re-test
 
         $this->assertSame(['http', 'api'], $seen);
         $this->assertSame('api', $component->get('testScraper'));
@@ -472,8 +472,8 @@ class StoreTestModalTest extends TestCase
         Livewire::test(EditStore::class, ['record' => $store->getKey()])
             ->mountAction('test')
             ->call('runScrape', 'https://example.com/p')
-            ->assertSee('Scraping…')
+            ->assertMountedActionModalSee('Scraping…')
             // Scoped to the scraper-change re-test so it doesn't fire during Compare with AI.
-            ->assertSeeHtml('wire:loading.remove wire:target="mountedActionsData.0.test_scraper"');
+            ->assertMountedActionModalSeeHtml('wire:loading.remove wire:target="mountedActions.0.data.test_scraper"');
     }
 }

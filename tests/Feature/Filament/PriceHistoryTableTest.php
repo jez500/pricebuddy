@@ -9,7 +9,6 @@ use App\Models\Product;
 use App\Models\Store;
 use App\Models\Url;
 use App\Models\User;
-use Filament\Tables\Table;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
@@ -347,18 +346,21 @@ class PriceHistoryTableTest extends TestCase
         $url->prices()->create(['price' => 72, 'unit_price' => 72, 'store_id' => $url->store_id, 'created_at' => $day->copy()->addHours(5)]);
         $headings = [now()->subDays(10), now()->subDays(3), now()->subDays(2), now()->subDays(1)];
 
-        $html = Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id])
-            ->assertSet('tableGrouping', 'created_at')
+        $component = Livewire::test(PriceHistoryTable::class, ['record' => $this->product->id]);
+        $format = $component->instance()->getTable()->getDefaultDateDisplayFormat();
+
+        $html = $component
+            ->assertSet('tableGrouping', 'created_at:asc')
             ->assertSee('Every recorded price')
-            ->assertSeeInOrder(array_map(fn ($date): string => $date->translatedFormat(Table::$defaultDateDisplayFormat), array_reverse($headings)))
+            ->assertSeeInOrder(array_map(fn ($date): string => $date->translatedFormat($format), array_reverse($headings)))
             ->html();
 
         // Both readings of the earlier day sit after its heading, and no other heading comes between them.
-        $older = $headings[0]->translatedFormat(Table::$defaultDateDisplayFormat);
+        $older = $headings[0]->translatedFormat($format);
         $group = substr($html, (int) strpos($html, $older));
         $this->assertMatchesRegularExpression('/\$71\.00/', $group);
         $this->assertMatchesRegularExpression('/\$72\.00/', $group);
-        $this->assertStringNotContainsString($headings[1]->translatedFormat(Table::$defaultDateDisplayFormat), $group);
+        $this->assertStringNotContainsString($headings[1]->translatedFormat($format), $group);
     }
 
     public function test_suspect_zero_prices_show_a_banner_that_filters_to_them(): void

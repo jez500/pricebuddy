@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\ProductResource\Actions;
 
-use Filament\Actions\BulkAction;
 use App\Jobs\UpdateAllPricesJob;
+use Filament\Actions\BulkAction;
 use Filament\Actions\Concerns\CanCustomizeProcess;
 use Illuminate\Database\Eloquent\Collection;
 

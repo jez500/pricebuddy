@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 use Tests\Traits\ScraperTrait;
 
@@ -546,9 +547,8 @@ class UrlTest extends TestCase
     /**
      * Regression: a failed fetch has no price or availability, which used to resolve as
      * in stock, so an out-of-stock URL was marked back in stock and sent an alert.
-     *
-     * @dataProvider failedFetchResponses
      */
+    #[DataProvider('failedFetchResponses')]
     public function test_failed_fetch_leaves_out_of_stock_url_unchanged(string $body)
     {
         Notification::fake();

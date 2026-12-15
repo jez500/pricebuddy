@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Services;
 
-use ArrayObject;
 use App\Livewire\ScraperProviderList;
 use App\Models\ScraperProviderInstance;
 use App\Models\User;
@@ -10,6 +9,7 @@ use App\Services\Helpers\SettingsHelper;
 use App\Services\Scrapers\Providers\Presets\CustomProxyProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use App\Services\Scrapers\ProxiedWebScraperHttp;
+use ArrayObject;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;

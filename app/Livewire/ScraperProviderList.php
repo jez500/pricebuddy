@@ -2,7 +2,6 @@
 
 namespace App\Livewire;
 
-use Filament\Support\Enums\Width;
 use App\Enums\ScraperProviderCost;
 use App\Enums\ScraperProviderKind;
 use App\Filament\Forms\ScraperProviderFields;
@@ -17,6 +16,7 @@ use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
+use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\HtmlString;

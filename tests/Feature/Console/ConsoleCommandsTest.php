@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Console;
 
-use Exception;
 use App\Console\Commands\BuildSearchResearch;
 use App\Console\Commands\CreateStores;
 use App\Console\Commands\FetchAll;
@@ -12,6 +11,7 @@ use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
 use Database\Seeders\StoreSeeder;
+use Exception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;

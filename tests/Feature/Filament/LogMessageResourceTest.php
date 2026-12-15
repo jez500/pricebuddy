@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Filament;
 
-use App\Filament\Resources\LogMessageResource\Pages\ListLogMessages;
 use App\Filament\Resources\LogMessageResource;
+use App\Filament\Resources\LogMessageResource\Pages\ListLogMessages;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;

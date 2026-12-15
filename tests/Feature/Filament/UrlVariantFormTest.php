@@ -16,6 +16,7 @@ use App\Models\Url;
 use App\Models\User;
 use App\Rules\StoreUrl;
 use App\Services\Helpers\SettingsHelper;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
@@ -61,11 +62,13 @@ class UrlVariantFormTest extends TestCase
     public function test_edit_page_widget_sets_the_variant()
     {
         Livewire::test(UrlsTableWidget::class, ['record' => $this->product])
-            ->callTableAction('edit', $this->url, data: [
+            ->mountTableAction('edit', $this->url)
+            ->fillForm([
                 'url' => self::URL,
                 'price_factor' => 1,
                 'variant' => ['values' => ['Small']],
             ])
+            ->callMountedAction()
             ->assertHasNoTableActionErrors();
 
         $this->url->refresh();
@@ -86,8 +89,8 @@ class UrlVariantFormTest extends TestCase
     {
         Livewire::test(ProductUrlStats::class, ['record' => $this->product])
             ->mountAction('edit', arguments: ['url' => $this->url->getKey()])
-            ->assertSee('More settings')
-            ->assertSet('mountedActionsData.0.show_more_settings', false);
+            ->assertMountedActionModalSee('More settings')
+            ->assertSet('mountedActions.0.data.show_more_settings', false);
     }
 
     public function test_more_settings_are_open_for_a_url_with_a_variant()
@@ -96,8 +99,8 @@ class UrlVariantFormTest extends TestCase
 
         Livewire::test(ProductUrlStats::class, ['record' => $this->product->fresh()])
             ->mountAction('edit', arguments: ['url' => $this->url->getKey()])
-            ->assertSet('mountedActionsData.0.show_more_settings', true)
-            ->assertSee('Track only this variant');
+            ->assertSet('mountedActions.0.data.show_more_settings', true)
+            ->assertMountedActionModalSee('Track only this variant');
     }
 
     public function test_more_settings_are_open_for_a_url_that_pins_a_variant_id()
@@ -106,14 +109,14 @@ class UrlVariantFormTest extends TestCase
 
         Livewire::test(ProductUrlStats::class, ['record' => $this->product->fresh()])
             ->mountAction('edit', arguments: ['url' => $this->url->getKey()])
-            ->assertSet('mountedActionsData.0.show_more_settings', true);
+            ->assertSet('mountedActions.0.data.show_more_settings', true);
     }
 
     public function test_more_settings_open_when_the_browser_finds_an_invalid_hidden_field()
     {
         Livewire::test(ProductUrlStats::class, ['record' => $this->product])
             ->mountAction('edit', arguments: ['url' => $this->url->getKey()])
-            ->assertSeeHtml('x-on:invalid.capture');
+            ->assertMountedActionModalSeeHtml('x-on:invalid.capture');
     }
 
     public function test_closed_more_settings_still_save_the_price_factor()
@@ -203,11 +206,13 @@ class UrlVariantFormTest extends TestCase
             ->assertHasNoActionErrors();
 
         Livewire::test(UrlsTableWidget::class, ['record' => $this->product->fresh()])
-            ->callTableAction('edit', $this->url->fresh(), data: [
+            ->mountTableAction('edit', $this->url->fresh())
+            ->fillForm([
                 'url' => 'https://example.com/trail-shorts-3',
                 'price_factor' => 1,
                 'variant' => ['values' => ['Medium']],
             ])
+            ->callMountedAction()
             ->assertHasNoTableActionErrors();
 
         $this->url->refresh();
@@ -335,11 +340,13 @@ class UrlVariantFormTest extends TestCase
             ->assertHasNoActionErrors();
 
         Livewire::test(UrlsTableWidget::class, ['record' => $this->product->fresh()])
-            ->callTableAction('edit', $this->url->fresh(), data: [
+            ->mountTableAction('edit', $this->url->fresh())
+            ->fillForm([
                 'url' => 'https://example.com/trail-shorts-3',
                 'price_factor' => 1,
                 'variant' => ['values' => ['Large']],
             ])
+            ->callMountedAction()
             ->assertHasNoTableActionErrors();
 
         $this->url->refresh();
@@ -374,12 +381,14 @@ class UrlVariantFormTest extends TestCase
             ->assertNotified('Variant not changed');
 
         Livewire::test(UrlsTableWidget::class, ['record' => $this->product])
-            ->callTableAction('edit', $this->url, data: [
+            ->mountTableAction('edit', $this->url)
+            ->fillForm([
                 'url' => self::URL,
                 'price_factor' => 5,
                 'variant' => ['values' => ['X Small']],
             ])
-            ->assertTableActionHalted('edit')
+            ->callMountedAction()
+            ->assertActionHalted(TestAction::make('edit')->table($this->url))
             ->assertNotified('Variant not changed');
 
         $this->url->refresh();
@@ -407,8 +416,8 @@ class UrlVariantFormTest extends TestCase
         $component = Livewire::test(EditStore::class, ['record' => $this->store->getKey()])
             ->mountAction('test')
             ->call('runScrape', self::URL)
-            ->assertSee('Variants (4)')
-            ->assertSee('TEST100_Medium');
+            ->assertMountedActionModalSee('Variants (4)')
+            ->assertMountedActionModalSee('TEST100_Medium');
 
         $this->assertSame(
             ['X Small', 'Small', 'Medium', 'Large'],

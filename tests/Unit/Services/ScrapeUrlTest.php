@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Services;
 
-use ReflectionMethod;
 use App\Enums\StockStatus;
 use App\Models\Store;
 use App\Models\User;
@@ -11,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionMethod;
 use Tests\TestCase;
 use Tests\Traits\ScraperTrait;
 use Yoeriboven\LaravelLogDb\Models\LogMessage;
@@ -164,9 +164,7 @@ class ScrapeUrlTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider regexDelimiterCases
-     */
+    #[DataProvider('regexDelimiterCases')]
     public function test_ensure_regex_delimiters(string $input, string $expected)
     {
         $this->assertSame($expected, ScrapeUrl::ensureRegexDelimiters($input));
@@ -579,9 +577,7 @@ HTML),
         ];
     }
 
-    /**
-     * @dataProvider stockResultCases
-     */
+    #[DataProvider('stockResultCases')]
     public function test_has_stock_result(?array $scrapeResult, bool $expected)
     {
         $this->assertSame($expected, ScrapeUrl::hasStockResult($scrapeResult, null));

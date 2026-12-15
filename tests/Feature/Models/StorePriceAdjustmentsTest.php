@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Models;
 
-use RuntimeException;
 use App\Exceptions\PriceRecalculationRunningException;
 use App\Jobs\RecalculateStorePrices;
 use App\Models\Price;
@@ -20,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use RuntimeException;
 use Tests\TestCase;
 
 /**

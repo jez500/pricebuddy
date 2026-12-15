@@ -2,38 +2,35 @@
 
 namespace App\Filament\Resources;
 
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Section;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Select;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Group;
-use Filament\Forms\Components\Toggle;
-use Filament\Forms\Components\RichEditor;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
-use Filament\Actions\Action;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use App\Filament\Resources\ProductSourceResource\Pages\ListProductSources;
-use App\Filament\Resources\ProductSourceResource\Pages\CreateProductSource;
-use App\Filament\Resources\ProductSourceResource\Pages\EditProductSource;
-use App\Filament\Resources\ProductSourceResource\Pages\SearchProductSource;
 use App\Enums\Icons;
 use App\Enums\ProductSourceStatus;
 use App\Enums\ProductSourceType;
 use App\Filament\Actions\RowActionMenu;
 use App\Filament\Concerns\HasScraperTrait;
-use App\Filament\Resources\ProductSourceResource\Pages;
+use App\Filament\Resources\ProductSourceResource\Pages\CreateProductSource;
+use App\Filament\Resources\ProductSourceResource\Pages\EditProductSource;
+use App\Filament\Resources\ProductSourceResource\Pages\ListProductSources;
+use App\Filament\Resources\ProductSourceResource\Pages\SearchProductSource;
 use App\Filament\Traits\HasTranslatedLabels;
 use App\Models\ProductSource;
 use App\Rules\ContainsSearchTermPlaceholder;
-use Filament\Forms;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
-use Filament\Tables;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -45,11 +42,11 @@ class ProductSourceResource extends Resource
 
     protected static ?string $navigationLabel = 'Product sources';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Scraping';
+    protected static string|\UnitEnum|null $navigationGroup = 'Scraping';
 
     protected static ?int $navigationSort = 60;
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
     public static function form(Schema $schema): Schema
     {
@@ -72,7 +69,7 @@ class ProductSourceResource extends Resource
                     Select::make('store_id')
                         ->label(__('Associated Store'))
                         ->relationship('store', 'name')
-                        ->visible(fn (Get $get) => $get('type') === ProductSourceType::OnlineStore->value)
+                        ->visible(fn (Get $get) => $get->enum('type', ProductSourceType::class, true) === ProductSourceType::OnlineStore)
                         ->hintIcon(Icons::Help->value, __('Link to existing store for scraping product pages')),
                     Select::make('status')
                         ->required()
@@ -105,7 +102,6 @@ class ProductSourceResource extends Resource
                     ])->description(__('Product URL within the search result item')),
                 ])
                     ->columnSpanFull()
-                    ->label(__('Extraction strategy'))
                     ->statePath('extraction_strategy'),
 
                 self::getScraperSettings(),

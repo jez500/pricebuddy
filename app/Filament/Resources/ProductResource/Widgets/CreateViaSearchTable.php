@@ -2,9 +2,6 @@
 
 namespace App\Filament\Resources\ProductResource\Widgets;
 
-use Filament\Tables\Columns\Layout\Split;
-use Filament\Tables\Columns\Layout\Stack;
-use Filament\Tables\Columns\TextColumn;
 use App\Filament\Resources\ProductResource\Actions\AddSearchResultUrlBulkAction;
 use App\Filament\Traits\HasLoadingMessage;
 use App\Models\Product;
@@ -16,7 +13,9 @@ use App\Services\Helpers\IntegrationHelper;
 use App\Services\Helpers\LinkHelper;
 use Filament\Forms\Components\TextInput;
 use Filament\Support\Enums\FontWeight;
-use Filament\Tables;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
@@ -42,7 +41,7 @@ class CreateViaSearchTable extends BaseWidget
 
     public ?string $searchQuery = null;
 
-    public array $pageFilters = [];
+    public array $filters = [];
 
     public ?Product $product = null;
 
@@ -159,7 +158,7 @@ class CreateViaSearchTable extends BaseWidget
 
     public function refreshTable(): void
     {
-        $this->getTableRecords()->fresh();
+        $this->flushCachedTableRecords();
         $this->resetTable();
     }
 }

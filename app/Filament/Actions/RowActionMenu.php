@@ -2,8 +2,8 @@
 
 namespace App\Filament\Actions;
 
-use Filament\Actions\ActionGroup;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 
 /**
  * The one "Actions" menu at the end of each table row. Every list table uses

@@ -33,7 +33,6 @@
         "yoeriboven/laravel-log-db": "^3.0"
     },
     "require-dev": {
-        "filament/upgrade": "^5.0",
         "laravel/boost": "^2.11",
         "laravel/pail": "^1.3",
         "laravel/sail": "^1.72",

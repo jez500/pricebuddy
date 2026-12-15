@@ -2,8 +2,8 @@
 
 namespace App\Notifications;
 
-use Filament\Actions\Action;
 use App\Models\Product;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification as DatabaseNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;

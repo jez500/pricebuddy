@@ -2,16 +2,6 @@
 
 namespace App\Filament\Pages;
 
-use Throwable;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Tabs;
-use Filament\Schemas\Components\Tabs\Tab;
-use Filament\Schemas\Components\Livewire;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Group;
-use Filament\Schemas\Components\Actions;
-use Filament\Actions\Action;
 use App\Enums\AiFeature;
 use App\Enums\AiProvider;
 use App\Enums\ExchangeRateProvider;
@@ -40,6 +30,7 @@ use App\Services\Helpers\SettingsHelper;
 use App\Services\OllamaService;
 use App\Services\SearchService;
 use App\Settings\AppSettings;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Radio;
@@ -49,11 +40,20 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\SettingsPage;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Livewire;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Once;
 use Illuminate\Support\Str;
+use Throwable;
 
 class AppSettingsPage extends SettingsPage
 {
@@ -64,11 +64,11 @@ class AppSettingsPage extends SettingsPage
 
     const INTEGRATED_SERVICES_KEY = 'integrated_services';
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-cog-6-tooth';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
 
     protected static ?string $title = 'Settings';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'System';
+    protected static string|\UnitEnum|null $navigationGroup = 'System';
 
     protected static string $settings = AppSettings::class;
 
@@ -447,7 +447,7 @@ class AppSettingsPage extends SettingsPage
                         ->helperText(fn (): string => ($stale = CurrencyConverter::new()->staleManualRates())
                             ? __('The rates for :list were entered for another default currency, so they are not used. Enter them again in :currency.', ['list' => implode(', ', array_keys($stale)), 'currency' => $target])
                             : __('How many :currency one unit of each currency is worth.', ['currency' => $target]))
-                        ->visible(fn (Get $get): bool => $get('provider') === ExchangeRateProvider::Manual->value)
+                        ->visible(fn (Get $get): bool => $get->enum('provider', ExchangeRateProvider::class, true) === ExchangeRateProvider::Manual)
                         ->schema([
                             Select::make('currency')
                                 ->label(__('Currency'))
@@ -479,7 +479,7 @@ class AppSettingsPage extends SettingsPage
                                     ->icon('heroicon-m-arrow-path')
                                     ->color('gray')
                                     ->action(fn (AppSettingsPage $livewire) => $livewire->fetchExchangeRates()),
-                            ])->visible(fn (Get $get): bool => $get('provider') !== ExchangeRateProvider::Manual->value),
+                            ])->visible(fn (Get $get): bool => $get->enum('provider', ExchangeRateProvider::class, true) !== ExchangeRateProvider::Manual),
                         ]),
                 ])->hidden(fn (Get $get): bool => ! $get('enabled')),
             ])->statePath(CurrencyConverter::SETTINGS_KEY)->columnSpanFull(),
@@ -781,18 +781,18 @@ class AppSettingsPage extends SettingsPage
                             ->label(__('Base URL'))
                             ->url()
                             ->live(onBlur: true)
-                            ->helperText(fn (Get $get): string => match ($get('type')) {
-                                AiProvider::Ollama->value => __('e.g. :example', ['example' => 'http://localhost:11434']),
-                                AiProvider::OpenAICompatible->value => __('The address of the /v1 API, e.g. :example', ['example' => 'http://localhost:8080/v1']),
+                            ->helperText(fn (Get $get): string => match ($get->enum('type', AiProvider::class, true)) {
+                                AiProvider::Ollama => __('e.g. :example', ['example' => 'http://localhost:11434']),
+                                AiProvider::OpenAICompatible => __('The address of the /v1 API, e.g. :example', ['example' => 'http://localhost:8080/v1']),
                                 default => __('Leave empty to use default.'),
                             })
-                            ->required(fn (Get $get): bool => AiProvider::tryFrom((string) $get('type'))?->requiresBaseUrl() ?? false),
+                            ->required(fn (Get $get): bool => $get->enum('type', AiProvider::class, true)?->requiresBaseUrl() ?? false),
                         TextInput::make('api_key')
                             ->label(__('API key'))
                             ->password()
                             ->revealable()
                             ->helperText(__('Leave blank to keep the current key.'))
-                            ->visible(fn (Get $get): bool => $get('type') !== AiProvider::Ollama->value),
+                            ->visible(fn (Get $get): bool => $get->enum('type', AiProvider::class, true) !== AiProvider::Ollama),
                         // Two fields share the 'model' state key, disambiguated by ->key() and
                         // toggled by ->visible() on the provider type: a free-text input for cloud
                         // providers and a searchable dropdown (with refresh) for Ollama. Keep their
@@ -805,15 +805,15 @@ class AppSettingsPage extends SettingsPage
                             ->label(__('Model'))
                             ->placeholder('gpt-4.1-mini')
                             // The OpenAI-compatible driver has no default model.
-                            ->required(fn (Get $get): bool => $get('type') === AiProvider::OpenAICompatible->value)
-                            ->visible(fn (Get $get): bool => $get('type') !== AiProvider::Ollama->value),
+                            ->required(fn (Get $get): bool => $get->enum('type', AiProvider::class, true) === AiProvider::OpenAICompatible)
+                            ->visible(fn (Get $get): bool => $get->enum('type', AiProvider::class, true) !== AiProvider::Ollama),
                         Select::make('model')
                             ->key(fn (Select $component): string => $component->getStatePath().'_select')
                             ->label(__('Model'))
                             ->native(false)
                             ->searchable()
                             ->placeholder(__('Refresh to load models'))
-                            ->visible(fn (Get $get): bool => $get('type') === AiProvider::Ollama->value)
+                            ->visible(fn (Get $get): bool => $get->enum('type', AiProvider::class, true) === AiProvider::Ollama)
                             ->options(function (AppSettingsPage $livewire, Get $get): array {
                                 $models = $livewire->ollamaModels[$get('id')] ?? [];
                                 $current = $get('model');

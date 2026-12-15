@@ -2,24 +2,6 @@
 
 namespace App\Filament\Resources;
 
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Tabs;
-use Filament\Schemas\Components\Tabs\Tab;
-use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\RichEditor;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Group;
-use Filament\Schemas\Components\Section;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TagsInput;
-use Filament\Schemas\Components\Actions;
-use Filament\Actions\Action;
-use Filament\Schemas\Components\View;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\BulkAction;
 use App\Dto\PriceAdjustmentsDto;
 use App\Enums\AiFeature;
 use App\Enums\Icons;
@@ -45,12 +27,30 @@ use App\Services\Ai\StoreHints;
 use App\Services\Helpers\IntegrationHelper;
 use App\Services\Helpers\ScraperServiceOptions;
 use Carbon\CarbonInterface;
-use Filament\Forms;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -75,9 +75,9 @@ class StoreResource extends Resource
 
     protected static ?string $model = Store::class;
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-building-storefront';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-building-storefront';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Scraping';
+    protected static string|\UnitEnum|null $navigationGroup = 'Scraping';
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -115,7 +115,7 @@ class StoreResource extends Resource
     /**
      * Name, domains, region and notes.
      *
-     * @return array<int, \Filament\Schemas\Components\Component>
+     * @return array<int, Component>
      */
     protected static function getStoreTab(): array
     {
@@ -153,7 +153,7 @@ class StoreResource extends Resource
     /**
      * Where to find the title, price and image on a product page.
      *
-     * @return array<int, \Filament\Schemas\Components\Component>
+     * @return array<int, Component>
      */
     protected static function getProductDataTab(): array
     {
@@ -168,13 +168,13 @@ class StoreResource extends Resource
     /**
      * Availability and variants.
      *
-     * @return array<int, \Filament\Schemas\Components\Component>
+     * @return array<int, Component>
      */
     protected static function getStockTab(): array
     {
         // Text matching applies when text is read from the page, or from each variant's
         // availability path.
-        $readsText = fn (Get $get, string $prefix = ''): bool => ($get($prefix.'availability.type') !== ScraperStrategyType::SchemaOrg->value
+        $readsText = fn (Get $get, string $prefix = ''): bool => ($get->enum($prefix.'availability.type', ScraperStrategyType::class, true) !== ScraperStrategyType::SchemaOrg
             && filled($get($prefix.'availability.value')))
             || filled($get($prefix.'variants.availability'));
 
@@ -185,7 +185,7 @@ class StoreResource extends Resource
                     ->label(__('Default status'))
                     ->options(StockStatus::class)
                     ->default(StockStatus::InStock->value)
-                    ->afterStateHydrated(fn (Select $component, ?string $state) => $component->state($state ?? StockStatus::InStock->value))
+                    ->afterStateHydrated(fn (Select $component, StockStatus|string|null $state) => $component->state($state ?? StockStatus::InStock->value))
                     ->required()
                     ->hintIcon(Icons::Help->value, __('The status when the text on the page matches none of the stock status text'))
                     ->visible(fn (Get $get): bool => $readsText($get))
@@ -230,8 +230,8 @@ class StoreResource extends Resource
     /**
      * A fieldset with the strategy fields for one value, saved under scrape_strategy.
      *
-     * @param  array<int, \Filament\Schemas\Components\Component>  $fields  strategy fields, relative to scrape_strategy
-     * @param  array<int, \Filament\Schemas\Components\Component>  $extra  other fields, relative to the form
+     * @param  array<int, Component>  $fields  strategy fields, relative to scrape_strategy
+     * @param  array<int, Component>  $extra  other fields, relative to the form
      */
     protected static function makeStrategySection(string $key, string $label, string $description, array $fields, array $extra = []): Section
     {
@@ -247,7 +247,7 @@ class StoreResource extends Resource
     /**
      * Scraper service, cookies and AI.
      *
-     * @return array<int, \Filament\Schemas\Components\Component>
+     * @return array<int, Component>
      */
     protected static function getAdvancedTab(): array
     {
@@ -282,7 +282,7 @@ class StoreResource extends Resource
      */
     public static function variantStrategySection(): Section
     {
-        $type = fn (Get $get): ?VariantSourceType => VariantSourceType::tryFrom((string) $get('variants.type'));
+        $type = fn (Get $get): ?VariantSourceType => $get->enum('variants.type', VariantSourceType::class, true);
         $isJson = fn (Get $get): bool => (bool) $type($get)?->isJson();
         $isDom = fn (Get $get): bool => $type($get) === VariantSourceType::Dom;
 
@@ -363,7 +363,7 @@ class StoreResource extends Resource
      * for the tax the user pays, and add shipping. Saving changed settings can apply them
      * to past prices too.
      *
-     * @return array<int, \Filament\Schemas\Components\Component>
+     * @return array<int, Component>
      */
     protected static function getPriceAdjustmentsTab(): array
     {
@@ -413,6 +413,7 @@ class StoreResource extends Resource
                     Actions::make([
                         self::getRecalculatePricesAction(),
                     ])
+                        ->key('recalculatePricesAction')
                         ->columnSpanFull()
                         ->visible(fn (string $operation): bool => $operation === 'edit' && Store::canChangePriceAdjustments()),
                 ])
@@ -426,7 +427,7 @@ class StoreResource extends Resource
     /**
      * The fields of the store page's "Recalculate prices" action.
      *
-     * @return array<int, \Filament\Schemas\Components\Component>
+     * @return array<int, Component>
      */
     public static function pastPricesFormFields(): array
     {

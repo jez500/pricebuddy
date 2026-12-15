@@ -2,9 +2,9 @@
 
 namespace App\Filament\Actions\Notifications;
 
-use Filament\Actions\Action;
 use Closure;
 use Exception;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;

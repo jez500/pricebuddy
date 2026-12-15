@@ -2,10 +2,10 @@
 
 namespace App\Notifications;
 
-use Filament\Actions\Action;
 use App\Filament\Resources\LogMessageResource;
 use App\Models\Product;
 use App\Models\User;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification as DatabaseNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;

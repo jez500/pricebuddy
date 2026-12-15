@@ -2,11 +2,6 @@
 
 namespace App\Filament\Resources\ProductResource\Widgets;
 
-use Filament\Actions\Contracts\HasActions;
-use Filament\Actions\Concerns\InteractsWithActions;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Section;
-use Filament\Actions\Action;
 use App\Enums\Icons;
 use App\Filament\Concerns\InteractsWithSearchProgress;
 use App\Filament\Traits\HasLoadingMessage;
@@ -15,20 +10,25 @@ use App\Models\Product;
 use App\Services\Helpers\IntegrationHelper;
 use App\Services\SearchService;
 use Carbon\Carbon;
+use Filament\Actions\Action;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Widgets\Widget;
 use Livewire\Attributes\Url;
 
 /**
- * @property \Filament\Schemas\Schema $form
+ * @property Schema $form
  */
-class CreateViaSearchForm extends Widget implements HasForms, HasActions
+class CreateViaSearchForm extends Widget implements HasActions, HasForms
 {
-    use InteractsWithActions;
     use HasLoadingMessage;
+    use InteractsWithActions;
     use InteractsWithForms;
     use InteractsWithSearchProgress;
 
@@ -43,7 +43,7 @@ class CreateViaSearchForm extends Widget implements HasForms, HasActions
     #[Url]
     public ?string $searchQuery = null;
 
-    public array $pageFilters = [];
+    public array $filters = [];
 
     public array $results = [];
 

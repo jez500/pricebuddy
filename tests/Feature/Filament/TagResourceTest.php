@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Filament\Resources\TagResource;
 use App\Filament\Resources\TagResource\Pages\CreateTag;
 use App\Filament\Resources\TagResource\Pages\EditTag;
 use App\Filament\Resources\TagResource\Pages\ListTags;
-use App\Filament\Resources\TagResource;
 use App\Models\Product;
 use App\Models\Tag;
 use App\Models\User;

@@ -37,7 +37,7 @@
                                                 @foreach (['title', 'url'] as $itemKey)
                                                     <div class="mb-4">
                                                         <h3 class="font-bold mb-2">{{ Str::title($itemKey) }}</h3>
-                                                        <div class="rounded-md break-all bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-black/10 dark:ring-white/10 py-2 px-4">{{ $result[$itemKey] }}</div>
+                                                        <div class="rounded-md break-all bg-white shadow-xs ring-1 ring-gray-950/5 dark:bg-black/10 dark:ring-white/10 py-2 px-4">{{ $result[$itemKey] }}</div>
                                                     </div>
                                                     @endforeach
                                             </div>
@@ -49,7 +49,7 @@
                                     @endforeach
                                 @else
                                     <h3 class="font-bold mb-2">{{ Str::title($key) }}</h3>
-                                    <pre class="rounded-md bg-gray-50 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-800/80 dark:ring-white/10 py-2 px-4">{{ $val }}</pre>
+                                    <pre class="rounded-md bg-gray-50 shadow-xs ring-1 ring-gray-950/5 dark:bg-gray-800/80 dark:ring-white/10 py-2 px-4">{{ $val }}</pre>
                                 @endif
                             </div>
                         @endforeach

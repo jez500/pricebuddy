@@ -2,7 +2,6 @@
 
 namespace App\Filament\Widgets;
 
-use Filament\Actions\Action;
 use App\Dto\PriceCacheDto;
 use App\Dto\ProductCardDto;
 use App\Filament\Traits\HasLoadingMessage;
@@ -11,6 +10,7 @@ use App\Models\Tag;
 use App\Services\Dashboard\DashboardLayoutService;
 use App\Services\Dashboard\DashboardSections;
 use App\Services\ProductListSegments;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Widgets\Widget;
 use Illuminate\Database\Eloquent\Collection;

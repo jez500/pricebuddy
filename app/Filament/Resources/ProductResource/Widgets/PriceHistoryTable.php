@@ -2,13 +2,6 @@
 
 namespace App\Filament\Resources\ProductResource\Widgets;
 
-use Filament\Actions\Contracts\HasActions;
-use Filament\Actions\Concerns\InteractsWithActions;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Utilities\Set;
-use Filament\Actions\Action;
-use Filament\Actions\BulkAction;
 use App\Filament\Traits\HasLoadingMessage;
 use App\Models\Price;
 use App\Models\Product;
@@ -16,6 +9,10 @@ use App\Models\Url;
 use App\Models\User;
 use App\Services\Insights\UnusualPrices;
 use App\Services\PriceHistoryCleanup;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -24,6 +21,9 @@ use Filament\Forms\Components\ToggleButtons;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
 use Filament\Support\Exceptions\Cancel;
 use Filament\Support\Exceptions\Halt;
 use Filament\Tables\Columns\TextColumn;
@@ -48,12 +48,12 @@ use Throwable;
  * The raw price records of a product, with filters and deletion. Shown in the
  * "Price history" tab of the product page. The filters apply as the user changes them.
  *
- * @property \Filament\Schemas\Schema $filtersForm
+ * @property Schema $filtersForm
  */
-class PriceHistoryTable extends Widget implements HasForms, HasTable, HasActions
+class PriceHistoryTable extends Widget implements HasActions, HasForms, HasTable
 {
-    use InteractsWithActions;
     use HasLoadingMessage;
+    use InteractsWithActions;
 
     public function getLoadingMessage(): string
     {
@@ -75,7 +75,7 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable, HasActions
     public Product $product;
 
     /** @var array<string, mixed> */
-    public array $pageFilters = [];
+    public array $filters = [];
 
     /** @var array<string, mixed> */
     #[Locked]
@@ -479,7 +479,7 @@ class PriceHistoryTable extends Widget implements HasForms, HasTable, HasActions
 
         // Without unusual prices the toggle hides, so its filter turns off too.
         if ($this->onlyUnusual && ! $this->hasUnusualPrices()) {
-            $this->pageFilters['unusual_only'] = false;
+            $this->filters['unusual_only'] = false;
             $this->onlyUnusual = false;
         }
 

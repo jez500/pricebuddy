@@ -2,10 +2,9 @@
 
 namespace Tests\Feature\Models;
 
-use App\Filament\Resources\ProductResource\Pages\EditProduct;
 use App\Enums\CheckFailureReason;
 use App\Enums\ExchangeRateProvider;
-use App\Filament\Resources\ProductResource;
+use App\Filament\Resources\ProductResource\Pages\EditProduct;
 use App\Models\Product;
 use App\Models\Url;
 use App\Models\User;

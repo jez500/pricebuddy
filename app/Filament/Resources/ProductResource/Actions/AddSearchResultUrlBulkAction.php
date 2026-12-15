@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\ProductResource\Actions;
 
-use Filament\Actions\BulkAction;
 use App\Actions\CreateProductAction;
 use App\Enums\Icons;
 use App\Models\Product;
 use App\Models\Url;
 use App\Models\UrlResearch;
 use Exception;
+use Filament\Actions\BulkAction;
 use Filament\Actions\Concerns\CanCustomizeProcess;
 use Illuminate\Database\Eloquent\Collection;
 

@@ -43,7 +43,7 @@
                     readonly
                     x-ref="token"
                     :value="token"
-                    class="fi-input block w-full rounded-lg border-none bg-white py-2 px-3 font-mono text-sm shadow-sm ring-1 ring-gray-950/10 dark:bg-white/5 dark:text-white dark:ring-white/20"
+                    class="fi-input block w-full rounded-lg border-none bg-white py-2 px-3 font-mono text-sm shadow-xs ring-1 ring-gray-950/10 dark:bg-white/5 dark:text-white dark:ring-white/20"
                 />
                 <x-filament::button
                     x-on:click="copy()"

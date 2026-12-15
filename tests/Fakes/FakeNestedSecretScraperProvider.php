@@ -2,9 +2,9 @@
 
 namespace Tests\Fakes;
 
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Forms\Components\TextInput;
 
 /**
  * A fake provider whose secret input is inside a Section, and whose required
