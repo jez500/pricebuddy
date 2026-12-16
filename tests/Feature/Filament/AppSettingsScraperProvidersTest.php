@@ -109,6 +109,7 @@ class AppSettingsScraperProvidersTest extends TestCase
         Livewire::test(ScraperProviderList::class)
             ->mountAction('edit', ['id' => $instance->id])
             ->assertActionDataSet(['settings.api_key' => null, 'enabled' => true])
+            ->assertDontSee($instance->settings['api_key'], false)
             ->assertMountedActionModalDontSee($instance->settings['api_key'], false);
     }
 

@@ -102,18 +102,22 @@ class ApiKeyResourceTest extends TestCase
         $this->assertNull($this->user->tokens()->first());
     }
 
-    public function test_custom_mode_keeps_known_abilities(): void
+    /**
+     * A resource ability comes from ApiKeyPlugin, not from ApiAbility. This covers
+     * the discovery of resource abilities and the resource checkbox list.
+     */
+    public function test_custom_mode_keeps_a_known_resource_ability(): void
     {
         Livewire::test(CreateApiKey::class)
             ->fillForm([
                 'name' => 'Known key',
                 'permission_mode' => 'custom',
-                'abilities' => ['custom' => ['meta-extraction:extract']],
+                'abilities' => ['product' => ['product:update']],
             ])
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $this->assertSame(['meta-extraction:extract'], $this->user->tokens()->first()->abilities);
+        $this->assertSame(['product:update'], $this->user->tokens()->first()->abilities);
     }
 
     public function test_created_page_shows_the_token_once_then_redirects(): void

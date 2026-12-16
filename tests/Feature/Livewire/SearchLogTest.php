@@ -24,11 +24,13 @@ class SearchLogTest extends TestCase
 
         // Colour is applied via Filament's CSS colour variables (inline style),
         // because the admin panel CSS does not ship raw `text-{colour}-500`
-        // utility classes.
-        $this->assertStringContainsString('var(--success-500)', $html);
-        $this->assertStringContainsString('var(--warning-500)', $html);
+        // utility classes. Filament 5 variables hold a complete colour, so the
+        // view must not wrap them in rgb().
+        $this->assertStringContainsString('color: var(--success-500)', $html);
+        $this->assertStringContainsString('color: var(--warning-500)', $html);
 
         // The cache (database) icon is coloured blue via the info variable.
-        $this->assertStringContainsString('var(--info-500)', $html);
+        $this->assertStringContainsString('color: var(--info-500)', $html);
+        $this->assertStringNotContainsString('rgb(var(--', $html);
     }
 }
