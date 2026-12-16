@@ -1,12 +1,8 @@
 # Users
 
 PriceBuddy is a multi-user application, each user has their own products and settings. 
-Users can be created by an existing user going to the Users page or via the CLI.
-To create a user via the CLI, run the following command:
-
-```shell
-php artisan make:filament-user
-```
+An admin can create users on the **Users** page (**System > Users**). You can also
+[create a user via the CLI](#creating-a-user-via-the-cli).
 
 ## Initial user
 
@@ -32,6 +28,32 @@ the user in the Users page, or via the [CLI](#assigning-a-role-via-the-cli).
 > remaining Admin (and deleting your own account). Note that the
 > [CLI command](#assigning-a-role-via-the-cli) applies roles directly and does
 > **not** enforce this, so take care not to demote your only Admin.
+
+## Products and tags are per user
+
+The current logged in user will only see their own products and tags. Stores are
+shared between all users.
+
+## Notifications
+
+A user must opt in to notifications to receive them. Open the user menu (top right),
+click **Account settings** and enable the methods under **Notification Settings**.
+
+Only methods an admin has enabled globally (in the app
+[settings](/settings.html)) are available here. Some methods need a per-user
+detail so PriceBuddy knows where to send *your* alerts:
+
+- **Pushover** — your user key
+- **Apprise** — optional tag / config token overrides
+- **Telegram** — your chat ID (message
+  [@userinfobot](https://t.me/userinfobot) to find it, and start a chat with the
+  bot first so it can message you)
+- **Discord** — optionally your own channel webhook URL (otherwise the global
+  default is used)
+- **ntfy** — the topic you subscribe to in the ntfy app. Pick something hard to
+  guess, since anyone who knows the topic can read it.
+
+Email and Gotify use the global settings, so just enabling them is enough.
 
 ## Single sign-on (OIDC)
 
@@ -119,32 +141,6 @@ PriceBuddy password. A user that the provider removes from the admin group keeps
 the Admin role until their next OIDC sign in, so also change the role in PriceBuddy.
 :::
 
-## Products and tags are per user
-
-The current logged in user will only see their own products and tags. Stores are
-shared between all users.
-
-## Notifications
-
-A user must opt in to notifications to receive them. This can be done by editing
-the user and enabling the methods they want under **Notification Settings**.
-
-Only methods an admin has enabled globally (in the app
-[settings](/settings.html)) are available here. Some methods need a per-user
-detail so PriceBuddy knows where to send *your* alerts:
-
-- **Pushover** — your user key
-- **Apprise** — optional tag / config token overrides
-- **Telegram** — your chat ID (message
-  [@userinfobot](https://t.me/userinfobot) to find it, and start a chat with the
-  bot first so it can message you)
-- **Discord** — optionally your own channel webhook URL (otherwise the global
-  default is used)
-- **ntfy** — the topic you subscribe to in the ntfy app. Pick something hard to
-  guess, since anyone who knows the topic can read it.
-
-Email and Gotify use the global settings, so just enabling them is enough.
-
 ## Advanced
 
 ### Creating a user via the CLI
@@ -154,6 +150,9 @@ To create a user via the CLI, run the following command:
 ```shell
 docker compose exec -it app php artisan make:filament-user
 ```
+
+The new user gets the **User** role. To make the user an admin, see
+[Assigning a role via the CLI](#assigning-a-role-via-the-cli).
 
 ### Assigning a role via the CLI
 

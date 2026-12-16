@@ -29,10 +29,6 @@ compatibility details, bundle preferences or buying decisions. On the product pa
 **Details** shows a **View notes** link that opens the notes. Price checks and
 archiving do not change the notes. The API reads and writes them as `notes`, in HTML.
 
-On a phone, the bar at the bottom of every create, edit and settings form holds
-the form's **Save changes** or **Create** button and a **More** menu with the other
-actions. When you leave a form with unsaved changes, PriceBuddy asks you to confirm.
-
 To add many URLs at once, paste up to 50 URLs into **Add URL** on the product page,
 one URL per line. A single URL is added straight away. When you add more than one URL,
 PriceBuddy skips URLs that are not valid, that repeat in
@@ -59,32 +55,10 @@ PriceBuddy will then show:
 * The unit price as the main comparison
 * The normal retail price underneath
 
-## Prices with tax and shipping
-
-When a store has [price adjustments](/stores.html#price-adjustments), its prices are the
-price you pay, with tax and shipping added, rather than the price on its page. They are
-marked with `*`: hover over or tap the `*` to see what the price is made of. Target
-prices, alerts, history and insights all use the price you pay. With a price factor,
-the unit price includes the tax and shipping too.
-
-### Ignore shipping
-
-Shipping is charged per order, so it may not apply to how you buy an item: in bulk, or
-together with other things from the same store. Edit the URL, open **More settings**,
-and switch on **Ignore shipping** to leave shipping out of that listing's price. Tax adjustments still apply.
-The switch is only shown when the store adds shipping, and the URL list marks the
-listing with "No shipping".
-
-When shipping would have cost something, the breakdown says so, such as
-`€324.80 + €10.92 tax · shipping not counted`. Turning the switch on or off asks which
-prices it applies to, the same choice as [changing a store's adjustments](/stores.html#applying-changes-to-past-prices),
-and the change is applied straight away. PriceBuddy keeps the shipping read from the
-page even while it is ignored, so turning the switch off counts it again.
-
 ## Check frequency &amp; pausing
 
 By default every product is checked on the global
-[fetch schedule](/settings.html). You can override this per product, on the
+[fetch schedule](/settings.html#scrape-settings). You can override this per product, on the
 **Tracking** tab of the product's edit page:
 
 * **Check frequency** - Pick a custom interval (from every 5 minutes up to every
@@ -94,8 +68,27 @@ By default every product is checked on the global
 * **Pause checks** - Temporarily stop checking a product without deleting it.
   Paused products are skipped by both the global schedule and any custom
   frequency, and are clearly marked on the dashboard. You can pause or resume
-  many products at once with the bulk actions, and filter the dashboard by
-  active/paused.
+  many products at once with the bulk actions. To see only paused products, use
+  the **Paused** tab on the products list or the **Paused** filter on the dashboard.
+* **Ignore if under** and **Ignore if over** - Set a price range for the product.
+  A check that finds a price outside this range saves no price and shows as failed.
+  Leave a field empty for no limit. **Ignore if over** must be more than **Ignore if
+  under**. Both compare the price you pay for the pack. Saved prices do not change.
+  See [Price range validation](/features.html#price-range-validation).
+
+## Products list tabs
+
+The products list has tabs that show a part of your products:
+
+* **All** - Every product.
+* **Good to buy** - A good or great price verdict, and a store has the product in stock.
+* **At lowest price** - The current price is the lowest price on record.
+* **Pricey** - A pricey or "wait" verdict.
+* **Has alert** - The product has a target price, a price drop, a back in stock
+  alert or an any price change alert.
+* **Needs attention** - The product is not paused, and a listing failed its last
+  check or has no price yet.
+* **Paused** - The product is paused.
 
 ## Availability
 
@@ -182,6 +175,15 @@ The table shows raw readings, so deleting a row does not remove every reading on
 the same day. Choose a listing to filter amounts in its store's currency, and use
 the inclusive date range to narrow the selection.
 
+You can also use these filters:
+
+* **Minimum recorded price** and **Maximum recorded price** - Show only the prices in this range.
+* **Only show changes** - Show only the readings where the price changed.
+* **Unusual prices only** - Show only the prices that the price meter left out as unusual.
+
+The product page shows a link when it leaves out unusual prices. The link opens the
+**History** tab with **Unusual prices only** on.
+
 Delete one record or select up to 1,000 records for a batch. The confirmation fixes
 that selection: prices recorded afterwards are not included. Confirmations expire
 after 15 minutes. Deletion cannot be undone.
@@ -198,7 +200,7 @@ you decide if you should buy the product now or wait for the price to drop.
 
 ## Notifications
 
-You can set up notifications for a product. This will email you when the price
+You can set up notifications for a product. PriceBuddy notifies you when the price
 of the product drops below a certain price. This allows you to get the best deal on
 the product without having to constantly check the price yourself.
 
@@ -218,8 +220,8 @@ cheapest in-stock price today and the 12-month low, so you can choose a target.
 
 * **Target price** - The price must be equal or less than this value for the
   notification to be sent. It compares the price you pay, not the unit price.
-* OR **Price drop** - The price must be this percentage less than the initial
-  price for the notification to be sent.
+* OR **Price drop** - The price must be this percentage less than the first price
+  recorded for the notification to be sent.
 * **Back in stock** - Get notified when a tracked URL for this product
   becomes available again after being out of stock. This is independent of the
   price thresholds above.
@@ -259,3 +261,31 @@ errors) is recorded under **Notifications** in the System menu. You can browse
 your own history, filter by type, open the related product, mark everything as
 read, and clear old entries. Recent notifications also appear in the bell menu in
 the top bar.
+
+## Prices with tax and shipping
+
+When a store has [price adjustments](/stores.html#price-adjustments), its prices are the
+price you pay, with tax and shipping added, rather than the price on its page. They are
+marked with `*`: hover over or tap the `*` to see what the price is made of. Target
+prices, alerts, history and insights all use the price you pay. With a price factor,
+the unit price includes the tax and shipping too.
+
+### Ignore shipping
+
+Shipping is charged per order, so it may not apply to how you buy an item: in bulk, or
+together with other things from the same store. Edit the URL, open **More settings**,
+and switch on **Ignore shipping** to leave shipping out of that listing's price. Tax adjustments still apply.
+The switch is only shown when the store adds shipping, and the URL list marks the
+listing with "No shipping".
+
+When shipping would have cost something, the breakdown says so, such as
+`€324.80 + €10.92 tax · shipping not counted`. Turning the switch on or off asks which
+prices it applies to, the same choice as [changing a store's adjustments](/stores.html#applying-changes-to-past-prices),
+and the change is applied straight away. PriceBuddy keeps the shipping read from the
+page even while it is ignored, so turning the switch off counts it again.
+
+## On a phone
+
+On a phone, the bar at the bottom of every create, edit and settings form holds
+the form's **Save changes** or **Create** button and a **More** menu with the other
+actions. When you leave a form with unsaved changes, PriceBuddy asks you to confirm.

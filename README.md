@@ -1,12 +1,12 @@
-# <img src="public/images/logo-full.svg" width="250" height="auto" alt="PriceBuddy">
+# <img src="public/images/icon-256.png" width="40" height="40" alt=""> PriceBuddy
 
 **Track prices from the stores you actually use. Run it yourself. Keep the data. Know when a deal is real.**
 
 PriceBuddy is an open source, self-hostable price tracker for people who would rather watch products than browser tabs. Paste in a product URL, let PriceBuddy check it on a schedule, and get notified when the price or availability moves in your favour.
 
-It works across different stores, keeps price history, compares listings, handles stock status, and can use your own AI provider when a page is awkward to scrape. The web app is the main control room; the browser extension brings it to the product page you are already on, and the API and CLI make it scriptable.
+It works across different stores, keeps price history, compares listings, handles stock status, and can use your own AI provider when a page is awkward to scrape. The web app is the main control room; the browser extension brings it to the product page you are already on, and the API and CLI make it scriptable, and Home Assistant puts your deals on your dashboard.
 
-[Read the docs](https://pricebuddy.jez.me?ref=pb-gh) · [Install with Docker](#installation) · [Explore features](#features) · [CLI](https://github.com/jez500/pricebuddy-cli) · [Browser extension](https://chromewebstore.google.com/detail/pricebuddy-companion/khmeibbaaegidkjlkbckgnhfgpgfgnoe)
+[Read the docs](https://pricebuddy.jez.me?ref=pb-gh) · [Install with Docker](#installation) · [Explore features](#features) · [CLI](https://github.com/jez500/pricebuddy-cli) · [Browser extension](https://chromewebstore.google.com/detail/pricebuddy-companion/khmeibbaaegidkjlkbckgnhfgpgfgnoe) · [Home Assistant](https://github.com/jez500/pricebuddy-homeassistant)
 
 ![Dashboard](docs/docs/.vuepress/public/screenshots/product.png)
 
@@ -20,7 +20,7 @@ Use it for everyday shopping, household wishlists, hobby gear, computer parts, b
 
 ### Track almost any store
 
-Paste a product URL and PriceBuddy will try to read the product title, image, price and availability. Many stores work straight away. For trickier sites, you can tune the scrape strategy without changing code.
+Paste a product URL and PriceBuddy will try to read the product title, image, price and availability. Many stores work straight away. For trickier sites, you can tune the scrape strategy without changing code. For sites that block scrapers, an admin can connect a scraper provider such as ScrapingBee, ZenRows or your own proxy.
 
 ### Compare listings across retailers
 
@@ -58,6 +58,10 @@ Connect a [SearXNG](https://github.com/searxng/searxng) instance and search for 
 
 The [PriceBuddy Companion](https://chromewebstore.google.com/detail/pricebuddy-companion/khmeibbaaegidkjlkbckgnhfgpgfgnoe) browser extension adds a panel to any product page so you can start tracking it, see how the price compares to the other stores you track, and fix a store's scrape strategy in place.
 
+### See your deals in Home Assistant
+
+The [Home Assistant integration](https://github.com/jez500/pricebuddy-homeassistant) turns your products into sensors, adds deal and product dashboard cards, and fires events when a price drops, so you can build automations on them.
+
 ### Organise a shared watchlist
 
 Use tags, filters and multi-user accounts so each person can track their own products, targets and notification preferences.
@@ -74,6 +78,7 @@ PriceBuddy is designed to be useful from more than the web UI. The tool ecosyste
 | --- | --- |
 | [PriceBuddy CLI](https://github.com/jez500/pricebuddy-cli) | Command-line access for humans and agents. Sync a local mirror, search products, inspect price history, run deal/drop reports, call the REST API, and expose PriceBuddy through MCP. |
 | [PriceBuddy Companion](https://chromewebstore.google.com/detail/pricebuddy-companion/khmeibbaaegidkjlkbckgnhfgpgfgnoe) | Chrome/Edge extension. Track a product from the page you are on, see its price insights against other stores, and tune a store's scrape strategy without leaving the site. [Source](https://github.com/jez500/pricebuddy-browser-extensions) · [Docs](https://pricebuddy.jez.me/browser-extension.html) |
+| [PriceBuddy for Home Assistant](https://github.com/jez500/pricebuddy-homeassistant) | Home Assistant integration. Your products become sensors, two dashboard cards show your deals, and price drops fire events for automations. [Docs](https://pricebuddy.jez.me/home-assistant.html) |
 
 ## Screenshots
 
@@ -102,13 +107,7 @@ admin@example.com / admin
 
 Change that password immediately.
 
-See the [installation guide](https://pricebuddy.jez.me/installation.html) for the full setup and configuration options.
-
-### One-click deploy on Railway
-
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/pricebuddy)
-
-The [Railway template](https://railway.com/deploy/pricebuddy) runs the `jez500/pricebuddy` image with MySQL and the `seleniumbase-scrapper` service on a private network. `APP_KEY` and the admin password are generated per deployment: sign in with `APP_USER_EMAIL` and the `APP_USER_PASSWORD` value from the service's variables.
+See the [installation guide](https://pricebuddy.jez.me/installation.html) for the full setup and configuration options, and for other ways to deploy, such as a one-click deploy on Railway.
 
 > Docker is the recommended install path. If you want to run it another way, `docker/php.dockerfile` and `docker-compose.yml` are the best references for the required services and PHP extensions.
 

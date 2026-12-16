@@ -2,6 +2,8 @@
 
 ## I get the incorrect price when scraping a store
 
+If the problem is with one retailer, check [store recipes](/store-recipes.html) first.
+
 This can happen for a few reasons and generally shouldn't be considered a bug in 
 PriceBuddy.
 
@@ -78,11 +80,50 @@ image manually by editing the product and adding the image url
 
 ## Products are not displaying on the dashboard
 
-The dashboard only shows your favourite products, edit the product and check the 
-"Favourite" checkbox. If you have no favourite products, the dashboard will be empty.
+The dashboard shows only your favourite products that have a price or a stock status.
+
+* To add a product to the dashboard, edit the product and turn on **Favourite**.
+* If a favourite product does not show, it has no price or stock status yet. Open the
+  product and check its listings. The products list shows every product.
+* Check the watchlist filter. A filter such as **Good to buy** hides the other products.
 
 ## Can I share my stores with other users?
 
 Yes! If you edit a store, you will see a "Share" button. This will generate the JSON
 for the store which could be shared with others. To import a store, go to the stores
 page and click "Import" and paste the JSON.
+
+## MySQL uses a lot of disk space
+
+MySQL 8 writes binary logs (`binlog.000001`, `binlog.000002` and so on) by default
+and keeps them for 30 days. PriceBuddy does not need them, and they can use many GB
+of disk. The `docker-compose.yml` turns them off with `command: --skip-log-bin`
+on the `database` service.
+
+Without binary logs you cannot do a point-in-time recovery from them. If your backups
+use the binary logs, remove `command: --skip-log-bin` and keep logging on. Use the
+`PURGE BINARY LOGS` command below to control the disk use instead.
+
+If your `docker-compose.yml` is older and does not have this line:
+
+1. Add `command: --skip-log-bin` to the `database` service.
+2. Run `docker compose up -d` to recreate the database container.
+
+MySQL does not remove the old log files when logging is off. Removing them is optional.
+It frees the disk space, but it also removes the recovery history in those files.
+To remove them:
+
+```shell
+docker compose exec database sh -c 'rm -f /var/lib/mysql/binlog.*'
+```
+
+Do not delete these files while binary logging is still on. In that case, remove
+them through MySQL instead. This command removes the logs that are older than now.
+It keeps the log that MySQL is writing to:
+
+```shell
+docker compose exec database mysql -uroot -proot -e "PURGE BINARY LOGS BEFORE NOW();"
+```
+
+These commands use the root password from the default `docker-compose.yml`.
+Change `-proot` if you use a different password.

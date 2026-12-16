@@ -277,3 +277,51 @@ Http::assertSent(fn (Request $request): bool => $request['api_key'] === 'test-ke
 
 Use the `RefreshDatabase` trait. `tests/Unit/Services/Scrapers/Presets/FetchApiPresetsTest.php`
 is a full example.
+
+## Search a product source from code
+
+A [product source](/product-sources.html) is a site that PriceBuddy can search for
+products. You can also search a source from PHP code.
+
+### Search one source
+
+```php
+use App\Models\ProductSource;
+
+$source = ProductSource::find(1);
+$results = $source->search('laptop');
+
+// Results collection contains:
+// [
+//   ['title' => 'Product Name', 'url' => 'https://...', 'content' => '...'],
+//   ...
+// ]
+```
+
+### Use the search service
+
+```php
+use App\Services\ProductSourceSearchService;
+use App\Models\ProductSource;
+
+$source = ProductSource::find(1);
+$service = ProductSourceSearchService::new($source);
+
+$searchUrl = $service->buildSearchUrl('gaming laptop');
+$results = $service->search('gaming laptop');
+```
+
+### Query active sources
+
+```php
+use App\Models\ProductSource;
+use App\Enums\ProductSourceType;
+
+// Get all active sources
+$sources = ProductSource::enabled()->get();
+
+// Get active sources by type
+$dealsSites = ProductSource::enabled()
+    ->where('type', ProductSourceType::DealsSite)
+    ->get();
+```

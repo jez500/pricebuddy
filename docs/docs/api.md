@@ -1,7 +1,7 @@
 # REST API
 
 You can access PriceBuddy via its built-in REST API that can be used to create, read, update and delete
-(CRUD) products, stores and tags programmatically. This is useful if any other external applications or 
+(CRUD) products, stores, tags and [product sources](/product-sources.html#via-api) programmatically. This is useful if any other external applications or 
 extensions want to interact with PriceBuddy.
 
 The [browser extension](/browser-extension.html) and the [CLI](/cli.html) are both built on this API,
@@ -9,12 +9,26 @@ so anything they do is available to your own scripts too.
 
 ## Authentication / API Tokens
 
-To use any of the API endpoints, you must be authenticated. This is done via an API token. You can generate
-an API token by logging into PriceBuddy, clicking the user menu (top right) and clicking "API tokens". Here
-you can create a token for a specific user and assign the permissions allowed for the token.
+To use any of the API endpoints, you must be authenticated. This is done via an API token. The token
+belongs to the user who creates it. To create a token:
 
-Once a token is generated, it will appear in a notification popup. Copy this and save in a safe place, this
-is essentially the same as a password and will not be shown to you again.
+1. Log in to PriceBuddy.
+2. Open the user menu (top right) and click **API keys**.
+3. Click **Create API key** and type a **Name** for the key.
+4. Under **Permissions**, select **All — full access**, or select **Custom — choose specific permissions**
+   and select the permissions.
+5. Click **Create**.
+
+The next page shows the token one time only. Copy it and keep it in a safe place. The token gives the
+same access as your password.
+
+### Log in with a password
+
+`POST /api/auth/login` with `{"email": "...", "password": "..."}` returns `201` and a new
+all-access (`*`) token in `token`. Incorrect credentials return `401`.
+
+`POST /api/auth/logout` with a token deletes **all** API tokens of that user, not only the token you
+send. Clients that use other tokens, such as the browser extension, then stop working.
 
 ## API Documentation
 
@@ -23,104 +37,6 @@ The API documentation is generated using the application code and can be viewed 
 
 Via the docs you can test out the API with your API token, see request and response formats and even
 export the openapi json spec.
-
-## Meta Extraction
-
-`POST /api/meta-extraction`
-
-Use this endpoint to extract `title`, `price`, and `image` from a product URL without persisting anything.
-It automatically uses a matching store configuration based on the URL domain and can also accept a
-`store` override payload when you want to test a custom scrape strategy.
-
-Example request:
-
-```json
-{
-  "url": "https://example.com/product",
-  "store": {
-    "settings": {
-      "scraper_service": "http",
-      "cookies": "sessionid=abc123"
-    },
-    "scrape_strategy": {
-      "title": { "type": "selector", "value": "meta[property=\"og:title\"]|content" },
-      "price": { "type": "selector", "value": "meta[property=\"og:price:amount\"]|content" },
-      "image": { "type": "selector", "value": "meta[property=\"og:image\"]|content" }
-    }
-  }
-}
-```
-
-`scraper_service` takes `http`, `api` or the key of a [scraper provider](/stores.html#scraper-providers) your admin added.
-
-The response shape is:
-
-```json
-{
-  "data": {
-    "title": "Example product",
-    "price": 35.0,
-    "currency": "AUD",
-    "locale": "en-AU",
-    "image": "https://example.com/image.jpg",
-    "healing": { "attempted": false, "applied": false, "reason": "disabled" }
-  }
-}
-```
-
-The `price` field is normalized to a numeric value in both the store-backed and auto-create paths.
-
-`currency` (ISO 4217) and `locale` (BCP-47) tell a client how to format `price`. They come from
-the matched store's locale settings, falling back to the app-level defaults when no store could be
-resolved (in which case `store` is `{}`). Both are always present. The embedded `store` object
-carries the same two fields.
-
-### AI healing and the request budget
-
-When the deterministic scrape finds no price, this endpoint can ask the AI healing agent to work
-out a strategy. That is slow, so it is **opt-in**: send `"heal": true`. The default is `false`,
-which returns the deterministic result immediately.
-
-Prefer the default when testing selectors a user just entered — healing may propose a *different*
-strategy than the one under test. Use `heal: true` for an explicit "work it out for me" action,
-and tell the user it will take longer.
-
-The whole request is bounded by `price_buddy.meta_extraction.budget_seconds` (default 25,
-`META_EXTRACTION_BUDGET_SECONDS`), covering the scrape, any browser re-scrape, and the AI call —
-which is given the time remaining rather than the provider's own timeout. When less than
-`heal_floor_seconds` (default 5) remains, healing is skipped rather than started and cut off.
-The scrape can use the whole budget. With `heal: true`, the scrape leaves `heal_floor_seconds`
-for the AI call.
-Read the ceiling from `limits.meta_extraction_timeout_seconds` in `/api/client-config` instead of
-hardcoding a client-side abort.
-
-Healing never fails the request. Whatever happens, the response is a 200 carrying the
-deterministic result, and `healing` says what became of it:
-
-```json
-"healing": { "attempted": true, "applied": false, "reason": "timeout" }
-```
-
-| `reason` | meaning |
-| --- | --- |
-| `null` | healing ran and its config was applied (`applied: true`) |
-| `disabled` | not requested, the store opted out, or no healing provider is configured |
-| `not_needed` | the deterministic scrape already produced a usable result |
-| `timeout` | the budget ran out, or too little remained to start |
-| `error` | healing ran but errored or produced no usable config |
-| `provider_unavailable` | the AI provider's circuit breaker is open — see below |
-
-A provider that fails repeatedly stops being tried. After
-`price_buddy.ai_provider_breaker.failure_threshold` consecutive failures (default 3,
-`AI_PROVIDER_FAILURE_THRESHOLD`) it is treated as unavailable for
-`cooldown_seconds` (default 300, `AI_PROVIDER_COOLDOWN_SECONDS`), and this endpoint
-skips it with `reason: "provider_unavailable"` instead of spending the budget to
-rediscover the same failure. Any successful generation closes it immediately.
-
-Unlike the other reasons this is about the instance, not the page: the same URL is worth
-retrying once the provider recovers. Only callers on a deadline consult the breaker — the
-admin UI's heal button and queued healing keep exercising the provider, so a recovery is
-picked up promptly.
 
 ## Products
 
@@ -515,3 +431,101 @@ Every store in `GET /api/stores` and `GET /api/stores/{id}` carries a `currency`
 
 Both are computed, not columns, so they cannot be named in `fields[stores]`. They are still
 returned correctly when other sparse fieldsets are used.
+
+## Meta Extraction
+
+`POST /api/meta-extraction`
+
+Use this endpoint to extract `title`, `price`, and `image` from a product URL without persisting anything.
+It automatically uses a matching store configuration based on the URL domain and can also accept a
+`store` override payload when you want to test a custom scrape strategy.
+
+Example request:
+
+```json
+{
+  "url": "https://example.com/product",
+  "store": {
+    "settings": {
+      "scraper_service": "http",
+      "cookies": "sessionid=abc123"
+    },
+    "scrape_strategy": {
+      "title": { "type": "selector", "value": "meta[property=\"og:title\"]|content" },
+      "price": { "type": "selector", "value": "meta[property=\"og:price:amount\"]|content" },
+      "image": { "type": "selector", "value": "meta[property=\"og:image\"]|content" }
+    }
+  }
+}
+```
+
+`scraper_service` takes `http`, `api` or the key of a [scraper provider](/stores.html#scraper-providers) your admin added.
+
+The response shape is:
+
+```json
+{
+  "data": {
+    "title": "Example product",
+    "price": 35.0,
+    "currency": "AUD",
+    "locale": "en-AU",
+    "image": "https://example.com/image.jpg",
+    "healing": { "attempted": false, "applied": false, "reason": "disabled" }
+  }
+}
+```
+
+The `price` field is normalized to a numeric value in both the store-backed and auto-create paths.
+
+`currency` (ISO 4217) and `locale` (BCP-47) tell a client how to format `price`. They come from
+the matched store's locale settings, falling back to the app-level defaults when no store could be
+resolved (in which case `store` is `{}`). Both are always present. The embedded `store` object
+carries the same two fields.
+
+### AI healing and the request budget
+
+When the deterministic scrape finds no price, this endpoint can ask the AI healing agent to work
+out a strategy. That is slow, so it is **opt-in**: send `"heal": true`. The default is `false`,
+which returns the deterministic result immediately.
+
+Prefer the default when testing selectors a user just entered — healing may propose a *different*
+strategy than the one under test. Use `heal: true` for an explicit "work it out for me" action,
+and tell the user it will take longer.
+
+The whole request is bounded by `price_buddy.meta_extraction.budget_seconds` (default 25,
+`META_EXTRACTION_BUDGET_SECONDS`), covering the scrape, any browser re-scrape, and the AI call —
+which is given the time remaining rather than the provider's own timeout. When less than
+`heal_floor_seconds` (default 5) remains, healing is skipped rather than started and cut off.
+The scrape can use the whole budget. With `heal: true`, the scrape leaves `heal_floor_seconds`
+for the AI call.
+Read the ceiling from `limits.meta_extraction_timeout_seconds` in `/api/client-config` instead of
+hardcoding a client-side abort.
+
+Healing never fails the request. Whatever happens, the response is a 200 carrying the
+deterministic result, and `healing` says what became of it:
+
+```json
+"healing": { "attempted": true, "applied": false, "reason": "timeout" }
+```
+
+| `reason` | meaning |
+| --- | --- |
+| `null` | healing ran and its config was applied (`applied: true`) |
+| `disabled` | not requested, the store opted out, or no healing provider is configured |
+| `not_needed` | the deterministic scrape already produced a usable result |
+| `timeout` | the budget ran out, or too little remained to start |
+| `error` | healing ran but errored or produced no usable config |
+| `provider_unavailable` | the AI provider's circuit breaker is open — see below |
+
+A provider that fails repeatedly stops being tried. After
+`price_buddy.ai_provider_breaker.failure_threshold` consecutive failures (default 3,
+`AI_PROVIDER_FAILURE_THRESHOLD`) it is treated as unavailable for
+`cooldown_seconds` (default 300, `AI_PROVIDER_COOLDOWN_SECONDS`), and this endpoint
+skips it with `reason: "provider_unavailable"` instead of spending the budget to
+rediscover the same failure. Any successful generation closes it immediately.
+
+Unlike the other reasons this is about the instance, not the page: the same URL is worth
+retrying once the provider recovers. Only callers on a deadline consult the breaker — the
+admin UI's heal button and queued healing keep exercising the provider, so a recovery is
+picked up promptly.

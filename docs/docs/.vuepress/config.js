@@ -23,7 +23,11 @@ export default defineUserConfig({
         sidebar: [
             '/',
             '/installation',
-            '/stores',
+            {
+                text: 'Stores',
+                link: '/stores',
+                items: ['/store-recipes'],
+            },
             '/products',
             '/product-sources',
             '/tags',
@@ -32,6 +36,8 @@ export default defineUserConfig({
             '/api',
             '/cli',
             '/browser-extension',
+            '/home-assistant',
+            '/advanced',
             '/log-messages',
             '/development',
             '/faqs',

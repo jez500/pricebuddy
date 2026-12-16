@@ -1,5 +1,5 @@
 ---
-home: true
+type: home
 title: Home
 heroImage: /logo-light.svg
 heroImageDark: /logo-dark.svg
@@ -29,6 +29,13 @@ online retailers.
 
 Check the docs for [installation instructions](/installation.html). All you need is
 docker installed.
+
+### What else is there?
+
+* [Browser extension](/browser-extension.html): track the product page you are on.
+* [Home Assistant](/home-assistant.html): put your deals on your Home Assistant dashboard.
+* [CLI](/cli.html): script PriceBuddy, or connect it to an AI assistant through MCP.
+* [API](/api.html): build your own tools.
 
 ### Who made it?
 

@@ -32,7 +32,7 @@ Sites that sell products directly.
 
 **Characteristics**:
 - URLs point directly to product pages
-- Must be linked to an existing Store record
+- Can be linked to an existing Store record (optional)
 - Can inherit scraping settings from the associated Store
 
 ## Configuration
@@ -42,10 +42,11 @@ Sites that sell products directly.
 | Field | Required | Description |
 |-------|----------|-------------|
 | Name | Yes | Human-readable name (e.g., "Amazon Australia") |
-| Type | Yes | Either "Deals Site" or "Online Store" |
-| Status | Yes | Active, Inactive, or Draft |
-| Store | Conditional | Required for Online Store type, must be null for Deals Site |
+| Type | Yes | Either "Deals Site (Aggregator)" or "Online Store" |
+| Status | Yes | Active, Inactive, or Draft. The default is Active |
+| Associated Store | No | Shown only for the Online Store type. Links the source to an existing store |
 | Search URL | Yes | URL template with `:search_term` placeholder |
+| Priority order | No | A number from -50 to 50. A lower number gives a higher priority. The default is 0 |
 
 ### Search URL Configuration
 
@@ -123,8 +124,8 @@ Product Sources can configure scraper service settings:
 
 ### Via Filament Admin Panel
 
-1. Navigate to **Product Sources** in the admin panel
-2. Click **New Product Source**
+1. Go to **Scraping > Product sources**
+2. Click the create button
 3. Fill in the required fields:
    - Name and type
    - Search URL with `:search_term` placeholder
@@ -237,50 +238,26 @@ Content-Type: application/json
 DELETE /api/product-sources/{id}
 ```
 
+**Search one Product Source** (GET)
+```http
+GET /api/product-sources/{id}/search/{query}
+```
+
+Searches one of your product sources. Returns `404` when the source is not yours.
+
+**Search all Product Sources** (GET)
+```http
+GET /api/product-sources/search/{query}
+```
+
+Searches each of your active product sources, in priority order. Each result has
+`title`, `url`, `source` (the source name) and `source_id`. When a source fails,
+PriceBuddy logs the error and returns the results of the other sources.
+
 ### Programmatic Usage
 
-#### Searching a Product Source
-
-```php
-use App\Models\ProductSource;
-
-$source = ProductSource::find(1);
-$results = $source->search('laptop');
-
-// Results collection contains:
-// [
-//   ['title' => 'Product Name', 'url' => 'https://...', 'content' => '...'],
-//   ...
-// ]
-```
-
-#### Using the Search Service
-
-```php
-use App\Services\ProductSourceSearchService;
-use App\Models\ProductSource;
-
-$source = ProductSource::find(1);
-$service = ProductSourceSearchService::new($source);
-
-$searchUrl = $service->buildSearchUrl('gaming laptop');
-$results = $service->search('gaming laptop');
-```
-
-#### Querying Active Sources
-
-```php
-use App\Models\ProductSource;
-use App\Enums\ProductSourceStatus;
-
-// Get all active sources
-$sources = ProductSource::enabled()->get();
-
-// Get active sources by type
-$dealsSites = ProductSource::enabled()
-    ->where('type', ProductSourceType::DealsSite)
-    ->get();
-```
+To search a product source from PHP code, see
+[Search a product source from code](/development.html#search-a-product-source-from-code).
 
 ## Example Configurations
 
@@ -355,7 +332,7 @@ $dealsSites = ProductSource::enabled()
 - Consider using more specific selectors to avoid false matches
 
 ### Performance
-- Search results are not cached by default
+- PriceBuddy caches the search results page of each source for 5 minutes
 - Consider implementing rate limiting for multiple source searches
 - Use appropriate scraper service settings to avoid IP blocks
 - Monitor error logs for failed scraping attempts
@@ -390,5 +367,5 @@ $dealsSites = ProductSource::enabled()
 
 - [Stores](./stores.md) - Configure stores for product scraping
 - [Products](./products.md) - Managing tracked products
-- API Reference - Full API endpoint documentation
+- [REST API](./api.md) - Full API endpoint documentation
 

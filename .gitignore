@@ -55,6 +55,7 @@ database/*.sqlite
 .claude
 .agents
 .mcp.json
+opencode.json
 .codex
 AGENTS.md
 CLAUDE.md
