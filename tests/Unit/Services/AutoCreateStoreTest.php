@@ -14,6 +14,11 @@ class AutoCreateStoreTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * The loose "a $ followed by digits" price regex from config/price_buddy.php.
+     */
+    protected const string LOOSE_DOLLAR_REGEX = '~(?<![a-z0-9_.$\[\'"])\$([\d,]++(\.\d{2})?+)(?![\'"])~';
+
     protected string $testUrl = 'http://example.com?product=1';
 
     protected string $html = '';
@@ -152,7 +157,7 @@ class AutoCreateStoreTest extends TestCase
             ],
             'price' => [
                 'type' => 'regex',
-                'value' => '~\$([\d,]+(\.\d{2})?)~',
+                'value' => self::LOOSE_DOLLAR_REGEX,
                 'data' => '35.00',
             ],
             'image' => [
@@ -176,7 +181,7 @@ class AutoCreateStoreTest extends TestCase
             ],
             'price' => [
                 'type' => 'regex',
-                'value' => '~\$([\d,]+(\.\d{2})?)~',
+                'value' => self::LOOSE_DOLLAR_REGEX,
                 'data' => '35.00',
             ],
             'image' => [
@@ -209,6 +214,59 @@ class AutoCreateStoreTest extends TestCase
                 'data' => 'http://localhost/my-image.jpg',
             ],
         ], $autoCreateStore->strategyParse());
+    }
+
+    public function test_rule_parse_unstructured_regex_ignores_javascript_backreferences()
+    {
+        $this->fakeResponse('unstructured-regex-js-backrefs');
+        $autoCreateStore = new AutoCreateStore($this->testUrl, $this->html);
+
+        $this->assertEquals([
+            'type' => 'regex',
+            'value' => self::LOOSE_DOLLAR_REGEX,
+            'data' => 59.79,
+        ], data_get($autoCreateStore->strategyParse(), 'price'));
+    }
+
+    public function test_detect_fails_when_only_javascript_backreferences_look_like_prices()
+    {
+        $this->fakeResponse('unstructured-regex-js-backrefs-no-price');
+        $autoCreateStore = (new AutoCreateStore($this->testUrl, $this->html))->setLogErrors(false);
+
+        $this->assertNull($autoCreateStore->detect());
+    }
+
+    #[DataProvider('loosePriceRegexProvider')]
+    public function test_loose_price_regex(string $text, ?string $expected)
+    {
+        $this->assertContains(self::LOOSE_DOLLAR_REGEX, config('price_buddy.auto_create_store_strategies.price.regex'));
+
+        preg_match(self::LOOSE_DOLLAR_REGEX, $text, $matches);
+
+        $this->assertSame($expected, $matches[1] ?? null);
+    }
+
+    public static function loosePriceRegexProvider(): array
+    {
+        return [
+            'plain' => ['price $35 today', '35'],
+            'decimals' => ['only $59.79', '59.79'],
+            'thousands' => ['now $3,924.80', '3,924.80'],
+            'currency prefix' => ['AU$59.79', '59.79'],
+            'two letter prefix' => ['US$1,299.00', '1,299.00'],
+            'start of string' => ['$12.50', '12.50'],
+            'after tag' => ['<b>$9.99</b>', '9.99'],
+            'regexp property' => ['return RegExp.$2;', null],
+            'regexp index' => ['decodeURIComponent(RegExp["$1"])', null],
+            'replacement string' => ['s.replace(re, "$1" + o)', null],
+            'single quoted replacement' => ["s.replace(re, '\$1' + o)", null],
+            'variable' => ['var a$1 = 2;', null],
+            'end of sentence' => ['costs $59.', '59'],
+            'currency suffix' => ['$20AUD', '20'],
+            'replacement after symbol' => ['s.replace(re, "=$2")', null],
+            'replacement after space' => ["s.replace(re, ' \$1')", null],
+            'quoted value is not shortened' => ['"AU$59.79"', null],
+        ];
     }
 
     public function test_rule_parse_unstructured_store_amazon()
