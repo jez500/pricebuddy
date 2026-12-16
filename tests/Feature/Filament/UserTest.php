@@ -6,6 +6,7 @@ use App\Filament\Pages\Login;
 use App\Filament\Resources\UserResource;
 use App\Filament\Resources\UserResource\Pages\CreateUser;
 use App\Filament\Resources\UserResource\Pages\EditUser;
+use App\Filament\Resources\UserResource\Pages\ListUsers;
 use App\Models\User;
 use App\Services\Helpers\NotificationsHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -66,6 +67,23 @@ class UserTest extends TestCase
         $this->actingAs($this->user);
 
         $this->get(UserResource::getUrl('index'))->assertOk();
+    }
+
+    /**
+     * The bulk delete applies UserPolicy::delete() to each account, as the row
+     * delete does. An admin cannot delete their own account this way.
+     */
+    public function test_bulk_delete_skips_accounts_the_policy_protects()
+    {
+        $this->actingAs($this->user);
+
+        $other = User::factory()->create();
+
+        Livewire::test(ListUsers::class)
+            ->callTableBulkAction('delete', [$this->user, $other]);
+
+        $this->assertModelExists($this->user);
+        $this->assertModelMissing($other);
     }
 
     public function test_edit_user()
