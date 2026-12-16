@@ -55,6 +55,25 @@ lando artisan test --parallel
 
 CI runs the same checks and the test suite on each pull request.
 
+## Theme overrides
+
+The theme in `resources/scss` restyles Filament through its `fi-*` classes and markup. A Filament upgrade can rename a class or move an element. The rule then stops matching, and no error shows.
+
+`tests/Feature/Filament/ThemeSelectorContractTest.php` guards against this. It reads the compiled theme from `public/build`, so run `lando npm run build` before the test. For each selector that names a Filament class, the test checks that the selector matches the markup of the key pages.
+
+When this test fails after an upgrade:
+
+1. Find the new Filament markup for the rule.
+2. Change the selector to match the new markup.
+3. Add a selector to `STATE_ONLY` only when the pages cannot render its markup, such as a modal that opens on a click. Write the reason next to it.
+
+Follow these rules when you write an override:
+
+- Prefer the app's own classes (`pb-*`), which you add with `extraAttributes()`, to Filament's classes.
+- Prefer state attributes such as `aria-pressed` to Filament's utility classes.
+- Do not depend on the element order of Filament markup, such as `> nav` or `> *`.
+- Use a supported PHP API when one exists. For example, `App\Filament\Support\BrandButtonComponent` sets the shades of filled brand buttons, and `Field::configureUsing()` sets the hint icon colour.
+
 ## Documentation site
 
 This site is built with [VuePress](https://vuepress.vuejs.org) from the `docs` directory. To preview your changes:
@@ -73,8 +92,8 @@ PriceBuddy uses three Docker images:
 
 | Image | Dockerfile | Built by |
 |---|---|---|
-| `jez500/pricebuddy-base-8.4` | `docker/base.dockerfile` | Hand |
-| `jez500/pricebuddy-tests-8.4` | `docker/tests.dockerfile` | Hand |
+| `jez500/pricebuddy-base-8.5` | `docker/base.dockerfile` | Hand |
+| `jez500/pricebuddy-tests-8.5` | `docker/tests.dockerfile` | Hand |
 | `jez500/pricebuddy` | `docker/php.dockerfile` | CI, when a `v*` tag is pushed |
 
 The tests image starts from the base image, and the app image starts from both. Rebuild the base image and then the tests image when the PHP version changes.
@@ -85,9 +104,9 @@ Build each image for `linux/amd64` and `linux/arm64`. Use the `native` buildx bu
 
 ```shell
 docker buildx build --builder native --platform linux/amd64,linux/arm64 --pull \
-  -f docker/base.dockerfile -t jez500/pricebuddy-base-8.4:latest --push docker
+  -f docker/base.dockerfile -t jez500/pricebuddy-base-8.5:latest --push docker
 docker buildx build --builder native --platform linux/amd64,linux/arm64 --pull \
-  -f docker/tests.dockerfile -t jez500/pricebuddy-tests-8.4:latest --push docker
+  -f docker/tests.dockerfile -t jez500/pricebuddy-tests-8.5:latest --push docker
 ```
 
 If you do not have a `native` builder, use `--builder multiplatform` instead. That builder uses QEMU for the architecture that your machine does not have, so the build is slower.
@@ -258,3 +277,51 @@ Http::assertSent(fn (Request $request): bool => $request['api_key'] === 'test-ke
 
 Use the `RefreshDatabase` trait. `tests/Unit/Services/Scrapers/Presets/FetchApiPresetsTest.php`
 is a full example.
+
+## Search a product source from code
+
+A [product source](/product-sources.html) is a site that PriceBuddy can search for
+products. You can also search a source from PHP code.
+
+### Search one source
+
+```php
+use App\Models\ProductSource;
+
+$source = ProductSource::find(1);
+$results = $source->search('laptop');
+
+// Results collection contains:
+// [
+//   ['title' => 'Product Name', 'url' => 'https://...', 'content' => '...'],
+//   ...
+// ]
+```
+
+### Use the search service
+
+```php
+use App\Services\ProductSourceSearchService;
+use App\Models\ProductSource;
+
+$source = ProductSource::find(1);
+$service = ProductSourceSearchService::new($source);
+
+$searchUrl = $service->buildSearchUrl('gaming laptop');
+$results = $service->search('gaming laptop');
+```
+
+### Query active sources
+
+```php
+use App\Models\ProductSource;
+use App\Enums\ProductSourceType;
+
+// Get all active sources
+$sources = ProductSource::enabled()->get();
+
+// Get active sources by type
+$dealsSites = ProductSource::enabled()
+    ->where('type', ProductSourceType::DealsSite)
+    ->get();
+```

@@ -14,7 +14,7 @@ use App\Models\ProductSource;
 use App\Models\Store;
 use App\Models\Tag;
 use App\Models\User;
-use Filament\Tables\Actions\ActionGroup;
+use Filament\Actions\ActionGroup;
 use Filament\Tables\Columns\Layout\Component as LayoutComponent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -87,9 +87,10 @@ class ListTablesTest extends TestCase
             $this->assertNotInstanceOf(LayoutComponent::class, $component);
         }
 
-        preg_match_all('/fi-ta-header-cell-label[^>]*>\s*(.*?)\s*<\/span>/s', Livewire::test($page)->html(), $matches);
+        preg_match_all('/<th\b[^>]*class="[^"]*\bfi-ta-header-cell\b[^"]*"[^>]*>(.*?)<\/th>/s', Livewire::test($page)->html(), $matches);
+        $labels = array_map(fn (string $cell): string => trim(html_entity_decode(strip_tags($cell))), $matches[1]);
 
-        $this->assertSame($headers, array_values(array_intersect($matches[1], $headers)));
+        $this->assertSame($headers, array_values(array_intersect($labels, $headers)));
     }
 
     /**
@@ -151,7 +152,7 @@ class ListTablesTest extends TestCase
         $tag = Tag::query()->where('name', 'Kitchen')->firstOrFail();
 
         Livewire::test(ListTags::class)
-            ->assertTableActionHasUrl('products', ProductResource::getUrl('index', ['tableFilters' => ['tags' => ['values' => [$tag->id]]]]), $tag);
+            ->assertTableActionHasUrl('products', ProductResource::getUrl('index', ['filters' => ['tags' => ['values' => [$tag->id]]]]), $tag);
     }
 
     public function test_the_log_url_action_hides_without_a_url(): void

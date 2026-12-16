@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionMethod;
 use Tests\TestCase;
 use Tests\Traits\ScraperTrait;
 use Yoeriboven\LaravelLogDb\Models\LogMessage;
@@ -163,9 +164,7 @@ class ScrapeUrlTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider regexDelimiterCases
-     */
+    #[DataProvider('regexDelimiterCases')]
     public function test_ensure_regex_delimiters(string $input, string $expected)
     {
         $this->assertSame($expected, ScrapeUrl::ensureRegexDelimiters($input));
@@ -459,7 +458,7 @@ HTML),
     public function test_looks_like_not_found_page_detects_common_markers()
     {
         $scrapeUrl = ScrapeUrl::new(self::TEST_URL);
-        $method = new \ReflectionMethod(ScrapeUrl::class, 'looksLikeNotFoundPage');
+        $method = new ReflectionMethod(ScrapeUrl::class, 'looksLikeNotFoundPage');
         $method->setAccessible(true);
 
         $this->assertTrue($method->invoke($scrapeUrl, '404 Not Found', ''));
@@ -486,7 +485,7 @@ HTML),
     public function test_looks_like_not_found_page_ignores_404_used_as_a_model_number()
     {
         $scrapeUrl = ScrapeUrl::new(self::TEST_URL);
-        $method = new \ReflectionMethod(ScrapeUrl::class, 'looksLikeNotFoundPage');
+        $method = new ReflectionMethod(ScrapeUrl::class, 'looksLikeNotFoundPage');
 
         foreach (['Roland SP-404', 'Roland SP-404MKII Sampler', 'Peugeot 404 Wing Mirror', 'AR-404 Amplifier'] as $title) {
             $this->assertFalse(
@@ -510,7 +509,7 @@ HTML),
     public function test_looks_like_not_found_page_ignores_incidental_404_mentions_in_body()
     {
         $scrapeUrl = ScrapeUrl::new(self::TEST_URL);
-        $method = new \ReflectionMethod(ScrapeUrl::class, 'looksLikeNotFoundPage');
+        $method = new ReflectionMethod(ScrapeUrl::class, 'looksLikeNotFoundPage');
 
         $this->assertFalse($method->invoke(
             $scrapeUrl,
@@ -578,9 +577,7 @@ HTML),
         ];
     }
 
-    /**
-     * @dataProvider stockResultCases
-     */
+    #[DataProvider('stockResultCases')]
     public function test_has_stock_result(?array $scrapeResult, bool $expected)
     {
         $this->assertSame($expected, ScrapeUrl::hasStockResult($scrapeResult, null));

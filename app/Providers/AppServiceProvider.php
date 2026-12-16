@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Enums\NotificationMethods;
 use App\Filament\Resources\ProductResource;
+use App\Filament\Support\BrandButtonComponent;
 use App\Models\Product;
 use App\Models\ProductSource;
 use App\Models\Store;
@@ -35,9 +36,14 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\Field;
 use Filament\Infolists\Components\Entry;
 use Filament\Navigation\MenuItem;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Support\Facades\FilamentView;
+use Filament\Support\View\Components\ButtonComponent;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Filters\BaseFilter;
+use Filament\Tables\Table;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Support\Facades\Blade;
@@ -64,6 +70,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(CurrencyConverter::class);
         // Claims from the current OIDC login, shared between provider and role sync.
         $this->app->scoped(OidcClaims::class);
+
+        // Filled brand buttons keep white text on teal-700. See BrandButtonComponent.
+        $this->app->bind(ButtonComponent::class, fn ($app, array $parameters): BrandButtonComponent => new BrandButtonComponent(...$parameters));
     }
 
     public function boot(): void
@@ -123,9 +132,18 @@ class AppServiceProvider extends ServiceProvider
         // Filament builds a label from the field name when a field has none.
         // Translate those labels too.
         Field::configureUsing(fn (Field $field) => $field->translateLabel());
+        // Filament 5 draws a hint icon with no colour in the primary colour. Hint icons are help, not actions.
+        Field::configureUsing(fn (Field $field) => $field->hintColor('gray'));
         Column::configureUsing(fn (Column $column) => $column->translateLabel());
         BaseFilter::configureUsing(fn (BaseFilter $filter) => $filter->translateLabel());
         Entry::configureUsing(fn (Entry $entry) => $entry->translateLabel());
+
+        // Keep the Filament 3 defaults that the layouts were designed for.
+        // Filters apply at once, and layout components span the full width.
+        Table::configureUsing(fn (Table $table) => $table->deferFilters(false));
+        Grid::configureUsing(fn (Grid $grid) => $grid->columnSpanFull());
+        Section::configureUsing(fn (Section $section) => $section->columnSpanFull());
+        Fieldset::configureUsing(fn (Fieldset $fieldset) => $fieldset->columnSpanFull());
 
         FilamentView::registerRenderHook(
             PanelsRenderHook::HEAD_END,

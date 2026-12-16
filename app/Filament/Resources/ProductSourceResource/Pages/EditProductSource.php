@@ -6,7 +6,7 @@ use App\Enums\Icons;
 use App\Filament\Actions\BaseAction;
 use App\Filament\Resources\ProductSourceResource;
 use App\Filament\Traits\HasPhoneFormBar;
-use Filament\Actions;
+use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
 class EditProductSource extends EditRecord
@@ -22,7 +22,7 @@ class EditProductSource extends EditRecord
                 ->resourceName('product-sources')
                 ->resourceUrl('search', $this->record)
                 ->label(__('Search')),
-            Actions\DeleteAction::make(),
+            DeleteAction::make(),
         ];
     }
 

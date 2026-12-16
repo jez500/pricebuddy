@@ -7,14 +7,14 @@ use App\Dto\VariantDto;
 use App\Enums\Icons;
 use App\Services\ScrapeUrl;
 use Closure;
-use Filament\Forms\Components\Actions\Action;
-use Filament\Forms\Components\Group;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
-use Filament\Forms\Get;
-use Filament\Forms\Set;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Throwable;
 
 /**

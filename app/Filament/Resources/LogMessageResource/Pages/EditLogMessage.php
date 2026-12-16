@@ -4,7 +4,7 @@ namespace App\Filament\Resources\LogMessageResource\Pages;
 
 use App\Filament\Resources\LogMessageResource;
 use App\Filament\Traits\HasPhoneFormBar;
-use Filament\Actions;
+use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
 class EditLogMessage extends EditRecord
@@ -16,7 +16,7 @@ class EditLogMessage extends EditRecord
     protected function formHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make(),
+            DeleteAction::make(),
         ];
     }
 }

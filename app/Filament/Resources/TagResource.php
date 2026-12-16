@@ -3,14 +3,22 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Actions\RowActionMenu;
-use App\Filament\Resources\TagResource\Pages;
+use App\Filament\Resources\TagResource\Pages\CreateTag;
+use App\Filament\Resources\TagResource\Pages\EditTag;
+use App\Filament\Resources\TagResource\Pages\ListTags;
 use App\Filament\Traits\HasTranslatedLabels;
 use App\Models\Tag;
-use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
-use Filament\Tables;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -24,24 +32,24 @@ class TagResource extends Resource
 
     protected static ?int $navigationSort = 10;
 
-    protected static ?string $navigationIcon = 'heroicon-o-tag';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-tag';
 
     public static function getWeightHelperText(): string
     {
         return __('Lower values appear first. This will affect the order of product grouping on the homepage.');
     }
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
-                Forms\Components\Section::make(__('Tag'))
+        return $schema
+            ->components([
+                Section::make(__('Tag'))
                     ->description(__('Used for grouping products'))
                     ->schema([
-                        Forms\Components\TextInput::make('name')
+                        TextInput::make('name')
                             ->label(__('Name'))
                             ->required(),
-                        Forms\Components\TextInput::make('weight')
+                        TextInput::make('weight')
                             ->label(__('Sort order'))
                             ->numeric()
                             ->default(0)
@@ -55,18 +63,18 @@ class TagResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('name')
+                TextColumn::make('name')
                     ->wrap()
                     ->label(__('Name'))
                     ->weight(FontWeight::SemiBold)
                     ->searchable()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('products_count')
+                TextColumn::make('products_count')
                     ->label(__('Products'))
                     ->numeric()
                     ->sortable()
                     ->alignEnd(),
-                Tables\Columns\TextColumn::make('weight')
+                TextColumn::make('weight')
                     ->label(__('Sort order'))
                     ->color('gray')
                     ->numeric()
@@ -78,19 +86,19 @@ class TagResource extends Resource
             ->filters([
                 //
             ])
-            ->actions([
+            ->recordActions([
                 RowActionMenu::make([
-                    Tables\Actions\Action::make('products')
+                    Action::make('products')
                         ->label(__('View products'))
                         ->icon('heroicon-o-shopping-cart')
-                        ->url(fn (Tag $record): string => ProductResource::getUrl('index', ['tableFilters' => ['tags' => ['values' => [$record->id]]]])),
-                    Tables\Actions\EditAction::make(),
-                    Tables\Actions\DeleteAction::make(),
+                        ->url(fn (Tag $record): string => ProductResource::getUrl('index', ['filters' => ['tags' => ['values' => [$record->id]]]])),
+                    EditAction::make(),
+                    DeleteAction::make(),
                 ]),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ])
             ->modifyQueryUsing(function (Builder $query) {
@@ -108,9 +116,9 @@ class TagResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListTags::route('/'),
-            'create' => Pages\CreateTag::route('/create'),
-            'edit' => Pages\EditTag::route('/{record}/edit'),
+            'index' => ListTags::route('/'),
+            'create' => CreateTag::route('/create'),
+            'edit' => EditTag::route('/{record}/edit'),
         ];
     }
 }

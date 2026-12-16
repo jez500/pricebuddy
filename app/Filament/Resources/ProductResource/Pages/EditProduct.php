@@ -5,9 +5,11 @@ namespace App\Filament\Resources\ProductResource\Pages;
 use App\Enums\Icons;
 use App\Filament\Actions\BaseAction;
 use App\Filament\Resources\ProductResource;
+use App\Filament\Resources\ProductResource\Actions\AddUrlAction;
 use App\Filament\Traits\HasPhoneFormBar;
 use App\Models\Product;
-use Filament\Actions;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
@@ -37,12 +39,12 @@ class EditProduct extends EditRecord
     protected function formHeaderActions(): array
     {
         return [
-            ProductResource\Actions\AddUrlAction::make(),
+            AddUrlAction::make(),
             BaseAction::make('view')->icon(Icons::View->value)
                 ->label(__('View'))
                 ->resourceName('product')
                 ->resourceUrl('view', $this->record),
-            Actions\DeleteAction::make()->icon(Icons::Delete->value),
+            DeleteAction::make()->icon(Icons::Delete->value),
         ];
     }
 
@@ -52,7 +54,7 @@ class EditProduct extends EditRecord
      * button is then outside it. The form attribute links the button to the edit
      * form by its id, so a click still submits it.
      */
-    protected function getSaveFormAction(): Actions\Action
+    protected function getSaveFormAction(): Action
     {
         return parent::getSaveFormAction()->formId('form');
     }

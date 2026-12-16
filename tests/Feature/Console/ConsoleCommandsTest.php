@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
 use Database\Seeders\StoreSeeder;
+use Exception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -163,7 +164,7 @@ class ConsoleCommandsTest extends TestCase
         try {
             DB::connection()->getPdo();
             $this->assertTrue(true);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             $this->fail('Database connection failed: '.$e->getMessage());
         }
     }

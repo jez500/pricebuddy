@@ -3,6 +3,13 @@
 namespace App\Filament\Resources\ProductSourceResource\Api;
 
 use App\Filament\Resources\ProductSourceResource;
+use App\Filament\Resources\ProductSourceResource\Api\Handlers\CreateHandler;
+use App\Filament\Resources\ProductSourceResource\Api\Handlers\DeleteHandler;
+use App\Filament\Resources\ProductSourceResource\Api\Handlers\DetailHandler;
+use App\Filament\Resources\ProductSourceResource\Api\Handlers\PaginationHandler;
+use App\Filament\Resources\ProductSourceResource\Api\Handlers\SearchAllHandler;
+use App\Filament\Resources\ProductSourceResource\Api\Handlers\SearchHandler;
+use App\Filament\Resources\ProductSourceResource\Api\Handlers\UpdateHandler;
 use Rupadana\ApiService\ApiService;
 
 class ProductSourceApiService extends ApiService
@@ -12,13 +19,13 @@ class ProductSourceApiService extends ApiService
     public static function handlers(): array
     {
         return [
-            Handlers\SearchAllHandler::class,
-            Handlers\CreateHandler::class,
-            Handlers\UpdateHandler::class,
-            Handlers\DeleteHandler::class,
-            Handlers\PaginationHandler::class,
-            Handlers\DetailHandler::class,
-            Handlers\SearchHandler::class,
+            SearchAllHandler::class,
+            CreateHandler::class,
+            UpdateHandler::class,
+            DeleteHandler::class,
+            PaginationHandler::class,
+            DetailHandler::class,
+            SearchHandler::class,
         ];
     }
 }

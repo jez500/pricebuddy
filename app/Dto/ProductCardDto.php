@@ -7,6 +7,7 @@ use App\Services\Helpers\CurrencyHelper;
 use App\Services\Insights\ProductInsights;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use WeakMap;
 
 /**
  * View data for one dashboard product card.
@@ -81,8 +82,8 @@ class ProductCardDto
      */
     private const OUTLIER_MAX_RUN_DAYS = 2;
 
-    /** @var ?\WeakMap<Product, self> */
-    private static ?\WeakMap $cache = null;
+    /** @var ?WeakMap<Product, self> */
+    private static ?WeakMap $cache = null;
 
     /**
      * Build the card data one time per product model. Table rows render several
@@ -90,7 +91,7 @@ class ProductCardDto
      */
     public static function for(Product $product): self
     {
-        self::$cache ??= new \WeakMap;
+        self::$cache ??= new WeakMap;
 
         return self::$cache[$product] ??= self::fromProduct($product);
     }

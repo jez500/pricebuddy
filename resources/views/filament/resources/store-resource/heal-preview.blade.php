@@ -35,7 +35,7 @@
                     </td>
                     <td class="py-2 pr-4">
                         @php $val = $extracted[$key] ?? null; @endphp
-                        @if (filled($val))<span class="break-words">{{ $val }}</span>@else<span class="text-gray-400">—</span>@endif
+                        @if (filled($val))<span class="wrap-break-word">{{ $val }}</span>@else<span class="text-gray-400">—</span>@endif
                     </td>
                 </tr>
             @endforeach

@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -489,7 +490,7 @@ HTML;
         $store->queuePriceRecalculation();
         $this->assertTrue($store->fresh()->isRecalculatingPrices());
 
-        Queue::pushed(RecalculateStorePrices::class)->first()->failed(new \RuntimeException('boom'));
+        Queue::pushed(RecalculateStorePrices::class)->first()->failed(new RuntimeException('boom'));
 
         $this->assertFalse($store->fresh()->isRecalculatingPrices());
     }
@@ -573,7 +574,7 @@ HTML;
 
             if ($productId === $urls[1]->product_id && ! $failed) {
                 $failed = true;
-                throw new \RuntimeException('database went away');
+                throw new RuntimeException('database went away');
             }
             $refreshes[$productId] = ($refreshes[$productId] ?? 0) + 1;
         });
@@ -590,7 +591,7 @@ HTML;
         try {
             $failing->handle();
             $this->fail('expected the batch to fail');
-        } catch (\RuntimeException) {
+        } catch (RuntimeException) {
         }
 
         $this->assertTrue(Cache::lock(Store::priceLockKey($store->id), 1)->get(), 'a failed batch frees the lock');

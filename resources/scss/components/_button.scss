@@ -1,43 +1,51 @@
+// Filament 3 buttons were semibold, and the design uses that weight.
+// Filament 5 buttons are medium.
 .fi-body .fi-btn {
-    &.fi-color-danger, &.fi-btn-color-gray {
-        @apply bg-white;
-        @apply shadow-sm;
-        @apply ring-1;
-        @apply ring-gray-950/5;
-        @apply border-white/5;
-        @apply text-gray-500;
+    font-weight: 600;
+}
+
+// Filament 5 gives gray buttons no colour class, so `:not(.fi-color)` finds them.
+.fi-body .fi-btn {
+    &.fi-color-danger, &:not(.fi-color) {
+        background-color: white;
+        border-color: rgb(255 255 255 / .05);
+        box-shadow:
+            0 0 0 1px color-mix(in oklab, var(--gray-950) 5%, transparent),
+            0 1px 2px 0 rgb(0 0 0 / .05);
+        color: var(--gray-500);
 
         &:hover {
-            @apply bg-gray-200/20;
+            background-color: color-mix(in oklab, var(--gray-200) 20%, transparent);
         }
     }
 
     // Rose-400 is 2.7:1 on white. Rose-700 passes 4.5:1. Dark mode keeps
     // rose-400, which passes on the dark surface.
     &.fi-color-danger {
-        .fi-btn-label, svg {
-            color: rgb(var(--danger-700)) !important;
+        &, .fi-icon {
+            color: var(--danger-700) !important;
         }
     }
 
     .dark &.fi-color-danger {
-        .fi-btn-label, svg {
-            color: rgb(var(--danger-400)) !important;
+        &, .fi-icon {
+            color: var(--danger-400) !important;
         }
     }
 
     .dark & {
-        &.fi-color-danger, &.fi-btn-color-gray {
-            @apply bg-gray-900;
-            @apply ring-white/10;
+        &.fi-color-danger, &:not(.fi-color) {
+            background-color: var(--gray-900);
+            box-shadow:
+                0 0 0 1px rgb(255 255 255 / .1),
+                0 1px 2px 0 rgb(0 0 0 / .05);
 
-
-            .fi-btn-label, svg {
-                @apply text-gray-300;
+            &, .fi-icon {
+                color: var(--gray-300);
             }
 
             &:hover {
-                @apply bg-gray-200/10;
+                background-color: color-mix(in oklab, var(--gray-200) 10%, transparent);
             }
         }
     }
@@ -46,25 +54,24 @@
 // The submit button of a confirmation is the one filled danger button, so the
 // irreversible step looks like one.
 .fi-body .fi-modal-footer-actions .fi-btn.fi-color-danger {
-    background-color: rgba(var(--c-600), 1);
+    background-color: var(--danger-600);
     box-shadow: none;
-    --tw-ring-color: transparent;
 
-    .fi-btn-label,
-    svg {
+    &,
+    .fi-icon {
         color: white !important;
     }
 
     &:hover {
-        background-color: rgba(var(--danger-700), 1);
+        background-color: var(--danger-700);
     }
 
     .dark & {
-        background-color: rgba(var(--c-600), 1);
+        background-color: var(--danger-600);
 
         // White text needs a dark hover. Rose 500 gives only 3.7:1.
         &:hover {
-            background-color: rgba(var(--danger-700), 1);
+            background-color: var(--danger-700);
         }
     }
 }

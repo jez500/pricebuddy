@@ -25,7 +25,7 @@ class AiProviderConfigDto
      */
     public static function fromArray(array $data): ?self
     {
-        $type = AiProvider::tryFrom((string) ($data['type'] ?? ''));
+        $type = (($data['type'] ?? null) instanceof AiProvider ? $data['type'] : AiProvider::tryFrom((string) ($data['type'] ?? '')));
 
         if ($type === null || blank($data['id'] ?? null)) {
             return null;

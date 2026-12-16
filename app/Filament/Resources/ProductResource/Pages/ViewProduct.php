@@ -7,6 +7,8 @@ use App\Dto\ProductCardDto;
 use App\Enums\Icons;
 use App\Filament\Actions\BaseAction;
 use App\Filament\Resources\ProductResource;
+use App\Filament\Resources\ProductResource\Actions\AddUrlAction;
+use App\Filament\Resources\ProductResource\Actions\FetchAction;
 use App\Filament\Resources\ProductResource\Widgets\PriceHistoryTable;
 use App\Models\Product;
 use App\Models\Tag;
@@ -26,7 +28,7 @@ class ViewProduct extends ViewRecord
 {
     protected static string $resource = ProductResource::class;
 
-    protected static string $view = 'filament.resources.product-resource.pages.view';
+    protected string $view = 'filament.resources.product-resource.pages.view';
 
     public function getTitle(): string|Htmlable
     {
@@ -86,8 +88,8 @@ class ViewProduct extends ViewRecord
         $buyUrl = $card->latestPrice?->getUrl();
 
         return [
-            ProductResource\Actions\AddUrlAction::make()->extraAttributes(['class' => 'pb-desktop-only']),
-            ProductResource\Actions\FetchAction::make()->extraAttributes(['class' => 'pb-desktop-only']),
+            AddUrlAction::make()->extraAttributes(['class' => 'pb-desktop-only']),
+            FetchAction::make()->extraAttributes(['class' => 'pb-desktop-only']),
             $this->editProductAction('edit_product')->extraAttributes(['class' => 'pb-desktop-only']),
             // On a phone the header actions sit in a bar at the bottom of the screen.
             // The thumb zone goes to Buy. The admin actions go in a menu.
@@ -101,8 +103,8 @@ class ViewProduct extends ViewRecord
                 ->extraAttributes(['class' => 'pb-phone-only', 'rel' => 'noopener noreferrer']),
             ActionGroup::make([
                 // The desktop actions keep the shortcuts, so one key press runs once.
-                ProductResource\Actions\AddUrlAction::make('add_url_menu')->keyBindings(null),
-                ProductResource\Actions\FetchAction::make('fetch_menu')->keyBindings(null),
+                AddUrlAction::make('add_url_menu')->keyBindings(null),
+                FetchAction::make('fetch_menu')->keyBindings(null),
                 $this->editProductAction('edit_product_menu')->keyBindings(null),
             ])
                 ->label(__('More'))

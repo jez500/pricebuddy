@@ -27,27 +27,31 @@ use App\Services\Ai\StoreHints;
 use App\Services\Helpers\IntegrationHelper;
 use App\Services\Helpers\ScraperServiceOptions;
 use Carbon\CarbonInterface;
-use Filament\Forms;
-use Filament\Forms\Components\Actions;
-use Filament\Forms\Components\Actions\Action as FormAction;
-use Filament\Forms\Components\Component;
-use Filament\Forms\Components\Section;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Tabs;
+use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Components\View;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
-use Filament\Tables\Actions\Action;
-use Filament\Tables\Actions\BulkAction;
-use Filament\Tables\Actions\BulkActionGroup;
-use Filament\Tables\Actions\DeleteAction;
-use Filament\Tables\Actions\DeleteBulkAction;
-use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -71,36 +75,36 @@ class StoreResource extends Resource
 
     protected static ?string $model = Store::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-building-storefront';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-building-storefront';
 
-    protected static ?string $navigationGroup = 'Scraping';
+    protected static string|\UnitEnum|null $navigationGroup = 'Scraping';
 
     protected static ?string $recordTitleAttribute = 'name';
 
     protected static ?int $navigationSort = 20;
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 Tabs::make('Store')
                     ->persistTabInQueryString()
                     ->contained(false)
                     ->columnSpanFull()
                     ->tabs([
-                        Tabs\Tab::make(__('Store'))
+                        Tab::make(__('Store'))
                             ->icon('heroicon-o-building-storefront')
                             ->schema(self::getStoreTab()),
-                        Tabs\Tab::make(__('Product data'))
+                        Tab::make(__('Product data'))
                             ->icon('heroicon-o-document-magnifying-glass')
                             ->schema(self::getProductDataTab()),
-                        Tabs\Tab::make(__('Stock & variants'))
+                        Tab::make(__('Stock & variants'))
                             ->icon('heroicon-o-cube')
                             ->schema(self::getStockTab()),
-                        Tabs\Tab::make(__('Price adjustments'))
+                        Tab::make(__('Price adjustments'))
                             ->icon('heroicon-o-calculator')
                             ->schema(self::getPriceAdjustmentsTab()),
-                        Tabs\Tab::make(__('Advanced'))
+                        Tab::make(__('Advanced'))
                             ->icon('heroicon-o-wrench-screwdriver')
                             ->schema(self::getAdvancedTab()),
                     ]),
@@ -121,7 +125,7 @@ class StoreResource extends Resource
                     ->label(__('Name'))
                     ->required()
                     ->columnSpanFull(),
-                Forms\Components\Repeater::make('domains')
+                Repeater::make('domains')
                     ->label(__('Domains'))
                     ->helperText(__('Enter each domain without https://, for example example.com and www.example.com.'))
                     ->schema([
@@ -139,7 +143,7 @@ class StoreResource extends Resource
                 AppSettingsPage::getLocaleFormFields('settings.locale_settings')),
 
             self::makeSection('Notes', __('Optional notes about this store, for example how to scrape its pages.'), [
-                Forms\Components\RichEditor::make('notes')
+                RichEditor::make('notes')
                     ->hiddenLabel()
                     ->columnSpanFull(),
             ]),
@@ -170,7 +174,7 @@ class StoreResource extends Resource
     {
         // Text matching applies when text is read from the page, or from each variant's
         // availability path.
-        $readsText = fn (Get $get, string $prefix = ''): bool => ($get($prefix.'availability.type') !== ScraperStrategyType::SchemaOrg->value
+        $readsText = fn (Get $get, string $prefix = ''): bool => ($get->enum($prefix.'availability.type', ScraperStrategyType::class, true) !== ScraperStrategyType::SchemaOrg
             && filled($get($prefix.'availability.value')))
             || filled($get($prefix.'variants.availability'));
 
@@ -181,7 +185,7 @@ class StoreResource extends Resource
                     ->label(__('Default status'))
                     ->options(StockStatus::class)
                     ->default(StockStatus::InStock->value)
-                    ->afterStateHydrated(fn (Select $component, ?string $state) => $component->state($state ?? StockStatus::InStock->value))
+                    ->afterStateHydrated(fn (Select $component, StockStatus|string|null $state) => $component->state($state ?? StockStatus::InStock->value))
                     ->required()
                     ->hintIcon(Icons::Help->value, __('The status when the text on the page matches none of the stock status text'))
                     ->visible(fn (Get $get): bool => $readsText($get))
@@ -194,9 +198,9 @@ class StoreResource extends Resource
             ]),
 
             self::makeSection('Stock status text', __('Map text on the page to a stock status. The first match wins.'), [
-                Forms\Components\Group::make(
+                Group::make(
                     collect(StockStatus::nonInStockCases())->map(
-                        fn (StockStatus $status) => Forms\Components\Group::make([
+                        fn (StockStatus $status) => Group::make([
                             Select::make('availability.match.'.$status->value.'.type')
                                 ->label(__('Match'))
                                 ->options([
@@ -232,7 +236,7 @@ class StoreResource extends Resource
     protected static function makeStrategySection(string $key, string $label, string $description, array $fields, array $extra = []): Section
     {
         return self::makeSection($label, $description, [
-            Forms\Components\Group::make($fields)
+            Group::make($fields)
                 ->statePath('scrape_strategy')
                 ->columns(2)
                 ->columnSpanFull(),
@@ -251,7 +255,7 @@ class StoreResource extends Resource
             self::makeSection('Scraper', __('How pages from this store are downloaded.'), [
                 ...self::getScraperSettingsFields(withProviders: true),
 
-                Forms\Components\Textarea::make('settings.ai_hints')
+                Textarea::make('settings.ai_hints')
                     ->label(__('AI hints'))
                     ->helperText(__('Short plain-text hints that AI gets with the page when it finds a price or repairs these settings. Your Notes stay private.'))
                     ->placeholder(__('The first price is the current price. The second price is the old price.'))
@@ -278,12 +282,12 @@ class StoreResource extends Resource
      */
     public static function variantStrategySection(): Section
     {
-        $type = fn (Get $get): ?VariantSourceType => VariantSourceType::tryFrom((string) $get('variants.type'));
+        $type = fn (Get $get): ?VariantSourceType => $get->enum('variants.type', VariantSourceType::class, true);
         $isJson = fn (Get $get): bool => (bool) $type($get)?->isJson();
         $isDom = fn (Get $get): bool => $type($get) === VariantSourceType::Dom;
 
         return self::makeSection('Variants', __('Optional. Where the page lists sizes, colours and other variants. Only used by product URLs that track a variant. Leave the type empty to read Schema.org data.'), [
-            Forms\Components\Group::make([
+            Group::make([
                 Select::make('variants.type')
                     ->label(__('Type'))
                     ->options(VariantSourceType::class)
@@ -312,7 +316,7 @@ class StoreResource extends Resource
                     ->placeholder('props.pageProps.product.variants')
                     ->hintIcon(Icons::Help->value, __('Dot path to the list of variants in the JSON. Leave empty if the JSON is the list'))
                     ->visible($isJson),
-                Forms\Components\TagsInput::make('variants.options')
+                TagsInput::make('variants.options')
                     ->label(fn (Get $get): string => $isDom($get) ? __('Label selector') : __('Option paths'))
                     ->placeholder(fn (Get $get): string => $isDom($get) ? '|data-size' : 'options.*.value.*.label')
                     ->hintIcon(Icons::Help->value, fn (Get $get): string => $isDom($get)
@@ -409,6 +413,7 @@ class StoreResource extends Resource
                     Actions::make([
                         self::getRecalculatePricesAction(),
                     ])
+                        ->key('recalculatePricesAction')
                         ->columnSpanFull()
                         ->visible(fn (string $operation): bool => $operation === 'edit' && Store::canChangePriceAdjustments()),
                 ])
@@ -433,16 +438,16 @@ class StoreResource extends Resource
      * Recalculate saved prices with the store's saved price adjustments. For a
      * recalculation that stopped, or after changing settings with "New prices only".
      */
-    protected static function getRecalculatePricesAction(): FormAction
+    protected static function getRecalculatePricesAction(): Action
     {
-        return FormAction::make('recalculatePrices')
+        return Action::make('recalculatePrices')
             ->label(__('Recalculate prices'))
             ->color('gray')
             ->icon('heroicon-o-calculator')
             ->modalHeading(__('Recalculate prices'))
             ->modalDescription(__('Work out saved prices from this store again, from their page price, with the saved price adjustments. Save any changes first.'))
             ->modalSubmitActionLabel(__('Recalculate'))
-            ->form(self::pastPricesFormFields())
+            ->schema(self::pastPricesFormFields())
             ->action(function (array $data, Store $record): void {
                 if (! Store::canChangePriceAdjustments()) {
                     return;
@@ -480,7 +485,7 @@ class StoreResource extends Resource
             || filled($get('scrape_strategy.shipping.value')) !== $record->hasShippingStrategy();
     }
 
-    public static function testForm(Form $form, Store $store): Form
+    public static function testForm(Schema $schema, Store $store): Schema
     {
         /** @var Collection<int, Url> $shortcutUrls */
         $shortcutUrls = $store->urls()
@@ -492,12 +497,12 @@ class StoreResource extends Resource
             ->unique('product_id')
             ->take(5);
 
-        return $form
+        return $schema
             ->columns(1)
-            ->schema(array_values(array_filter([
+            ->components(array_values(array_filter([
                 $shortcutUrls->isNotEmpty()
                     ? Actions::make(
-                        $shortcutUrls->map(fn (Url $url): FormAction => FormAction::make('product_'.$url->getKey())
+                        $shortcutUrls->map(fn (Url $url): Action => Action::make('product_'.$url->getKey())
                             ->label($url->product->title)
                             ->action(fn (Get $get, EditStore $livewire) => $livewire->runScrape($url->url, $get('test_scraper')))
                         )->all()
@@ -514,7 +519,7 @@ class StoreResource extends Resource
                     ->required()
                     ->rules([new StoreUrl])
                     ->suffixAction(
-                        FormAction::make('scrape')
+                        Action::make('scrape')
                             ->label(__('Test url scrape'))
                             ->icon(Icons::Search->value)
                             ->action(function (Get $get, EditStore $livewire): void {
@@ -531,12 +536,12 @@ class StoreResource extends Resource
                     ->extraAttributes(['class' => 'mt-4'])
                     ->visible(fn (EditStore $livewire): bool => filled($livewire->testScrapeResult))
                     ->headerActions([
-                        FormAction::make('compareWithAi')
+                        Action::make('compareWithAi')
                             ->label(__('Compare with AI'))
                             ->icon('heroicon-m-sparkles')
                             ->visible(fn (): bool => IntegrationHelper::isAiEnabled())
                             ->action(fn (EditStore $livewire) => $livewire->compareWithAi()),
-                        FormAction::make('healWithAi')
+                        Action::make('healWithAi')
                             ->label(__('Heal with AI'))
                             ->icon('heroicon-m-wrench-screwdriver')
                             ->visible(fn (): bool => IntegrationHelper::isFeatureEnabled(AiFeature::Healing))
@@ -574,11 +579,11 @@ class StoreResource extends Resource
                     ->extraAttributes(['class' => 'mt-4'])
                     ->visible(fn (EditStore $livewire): bool => filled($livewire->healPreview))
                     ->headerActions([
-                        FormAction::make('applySelfHeal')
+                        Action::make('applySelfHeal')
                             ->label(__('Apply to form'))
                             ->icon('heroicon-m-check')
                             ->action(fn (EditStore $livewire) => $livewire->applySelfHeal()),
-                        FormAction::make('discardSelfHeal')
+                        Action::make('discardSelfHeal')
                             ->label(__('Discard'))
                             ->color('gray')
                             ->action(fn (EditStore $livewire) => $livewire->discardSelfHeal()),
@@ -627,7 +632,7 @@ class StoreResource extends Resource
                     ->options(fn (): array => ScraperServiceOptions::options())
                     ->label(__('Scraper')),
             ])
-            ->actions([
+            ->recordActions([
                 RowActionMenu::make([
                     Action::make('visit')
                         ->label(__('Visit store'))
@@ -639,7 +644,7 @@ class StoreResource extends Resource
                     DeleteAction::make(),
                 ]),
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 BulkActionGroup::make([
                     self::makeSetLocaleBulkAction(),
                     DeleteBulkAction::make(),

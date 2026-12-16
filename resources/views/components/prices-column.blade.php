@@ -14,7 +14,7 @@
         min-w-0
         bg-white
         w-full
-        shadow-sm
+        shadow-xs
         ring-1
         ring-gray-950/5
         dark:bg-gray-900

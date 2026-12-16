@@ -8,8 +8,8 @@ use App\Models\Product;
 use App\Models\Url;
 use App\Models\UrlResearch;
 use Exception;
+use Filament\Actions\BulkAction;
 use Filament\Actions\Concerns\CanCustomizeProcess;
-use Filament\Tables\Actions\BulkAction;
 use Illuminate\Database\Eloquent\Collection;
 
 class AddSearchResultUrlBulkAction extends BulkAction

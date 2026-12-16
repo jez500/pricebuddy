@@ -28,6 +28,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
+use Throwable;
 
 /**
  * Product URL.
@@ -230,13 +231,14 @@ class Url extends Model
 
         try {
             $uri = Uri::of($input);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return '';
         }
 
         $host = static::normalizeHost((string) $uri->host());
 
-        if ($host === '') {
+        // Laravel 13 percent-encodes a space in the host instead of throwing, so reject encoded or blank characters here.
+        if ($host === '' || preg_match('/[%\s]/', $host) === 1) {
             return '';
         }
 

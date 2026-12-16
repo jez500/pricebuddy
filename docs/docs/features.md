@@ -135,6 +135,21 @@ A headless browser can be used to scrape sites that require Javascript to render
 the page. This is done via [SeleniumBase](https://seleniumbase.io/) running chrome
 in a docker container with a rest api.
 
+## Scraper providers
+
+Some sites block normal scrapers. An admin can connect a scraper provider and pick it
+for a store:
+
+- **Fetch APIs** - ScrapingBee, ZenRows, ScraperAPI, Scrapfly, Firecrawl, or your own
+  service, such as a self-hosted FlareSolverr.
+- **Product APIs** - Scavio returns the product data for Amazon and Walmart products
+  without a page.
+- **Proxies** - Send the requests of a store through your own HTTP proxy.
+
+You can add the same kind of provider more than once, each with its own name and
+settings. PriceBuddy encrypts the keys. Only an admin can pick a paid provider for a
+store. See [scraper providers](/stores.html#scraper-providers).
+
 ## Organise your products
 
 Tag products to better organise them. Tags can be used to filter products on the
@@ -202,6 +217,22 @@ change. The **Price and stock alerts** panel shows the price and stock alerts
 sent to you this week. The bell in the topbar counts all of your
 notifications.
 
+The watchlist header has a filter button and a **View** menu:
+
+- The filter shows **All**, **Good to buy**, **Pricey**, **Has alert**,
+  **Needs attention** or **Paused** products, with a count for each.
+- **Group by** groups the products by tag, by verdict, or not at all.
+- **Sort** orders them by best deal, biggest drop, name, or your own order.
+- **Show as** shows the products as cards, a compact list or an image gallery.
+- **Expand all** and **Collapse all** open or close every group.
+
+Each group heading shows the number of products and the lowest price in the group,
+for example "from $49.00".
+
+PriceBuddy saves your **Show as** choice. Group, sort and filter go back to their
+defaults on each visit. You can drag to reorder only when the products are grouped by
+tag, sorted by your own order, and not filtered.
+
 On a phone, the bar at the bottom of the screen holds **Add product** and a
 **More** menu. **Check all now** and **Customize** are in the More menu.
 
@@ -238,6 +269,12 @@ everyone controls how they're notified.
 
 Support for light and dark mode. Fully mobile friendly and easy to use.
 
+## Languages
+
+The interface is available in English, German, French, Italian and Arabic. An admin sets the
+language with `APP_LOCALE`. See [interface language](/installation.html#interface-language).
+Translations are welcome. The strings are in `lang/<locale>.json`.
+
 ## Integration with SearXNG
 
 Use your instance of [SearXNG](https://github.com/searxng/searxng) to make it 
@@ -249,6 +286,13 @@ The [PriceBuddy Companion](/browser-extension.html) extension for Chrome and Edg
 on the product page you are already looking at. Track the product in one click, see how the price
 compares to the other stores you track, and tune a store's scrape strategy without leaving the
 site.
+
+## Home Assistant
+
+The [Home Assistant integration](/home-assistant.html) puts your deals on your Home
+Assistant dashboard. Each product becomes a device with sensors. A deals card and a
+product card show your prices. A price drop fires an event that can start any
+automation.
 
 ## Command line and agents
 

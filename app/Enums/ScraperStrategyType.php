@@ -44,17 +44,20 @@ enum ScraperStrategyType: string implements HasDescription, HasLabel
         };
     }
 
-    public static function needsValue(?string $type): bool
+    /**
+     * Filament 4 gives an enum field state as the enum case, not its value.
+     */
+    public static function needsValue(self|string|null $type): bool
     {
-        return match ($type) {
+        return match ($type instanceof self ? $type->value : $type) {
             self::SchemaOrg->value => false,
             default => true,
         };
     }
 
-    public static function getValueHelp(?string $type): string
+    public static function getValueHelp(self|string|null $type): string
     {
-        return match ($type) {
+        return match ($type instanceof self ? $type->value : $type) {
             self::SchemaOrg->value => __('Reads the Schema.org product data on the page. No value is needed'),
             self::Selector->value => __('CSS selector for the element. Add |attribute_name to read an attribute, for example meta[property=og:price:amount]|content'),
             self::xPath->value => __('XPath expression. Use @attribute for an attribute or text() for the text'),

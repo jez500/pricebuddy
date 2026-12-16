@@ -21,7 +21,7 @@ class ItalianTranslationTest extends TestCase
     public function test_filament_strings_use_the_bundled_italian_translation(): void
     {
         $this->assertSame('Sei sicuro di volerlo fare?', __('filament-actions::modal.confirmation', [], 'it'));
-        $this->assertSame('Accedi', __('filament-panels::pages/auth/login.heading', [], 'it'));
+        $this->assertSame('Accedi', __('filament-panels::auth/pages/login.heading', [], 'it'));
     }
 
     /**

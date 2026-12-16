@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\ProductResource\Actions;
 
 use App\Jobs\UpdateAllPricesJob;
+use Filament\Actions\BulkAction;
 use Filament\Actions\Concerns\CanCustomizeProcess;
-use Filament\Tables\Actions\BulkAction;
 use Illuminate\Database\Eloquent\Collection;
 
 class FetchBulkAction extends BulkAction

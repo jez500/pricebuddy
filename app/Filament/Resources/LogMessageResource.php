@@ -4,12 +4,17 @@ namespace App\Filament\Resources;
 
 use App\Enums\LogLevels;
 use App\Filament\Actions\RowActionMenu;
-use App\Filament\Resources\LogMessageResource\Pages;
+use App\Filament\Resources\LogMessageResource\Pages\ListLogMessages;
+use App\Filament\Resources\LogMessageResource\Pages\ViewLogMessage;
 use App\Filament\Traits\HasTranslatedLabels;
 use App\Providers\Filament\AdminPanelProvider;
-use Filament\Forms\Form;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\ViewAction;
 use Filament\Resources\Resource;
-use Filament\Tables;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -23,16 +28,16 @@ class LogMessageResource extends Resource
 
     protected static ?string $model = LogMessage::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-information-circle';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-information-circle';
 
-    protected static ?string $navigationGroup = 'System';
+    protected static string|\UnitEnum|null $navigationGroup = 'System';
 
     protected static ?int $navigationSort = 120;
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 //
             ]);
     }
@@ -71,22 +76,22 @@ class LogMessageResource extends Resource
                     ->label(__('Level'))
                     ->native(false),
             ])
-            ->actions([
+            ->recordActions([
                 RowActionMenu::make([
-                    Tables\Actions\ViewAction::make(),
-                    Tables\Actions\Action::make('open_url')
+                    ViewAction::make(),
+                    Action::make('open_url')
                         ->label(__('Open URL'))
                         ->icon('heroicon-o-arrow-top-right-on-square')
                         ->url(fn (LogMessage $record): ?string => self::contextUrl($record))
                         ->openUrlInNewTab()
                         ->hidden(fn (LogMessage $record): bool => self::contextUrl($record) === null),
-                    Tables\Actions\DeleteAction::make(),
+                    DeleteAction::make(),
                 ]),
             ])
             ->defaultSort('logged_at', 'desc')
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }
@@ -111,8 +116,8 @@ class LogMessageResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListLogMessages::route('/'),
-            'view' => Pages\ViewLogMessage::route('/{record}'),
+            'index' => ListLogMessages::route('/'),
+            'view' => ViewLogMessage::route('/{record}'),
         ];
     }
 }

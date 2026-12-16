@@ -5,7 +5,7 @@ namespace Tests\Feature\Filament;
 use App\Filament\Pages\AppSettingsPage;
 use App\Models\User;
 use Filament\Forms\Components\Field;
-use Filament\Forms\Components\Section;
+use Filament\Schemas\Components\Section;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\App;
 use Livewire\Livewire;

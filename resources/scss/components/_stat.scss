@@ -20,15 +20,15 @@
             flex-shrink: 1;
             flex-basis: 35%;
 
-            .fi-btn-label {
-                display: none;
-                white-space: nowrap;
-            }
+            // Filament 4 renders the label as a text node, not an element.
+            // A zero font size hides it, and the icon keeps its own size.
+            font-size: 0;
+            gap: 0;
+            white-space: nowrap;
 
             &:hover {
-                .fi-btn-label {
-                    display: block;
-                }
+                font-size: .875rem;
+                gap: .375rem;
             }
         }
     }

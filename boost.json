@@ -2,19 +2,29 @@
     "agents": [
         "claude_code",
         "codex",
-        "junie"
+        "opencode"
     ],
+    "cloud": false,
     "guidelines": true,
     "mcp": true,
-    "nightwatch_mcp": false,
+    "nightwatch": false,
     "packages": [
-        "filament/filament"
+        "filament/filament",
+        "jez500/web-scraper-for-laravel",
+        "shipfastlabs/pun"
     ],
     "sail": false,
     "skills": [
+        "infer-conventions",
+        "ai-sdk-development",
         "laravel-best-practices",
-        "pest-testing",
+        "testing-best-practices",
+        "socialite-development",
         "tailwindcss-development",
+        "filament-development",
+        "web-scraper-for-laravel",
+        "pun-development",
+        "stores",
         "url-scraping"
     ]
 }

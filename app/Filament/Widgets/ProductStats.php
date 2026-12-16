@@ -10,7 +10,7 @@ use App\Models\Tag;
 use App\Services\Dashboard\DashboardLayoutService;
 use App\Services\Dashboard\DashboardSections;
 use App\Services\ProductListSegments;
-use Filament\Notifications\Actions\Action as NotificationAction;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Widgets\Widget;
 use Illuminate\Database\Eloquent\Collection;
@@ -34,7 +34,7 @@ class ProductStats extends Widget
      */
     protected static bool $isLazy = true;
 
-    protected static string $view = 'filament.widgets.product-stats-grouped';
+    protected string $view = 'filament.widgets.product-stats-grouped';
 
     /**
      * The watchlist chips, in display order, with their labels.
@@ -413,7 +413,7 @@ class ProductStats extends Widget
             ->body(__('Its tags changed to match the group.'))
             ->success()
             ->actions([
-                NotificationAction::make('undo')
+                Action::make('undo')
                     ->label(__('Undo'))
                     ->button()
                     ->color('gray')

@@ -30,14 +30,14 @@ class AvailabilityStrategyDto extends StandardStrategyDto
      */
     public static function fromArray(?array $data): ?self
     {
-        $type = ScraperStrategyType::tryFrom((string) ($data['type'] ?? ''));
+        $type = (($data['type'] ?? null) instanceof ScraperStrategyType ? $data['type'] : ScraperStrategyType::tryFrom((string) ($data['type'] ?? '')));
 
         if ($type === null) {
             return null;
         }
 
         $rawMatch = is_array($data['match'] ?? null) ? $data['match'] : [];
-        $defaultStatus = StockStatus::tryFrom((string) ($rawMatch['default'] ?? '')) ?? StockStatus::InStock;
+        $defaultStatus = (($rawMatch['default'] ?? null) instanceof StockStatus ? $rawMatch['default'] : StockStatus::tryFrom((string) ($rawMatch['default'] ?? ''))) ?? StockStatus::InStock;
 
         $match = [];
         foreach ($rawMatch as $statusValue => $entry) {

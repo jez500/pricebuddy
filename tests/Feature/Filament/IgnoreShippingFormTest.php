@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use RuntimeException;
 use Tests\TestCase;
 use Tests\Traits\ScraperTrait;
 
@@ -63,7 +64,9 @@ class IgnoreShippingFormTest extends TestCase
     protected function editInTable(array $data): void
     {
         Livewire::test(UrlsTableWidget::class, ['record' => $this->product])
-            ->callTableAction('edit', $this->url, data: array_merge(['url' => $this->url->url, 'price_factor' => 1], $data))
+            ->mountTableAction('edit', $this->url)
+            ->fillForm(array_merge(['url' => $this->url->url, 'price_factor' => 1], $data))
+            ->callMountedAction()
             ->assertHasNoTableActionErrors();
     }
 
@@ -100,12 +103,14 @@ class IgnoreShippingFormTest extends TestCase
     public function test_the_since_date_is_required(): void
     {
         Livewire::test(UrlsTableWidget::class, ['record' => $this->product])
-            ->callTableAction('edit', $this->url, data: [
+            ->mountTableAction('edit', $this->url)
+            ->fillForm([
                 'url' => $this->url->url,
                 'price_factor' => 1,
                 'ignore_shipping' => true,
                 'price_adjustments_apply' => 'since',
             ])
+            ->callMountedAction()
             ->assertHasTableActionErrors(['price_adjustments_since']);
     }
 
@@ -161,14 +166,14 @@ class IgnoreShippingFormTest extends TestCase
             $written = $written || str_starts_with($query->sql, 'insert into `prices`');
 
             if ($written && str_starts_with($query->sql, 'update `products`')) {
-                throw new \RuntimeException('database went away');
+                throw new RuntimeException('database went away');
             }
         });
 
         try {
             $this->editInTable(['ignore_shipping' => true]);
             $this->fail('expected the edit to fail');
-        } catch (\RuntimeException) {
+        } catch (RuntimeException) {
         }
 
         $this->assertFalse($this->url->fresh()->ignore_shipping);

@@ -7,12 +7,13 @@ use App\Models\ScraperProviderInstance;
 use App\Services\Helpers\SecretSettingsHelper;
 use App\Services\Scrapers\Providers\ScraperProvider;
 use Closure;
-use Filament\Forms\Components\Component;
-use Filament\Forms\Components\Group;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Group;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
+use ReflectionFunction;
 
 /**
  * The form that adds or edits a scraper provider instance: its name, the
@@ -106,11 +107,14 @@ class ScraperProviderFields
             if ($field instanceof TextInput && in_array($field->getName(), $secretFields, true)) {
                 self::prepareSecretField($stored, $field);
             } elseif ($field instanceof Component) {
-                // The raw schema: getChildComponents() can need a container that the field does not have yet.
-                $children = (fn (): array|Closure => $this->childComponents)->call($field);
+                // The raw schema, keyed by slot: getChildComponents() can need a container that the field does not have yet.
+                /** @var array<string, mixed> $slots */
+                $slots = (fn (): array => $this->childComponents)->call($field);
 
-                if (is_array($children)) {
-                    self::prepareProviderFields($stored, $children, $secretFields);
+                foreach ($slots as $children) {
+                    if (is_array($children)) {
+                        self::prepareProviderFields($stored, $children, $secretFields);
+                    }
                 }
             }
         }
@@ -130,8 +134,7 @@ class ScraperProviderFields
         $state = self::storedSecretState($stored, $fieldName);
         /** @var bool|Closure $ownRequired */
         $ownRequired = (fn (): bool|Closure => $this->isRequired)->call($field);
-        /** @var string|Htmlable|Closure|null $ownHelperText */
-        $ownHelperText = (fn (): string|Htmlable|Closure|null => $this->helperText)->call($field);
+        $ownHelperText = self::ownHelperText($field);
 
         if ($ownRequired !== false) {
             $field->required(fn (TextInput $component): bool => (bool) $component->evaluate($ownRequired) && blank(
@@ -175,6 +178,25 @@ class ScraperProviderFields
                 default => $stateHint,
             };
         });
+    }
+
+    /**
+     * The helper text that the provider gave the field. Filament keeps it only
+     * inside the closure that helperText() builds, so read it from there.
+     */
+    protected static function ownHelperText(TextInput $field): string|Htmlable|Closure|null
+    {
+        /** @var Closure|null $helperTextSchema */
+        $helperTextSchema = (fn (): ?Closure => $this->helperTextSchema)->call($field);
+
+        if ($helperTextSchema === null) {
+            return null;
+        }
+
+        /** @var string|Htmlable|Closure|null $text */
+        $text = (new ReflectionFunction($helperTextSchema))->getClosureUsedVariables()['text'] ?? null;
+
+        return $text;
     }
 
     /**

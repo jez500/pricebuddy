@@ -57,10 +57,12 @@ class EditUrlTest extends TestCase
         $historyPriceIds = $this->url->prices()->pluck('id')->all();
 
         Livewire::test(UrlsTableWidget::class, ['record' => $this->product])
-            ->callTableAction('edit', $this->url, data: [
+            ->mountTableAction('edit', $this->url)
+            ->fillForm([
                 'url' => $this->newUrl,
                 'price_factor' => 1,
             ])
+            ->callMountedAction()
             ->assertHasNoTableActionErrors();
 
         $this->url->refresh();
@@ -78,10 +80,12 @@ class EditUrlTest extends TestCase
     public function test_edit_page_widget_rejects_invalid_url_and_leaves_record_unchanged()
     {
         Livewire::test(UrlsTableWidget::class, ['record' => $this->product])
-            ->callTableAction('edit', $this->url, data: [
+            ->mountTableAction('edit', $this->url)
+            ->fillForm([
                 'url' => 'not-a-valid-url',
                 'price_factor' => 5,
             ])
+            ->callMountedAction()
             ->assertHasTableActionErrors(['url']);
 
         $this->url->refresh();

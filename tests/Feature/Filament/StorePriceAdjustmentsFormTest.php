@@ -246,7 +246,7 @@ class StorePriceAdjustmentsFormTest extends TestCase
             'ai' => null,
             'record' => $this->store,
         ])->render();
-        $this->assertMatchesRegularExpression('/Shipping<\/td>\s*<td[^>]*>\s*<span class="break-words">€7\.65<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/Shipping<\/td>\s*<td[^>]*>\s*<span class="wrap-break-word">€7\.65<\/span>/', $html);
     }
 
     public function test_sharing_leaves_out_price_adjustments(): void
@@ -256,8 +256,8 @@ class StorePriceAdjustmentsFormTest extends TestCase
         Livewire::test(EditStore::class, ['record' => $this->store->getKey()])
             ->mountAction('share_store')
             // JSON keys in the export, which the form's own field names do not match.
-            ->assertSee('"scraper_service"')
-            ->assertDontSee('"price_adjustments"');
+            ->assertMountedActionModalSee('"scraper_service"')
+            ->assertMountedActionModalDontSee('"price_adjustments"');
     }
 
     public function test_import_ignores_price_adjustments(): void
@@ -290,11 +290,11 @@ class StorePriceAdjustmentsFormTest extends TestCase
         $this->actingAs(User::factory()->create());
 
         $livewire = Livewire::test(EditStore::class, ['record' => $this->store->getKey()]);
-        $this->assertNull($livewire->instance()->form->getComponent('data.recalculatePricesAction'), 'the recalculate button is hidden');
+        $this->assertNull($livewire->instance()->form->getComponent('recalculatePricesAction'), 'the recalculate button is hidden');
 
         $livewire
             ->assertFormFieldIsDisabled('settings.price_adjustments.tax_percent')
-            ->assertFormFieldIsDisabled('scrape_strategy.shipping.value')
+            ->assertFormFieldIsDisabled('shipping-strategy.scrape_strategy.shipping.value')
             ->fillForm(['name' => 'Renamed', 'domains' => [['domain' => 'example.com']]])
             ->call('save')
             ->assertHasNoFormErrors();

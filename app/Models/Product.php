@@ -31,6 +31,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * @property ?string $title
@@ -294,7 +295,7 @@ class Product extends Model
 
         try {
             return Carbon::instance((new CronExpression($expression))->getPreviousRunDate('now', 1))->subHour();
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
     }
@@ -312,7 +313,7 @@ class Product extends Model
             return Carbon::instance(
                 $direction === 'previous' ? $cron->getPreviousRunDate() : $cron->getNextRunDate()
             );
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
     }

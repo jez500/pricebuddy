@@ -118,7 +118,7 @@ class ScraperProviderStoreTest extends TestCase
 
     private function scraperRadio(Testable $livewire): Radio
     {
-        $radio = $livewire->instance()->form->getComponent('data.settings.scraper_service');
+        $radio = $livewire->instance()->form->getComponentByStatePath('data.settings.scraper_service', withAbsoluteStatePath: true);
         $this->assertInstanceOf(Radio::class, $radio);
 
         return $radio;
@@ -126,7 +126,8 @@ class ScraperProviderStoreTest extends TestCase
 
     private function mountedScraperSelect(Testable $livewire): Select
     {
-        $form = $livewire->instance()->getMountedActionForm();
+        $page = $livewire->instance();
+        $form = $page->getSchema($page->getMountedActionSchemaName());
         $this->assertNotNull($form);
         $select = collect($form->getFlatComponents(withHidden: true))
             ->first(fn ($component): bool => $component instanceof Select && $component->getName() === 'test_scraper');
@@ -213,10 +214,11 @@ class ScraperProviderStoreTest extends TestCase
         $this->assertTrue($radio->isOptionDisabled(self::PROVIDER, 'Fake provider'));
         $this->assertFalse($radio->isOptionDisabled('api', 'Browser based request'));
 
+        // Filament rejects a disabled option, and the model keeps the provider too.
         $livewire
             ->fillForm(['settings.scraper_service' => self::PROVIDER])
             ->call('save')
-            ->assertHasNoFormErrors();
+            ->assertHasFormErrors(['settings.scraper_service']);
 
         $this->assertSame('http', $store->fresh()->scraper_service);
     }
@@ -500,7 +502,7 @@ class ScraperProviderStoreTest extends TestCase
     {
         $this->actingAsAdmin();
 
-        $radio = Livewire::test(CreateProductSource::class)->instance()->form->getComponent('data.settings.scraper_service');
+        $radio = Livewire::test(CreateProductSource::class)->instance()->form->getComponentByStatePath('data.settings.scraper_service', withAbsoluteStatePath: true);
         $this->assertInstanceOf(Radio::class, $radio);
 
         $this->assertSame(['http', 'api'], array_keys($radio->getOptions()));

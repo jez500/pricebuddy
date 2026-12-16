@@ -80,7 +80,7 @@ class AppSettingsScraperProvidersTest extends TestCase
         Livewire::test(ScraperProviderList::class)
             ->assertSee('Scraper providers')
             ->mountAction('addProvider')
-            ->assertSee('Fake provider');
+            ->assertMountedActionModalSee('Fake provider');
     }
 
     public function test_saving_encrypts_a_secret_field(): void
@@ -109,7 +109,8 @@ class AppSettingsScraperProvidersTest extends TestCase
         Livewire::test(ScraperProviderList::class)
             ->mountAction('edit', ['id' => $instance->id])
             ->assertActionDataSet(['settings.api_key' => null, 'enabled' => true])
-            ->assertDontSee($instance->settings['api_key'], false);
+            ->assertDontSee($instance->settings['api_key'], false)
+            ->assertMountedActionModalDontSee($instance->settings['api_key'], false);
     }
 
     public function test_the_page_saves_again_with_a_blank_stored_key_for_a_real_preset(): void
@@ -164,7 +165,7 @@ class AppSettingsScraperProvidersTest extends TestCase
         Livewire::test(ScraperProviderList::class)
             ->mountAction('edit', ['id' => $instance->id])
             ->assertSuccessful()
-            ->assertSee('Key for mode live. Leave blank to keep the current key.');
+            ->assertMountedActionModalSee('Key for mode live. Leave blank to keep the current key.');
     }
 
     public function test_a_nested_required_secret_is_required_only_while_nothing_is_stored(): void
@@ -206,18 +207,18 @@ class AppSettingsScraperProvidersTest extends TestCase
 
         $form = Livewire::test(ScraperProviderList::class)
             ->mountAction('edit', ['id' => $instance->id])
-            ->assertSee($hint);
+            ->assertMountedActionModalSee($hint);
 
         if ($helperText !== null) {
-            $form->assertSee($helperText);
+            $form->assertMountedActionModalSee($helperText);
         } else {
-            $form->assertDontSee('Leave blank to keep the current key.');
+            $form->assertMountedActionModalDontSee('Leave blank to keep the current key.');
         }
 
         foreach (array_diff(['No key stored', 'Key stored', 'Stored key cannot be decrypted'], [$hint]) as $other) {
             // "Key stored" is part of "No key stored", so compare whole hints only.
             if (! str_contains($hint, $other)) {
-                $form->assertDontSee($other);
+                $form->assertMountedActionModalDontSee($other);
             }
         }
     }

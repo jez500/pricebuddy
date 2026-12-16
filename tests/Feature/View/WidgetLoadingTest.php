@@ -22,6 +22,17 @@ class WidgetLoadingTest extends TestCase
         $this->assertStringContainsString('fi-loading-section', $html);
     }
 
+    /**
+     * Filament 5 centres the items of `fi-loading-section` in a grid. The section
+     * must fill the column, or it shrinks to the width of the message.
+     */
+    public function test_the_placeholder_section_fills_its_column(): void
+    {
+        $html = app(ProductStats::class)->placeholder()->render();
+
+        $this->assertMatchesRegularExpression('/<section[^>]*class="[^"]*\bw-full\b[^"]*"/', $html);
+    }
+
     public function test_a_widget_without_its_own_message_uses_the_default(): void
     {
         $this->assertStringContainsString('Loading…', app(NoProductsFound::class)->placeholder()->render());

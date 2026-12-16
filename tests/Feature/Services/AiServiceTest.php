@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Once;
+use RuntimeException;
 use Tests\TestCase;
 
 class AiServiceTest extends TestCase
@@ -101,7 +102,7 @@ class AiServiceTest extends TestCase
         Log::spy();
 
         ConfiguredStructuredAgent::fake(function () {
-            throw new \RuntimeException('Unauthorized: Bearer test-key was rejected');
+            throw new RuntimeException('Unauthorized: Bearer test-key was rejected');
         });
 
         try {
@@ -160,7 +161,7 @@ class AiServiceTest extends TestCase
         $this->setActiveProvider();
 
         ConfiguredStructuredAgent::fake(function () {
-            throw new \RuntimeException('boom');
+            throw new RuntimeException('boom');
         });
 
         $result = AiService::new()->testConnection();

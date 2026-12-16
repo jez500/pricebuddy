@@ -6,8 +6,8 @@ use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProductResource\Actions\CreateAction;
 use App\Models\User;
 use App\Services\ProductListSegments;
-use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 

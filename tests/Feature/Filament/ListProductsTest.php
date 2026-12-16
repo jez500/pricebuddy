@@ -79,8 +79,8 @@ class ListProductsTest extends TestCase
 
         $tabs = $component->instance()->getTabs();
         $this->assertSame(['all', 'good', 'lowest', 'pricey', 'alerts', 'attention', 'paused'], array_keys($tabs));
-        $this->assertSame(1, $tabs['good']->getBadge());
-        $this->assertSame(3, $tabs['all']->getBadge());
+        $this->assertSame('1', $tabs['good']->getBadge());
+        $this->assertSame('3', $tabs['all']->getBadge());
 
         $component->set('activeTab', 'good')
             ->assertCanSeeTableRecords([$good])

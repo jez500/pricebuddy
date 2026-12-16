@@ -3,7 +3,7 @@
 namespace App\Services\Scrapers\Providers;
 
 use App\Models\ScraperProviderInstance;
-use Filament\Forms\Components\Component;
+use Filament\Schemas\Components\Component;
 use Jez500\WebScraperForLaravel\WebScraperInterface;
 
 interface ScraperProvider

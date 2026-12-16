@@ -13,7 +13,9 @@ use App\Services\Helpers\IntegrationHelper;
 use App\Services\Helpers\LinkHelper;
 use Filament\Forms\Components\TextInput;
 use Filament\Support\Enums\FontWeight;
-use Filament\Tables;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
@@ -89,7 +91,7 @@ class CreateViaSearchTable extends BaseWidget
             ], layout: FiltersLayout::AboveContent)
             ->paginated(AdminPanelProvider::DEFAULT_PAGINATION)
             ->defaultPaginationPageOption(self::DEFAULT_PAGINATION)
-            ->bulkActions([
+            ->toolbarActions([
                 AddSearchResultUrlBulkAction::make()->withSearchQuery($this->searchQuery)
                     ->withProduct($this->product),
             ])
@@ -115,23 +117,23 @@ class CreateViaSearchTable extends BaseWidget
     public static function tableColumns(): array
     {
         return [
-            Tables\Columns\Layout\Split::make([
+            Split::make([
 
-                Tables\Columns\Layout\Stack::make([
-                    Tables\Columns\TextColumn::make('title')
+                Stack::make([
+                    TextColumn::make('title')
                         ->label(__('Title'))
                         ->weight(FontWeight::Bold)
                         ->url(fn (UrlResearch $record) => $record->url),
-                    Tables\Columns\TextColumn::make('url')
+                    TextColumn::make('url')
                         ->label(__('Url'))
                         ->color('gray')
                         ->formatStateUsing(fn (string $state): HtmlString => LinkHelper::externalLink($state)
                         ),
                 ])->extraAttributes(['class' => 'w-xl']),
 
-                Tables\Columns\Layout\Stack::make([
+                Stack::make([
 
-                    Tables\Columns\TextColumn::make('price')
+                    TextColumn::make('price')
                         ->label(__('Price'))
                         ->weight(FontWeight::Bold)
                         ->formatStateUsing(fn (?float $state, UrlResearch $record): HtmlString => new HtmlString(
@@ -139,7 +141,7 @@ class CreateViaSearchTable extends BaseWidget
                         ))
                         ->extraAttributes(['class' => 'md:text-right md:justify-end']),
 
-                    Tables\Columns\TextColumn::make('store.name')
+                    TextColumn::make('store.name')
                         ->label(__('Store'))
                         ->color('gray')
                         ->formatStateUsing(fn (string $state): HtmlString => new HtmlString(
@@ -156,7 +158,7 @@ class CreateViaSearchTable extends BaseWidget
 
     public function refreshTable(): void
     {
-        $this->getTableRecords()->fresh();
+        $this->flushCachedTableRecords();
         $this->resetTable();
     }
 }

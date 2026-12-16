@@ -2,7 +2,7 @@
     @foreach(data_get($record, 'context', []) as $key => $val)
         <div class="mb-2">
             <x-filament::section :heading="$key">
-                <x-slot name="headerEnd">
+                <x-slot name="afterHeader">
                     <x-filament::icon-button
                         class="copy-to-clipboard"
                         data-clipboard-target="#log-context-{{ $loop->index }}"

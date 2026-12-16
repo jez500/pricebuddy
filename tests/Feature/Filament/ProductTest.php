@@ -5,6 +5,8 @@ namespace Tests\Feature\Filament;
 use App\Enums\Statuses;
 use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProductResource\Pages\CreateProduct;
+use App\Filament\Resources\ProductResource\Pages\EditProduct;
+use App\Filament\Resources\ProductResource\Widgets\UrlsTableWidget;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\Tag;
@@ -69,9 +71,9 @@ class ProductTest extends TestCase
 
         $this->get(ProductResource::getUrl('edit', $params))
             ->assertOk()
-            ->assertSeeLivewire(ProductResource\Widgets\UrlsTableWidget::class);
+            ->assertSeeLivewire(UrlsTableWidget::class);
 
-        Livewire::test(ProductResource\Pages\EditProduct::class, $params)
+        Livewire::test(EditProduct::class, $params)
             ->assertSeeText(['Product', 'URLs', 'Alerts', 'Tracking'])
             ->fillForm([
                 'title' => 'My new product',
@@ -295,7 +297,7 @@ class ProductTest extends TestCase
         $this->assertCount(0, $product->tags);
     }
 
-    public function test_url_new_product_create_ignores_tags_owned_by_other_users()
+    public function test_url_new_product_create_rejects_tags_owned_by_other_users(): void
     {
         $this->actingAs($this->user);
 
@@ -321,12 +323,10 @@ class ProductTest extends TestCase
                 'tags' => [$ownTag->getKey(), $foreignTag->getKey()],
             ])
             ->call('create')
-            ->assertHasNoFormErrors();
+            ->assertHasFormErrors(['tags.1']);
 
-        /** @var Product $product */
-        $product = Product::where('title', 'Foreign tag product')->first();
-
-        // Only the user's own tag is attached; a tampered foreign ID is dropped.
-        $this->assertEqualsCanonicalizing([$ownTag->getKey()], $product->tags->pluck('id')->all());
+        // Filament 5 checks the submitted IDs against the offered tags, so a tampered foreign ID fails validation.
+        $this->assertNull(Product::where('title', 'Foreign tag product')->first());
+        $this->assertSame(0, $foreignTag->products()->count());
     }
 }

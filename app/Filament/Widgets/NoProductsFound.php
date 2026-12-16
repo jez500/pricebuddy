@@ -10,7 +10,7 @@ class NoProductsFound extends Widget
 {
     use HasLoadingMessage;
 
-    protected static string $view = 'filament.widgets.no-products-found';
+    protected string $view = 'filament.widgets.no-products-found';
 
     protected static ?int $sort = -10;
 

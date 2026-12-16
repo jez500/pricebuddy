@@ -13,10 +13,16 @@ use App\Models\Url;
 use App\Rules\StoreUrl;
 use App\Services\Helpers\LinkHelper;
 use Carbon\CarbonInterface;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Get;
 use Filament\Notifications\Notification;
-use Filament\Tables;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Database\Eloquent\Model;
@@ -53,41 +59,41 @@ class UrlsTableWidget extends BaseWidget
                 $product->urls()->with(['store', 'product'])->getQuery()
             )
             ->columns([
-                Tables\Columns\Layout\Split::make([
-                    Tables\Columns\Layout\Stack::make([
-                        Tables\Columns\TextColumn::make('store.name')
+                Split::make([
+                    Stack::make([
+                        TextColumn::make('store.name')
                             ->label(__('Store')),
-                        Tables\Columns\TextColumn::make('url')
+                        TextColumn::make('url')
                             ->label(__('URL'))
                             ->color('gray')
                             ->formatStateUsing(fn (string $state): HtmlString => LinkHelper::externalLink($state)
                             ),
                     ]),
-                    Tables\Columns\TextColumn::make('variant_label')
+                    TextColumn::make('variant_label')
                         ->label(__('Variant'))
                         ->getStateUsing(fn (Url $record): ?string => $record->variantLabel())
                         ->grow(false)
                         ->badge()
                         ->icon('heroicon-m-tag')
                         ->color('gray'),
-                    Tables\Columns\TextColumn::make('ignore_shipping')
+                    TextColumn::make('ignore_shipping')
                         ->label(__('Shipping'))
                         ->getStateUsing(fn (Url $record): ?string => $record->ignore_shipping ? __('No shipping') : null)
                         ->grow(false)
                         ->badge()
                         ->color('gray'),
-                    Tables\Columns\TextColumn::make('price_factor')
+                    TextColumn::make('price_factor')
                         ->label(__('Pack'))
                         ->getStateUsing(fn (Url $record): ?string => self::packLabel($record, $product))
                         ->grow(false)
                         ->badge()
                         ->color('gray'),
-                    Tables\Columns\TextColumn::make('last_price')
+                    TextColumn::make('last_price')
                         ->label(__('Price'))
                         ->getStateUsing(fn (Url $record): ?string => $cacheFor($record)?->getPriceFormatted())
                         ->weight('bold')
                         ->grow(false),
-                    Tables\Columns\TextColumn::make('check_status')
+                    TextColumn::make('check_status')
                         ->label(__('Status'))
                         ->getStateUsing(fn (Url $record): ?string => self::checkStatus($cacheFor($record), $record))
                         ->badge()
@@ -97,11 +103,11 @@ class UrlsTableWidget extends BaseWidget
                 ]),
 
             ])
-            ->actions([
+            ->recordActions([
                 // One menu per row, as on the product page, so the row keeps one control.
-                Tables\Actions\ActionGroup::make([
-                    Tables\Actions\EditAction::make()
-                        ->form(fn (Url $record): array => [
+                ActionGroup::make([
+                    EditAction::make()
+                        ->schema(fn (Url $record): array => [
                             TextInput::make('url')
                                 ->label(__('URL'))
                                 ->required()
@@ -115,7 +121,7 @@ class UrlsTableWidget extends BaseWidget
                             ]),
                         ])
                         ->databaseTransaction()
-                        ->using(function (Tables\Actions\EditAction $action, Url $record, array $data): Url {
+                        ->using(function (EditAction $action, Url $record, array $data): Url {
                             $variant = $data['variant'] ?? null;
                             $wasIgnoringShipping = self::prepareIgnoreShipping($record, $data);
 
@@ -153,7 +159,7 @@ class UrlsTableWidget extends BaseWidget
                                 ->success()
                                 ->send();
                         }),
-                    Tables\Actions\DeleteAction::make()
+                    DeleteAction::make()
                         ->label(__('Delete listing'))
                         ->modalHeading(fn (Url $record): string => $record->store?->name
                             ? __('Delete the :store listing?', ['store' => $record->store->name])
@@ -172,8 +178,8 @@ class UrlsTableWidget extends BaseWidget
                     ->tooltip(__('More actions'))
                     ->extraAttributes(['class' => 'pb-row-menu-trigger']),
             ])
-            ->bulkActions([
-                Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                DeleteBulkAction::make(),
             ]);
     }
 

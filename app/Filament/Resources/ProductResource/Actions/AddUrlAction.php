@@ -13,8 +13,8 @@ use Closure;
 use Exception;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Get;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
 
 /**
  * Add one or many URLs to a product. One URL is added straight away. Many URLs are
@@ -41,7 +41,7 @@ class AddUrlAction extends Action
 
         $this->icon(Icons::Add->value);
 
-        $this->form([
+        $this->schema([
             Textarea::make('url')
                 ->hiddenLabel(true)
                 ->placeholder("http://my-store.com/product\nhttp://other-store.com/product")
@@ -75,7 +75,7 @@ class AddUrlAction extends Action
         $this->action(function (array $data): void {
 
             /** @var Product $product */
-            $product = $this->record;
+            $product = $this->getRecord();
 
             $urls = AddUrlsToProductAction::parse((string) $data['url']);
             $priceFactor = (float) ($data['price_factor'] ?? 1);

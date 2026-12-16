@@ -1,18 +1,8 @@
-$theme-color-dark: #0d9488;
-$theme-color-light: #2dd4bf;
-
-html[data-theme=light] {
-    --vp-c-accent: #{$theme-color-dark};
-    --vp-c-accent-bg: #{$theme-color-dark};
-    --vp-c-accent-hover: #{$theme-color-light};
-}
-
-html[data-theme=dark] {
-    --vp-c-accent: #{$theme-color-light};
-    --vp-c-accent-bg: #{$theme-color-light};
-    --vp-c-accent-hover: #{$theme-color-dark};
-}
-
-a.secondary:hover {
-    --vp-c-accent-text: var(--vp-c-accent-hover);
-}
+// Brand teal, the same scale as the app (Tailwind teal).
+// Light mode uses teal-700, because teal-600 on white is under 4.5:1 for link text.
+// Dark mode uses teal-400 with dark button text, as on the app.
+$teal-300: #5eead4;
+$teal-400: #2dd4bf;
+$teal-700: #0f766e;
+$teal-800: #115e59;
+$teal-950: #042f2e;

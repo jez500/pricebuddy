@@ -7,7 +7,7 @@
     /** @var \App\Models\Product $product */
     $standalone = ! empty($standalone);
     $extraClasses = $standalone
-        ? 'rounded-lg bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 w-full max-w-60 lg:max-w-md'
+        ? 'rounded-lg bg-white shadow-xs ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 w-full max-w-60 lg:max-w-md'
         : 'rounded-b-xl';
 @endphp
 <div

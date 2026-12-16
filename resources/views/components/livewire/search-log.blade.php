@@ -20,8 +20,8 @@
                             :icon="$isWarning ? \App\Enums\Icons::Warning->value : 'heroicon-o-check-circle'"
                             class="h-6 w-6 -ml-1"
                             @style([
-                                'color: rgb(var(--warning-500))' => $isWarning,
-                                'color: rgb(var(--success-500))' => ! $isWarning,
+                                'color: var(--warning-500)' => $isWarning,
+                                'color: var(--success-500)' => ! $isWarning,
                             ])
                         />
                     @else
@@ -35,7 +35,7 @@
                         <div class="flex-1">
                             <div class="font-bold">{{ str()->of($log['message'])->limit() }}</div>
                             <div
-                                class="fi-section-header-description overflow-hidden break-words text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                class="fi-section-header-description overflow-hidden wrap-break-word text-sm text-gray-500 dark:text-gray-400 mt-1">
                                 @if(isset($log['data']['subtitle']))
                                     <a class="font-normal break-all" href="{{ $log['data']['subtitle'] }}"
                                        target="_blank">
@@ -60,9 +60,9 @@
                         :icon="$icon"
                         class="w-5 h-5 min-w-4 mr-2"
                         @style([
-                            'color: rgb(var(--success-500))' => $icon === \App\Enums\Icons::Success->value,
-                            'color: rgb(var(--warning-500))' => $icon === \App\Enums\Icons::Warning->value,
-                            'color: rgb(var(--info-500))' => $icon === \App\Enums\Icons::Database->value,
+                            'color: var(--success-500)' => $icon === \App\Enums\Icons::Success->value,
+                            'color: var(--warning-500)' => $icon === \App\Enums\Icons::Warning->value,
+                            'color: var(--info-500)' => $icon === \App\Enums\Icons::Database->value,
                         ])
                     />
                     <div class="flex flex-col md:flex-row md:justify-between gap-2 flex-1">

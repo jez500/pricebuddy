@@ -35,7 +35,7 @@ Firefox is not supported yet.
    **Open settings**.
 2. **API URL** — the base URL of your instance, for example `https://pricebuddy.example.com`,
    with no trailing `/api`.
-3. **API token** — create one in PriceBuddy under [API keys](/api.html) (`/admin/api-keys`).
+3. **API token** — create one in PriceBuddy under [API keys](/api.html#authentication-api-tokens) (`/admin/api-keys`).
 4. Press **Save**. Your browser will ask for permission to reach that address; the extension
    requests no site access until you grant it.
 5. Press **Test connection** to verify the settings via `GET /api/user`.
@@ -45,7 +45,7 @@ Firefox is not supported yet.
 | What you want to use | Abilities needed |
 | --- | --- |
 | Store helper and data extraction only | `user:detail`, `meta-extraction:extract`, `client-config:read` |
-| Tracking products and price insights | An **all access** (`*`) token |
+| Tracking products and price insights | An **All — full access** (`*`) token |
 
 The panel shows a clear message when the token is too narrow, rather than failing silently.
 
@@ -123,7 +123,7 @@ for what is stored and what is sent where.
 
 - **"Not configured" or connection errors** — check the API URL has no trailing `/api` and press
   **Test connection**. Your browser must also have been granted permission for that origin.
-- **HTTP 403 when tracking a product** — the token is too narrow. Use an all access (`*`) token.
+- **HTTP 403 when tracking a product** — the token is too narrow. Use an **All — full access** (`*`) token.
 - **Every field is empty in Tune** — switch *Fetched with* to **Browser** and press **Test all**.
 - **The panel does not open** — the extension only injects on click, so reload the page after
   installing or updating the extension.

@@ -1,13 +1,15 @@
 import { defineConfig } from 'vite'
 import laravel, { refreshPaths } from 'laravel-vite-plugin'
+import tailwindcss from '@tailwindcss/vite'
 import sassGlobImports from 'vite-plugin-sass-glob-import';
-import path from 'path';
 
 export default defineConfig({
     plugins: [
         sassGlobImports(),
+        tailwindcss(),
         laravel({
             input: [
+                'resources/css/filament/admin/theme.css',
                 'resources/scss/app.scss',
                 'resources/js/app.js',
             ],

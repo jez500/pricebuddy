@@ -4,7 +4,7 @@ namespace Tests\Feature\Models;
 
 use App\Enums\CheckFailureReason;
 use App\Enums\ExchangeRateProvider;
-use App\Filament\Resources\ProductResource;
+use App\Filament\Resources\ProductResource\Pages\EditProduct;
 use App\Models\Product;
 use App\Models\Url;
 use App\Models\User;
@@ -132,7 +132,7 @@ class PriceRangeValidationTest extends TestCase
         $product = Product::factory()->for($this->user)->create();
         $this->actingAs($this->user);
 
-        Livewire::test(ProductResource\Pages\EditProduct::class, ['record' => $product->getKey()])
+        Livewire::test(EditProduct::class, ['record' => $product->getKey()])
             ->fillForm(['ignore_price_below' => 5, 'ignore_price_above' => 100])
             ->call('save')
             ->assertHasNoFormErrors();
@@ -147,7 +147,7 @@ class PriceRangeValidationTest extends TestCase
         $product = Product::factory()->for($this->user)->create();
         $this->actingAs($this->user);
 
-        Livewire::test(ProductResource\Pages\EditProduct::class, ['record' => $product->getKey()])
+        Livewire::test(EditProduct::class, ['record' => $product->getKey()])
             ->fillForm(['ignore_price_below' => 50, 'ignore_price_above' => 10])
             ->call('save')
             ->assertHasFormErrors(['ignore_price_above']);

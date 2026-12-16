@@ -1,52 +1,19 @@
 
-.fi-wi-stats-overview-stat-description-icon,
-.fi-wi-stats-overview-stat-description {
-    margin-bottom: .5rem;
-}
-
-// Dark text on the light teal of primary buttons in dark mode. Toggle buttons
-// are <label> elements: only the selected one is teal, so only it gets dark text.
-.dark .fi-btn-color-primary:not(label) .fi-btn-icon,
-.dark .fi-btn-color-primary:not(label),
-.dark input:checked + label.fi-btn-color-primary,
-.dark input:checked + label.fi-btn-color-primary .fi-btn-icon {
-    color: rgba(var(--gray-950), var(--tw-bg-opacity, 1)) !important;
-}
-
-// In light mode, white on teal-600 is 3.7:1, and teal-600 text on white is too.
-// Filament draws filled primary buttons, primary links and primary text with
-// --primary-600, so light mode points it at teal-700 (5.5:1). The hover state of
-// a filled button uses teal-800, so it does not become lighter than its text.
+// In light mode, teal-600 text on white is 3.7:1. Filament draws primary links and
+// primary text with --primary-600, so light mode points it at teal-700 (5.5:1).
+// Filled buttons get their shades from App\Filament\Support\BrandButtonComponent.
 html:not(.dark) {
     --primary-600: var(--primary-700);
 }
 
-html:not(.dark) .fi-btn-color-primary:not(label):hover {
-    background-color: rgba(var(--primary-800), 1);
-}
+// The phone layout puts the page header closer to the top bar.
+@media screen and (max-width: 600px) {
+    .fi-page-header-main-ctn {
+        padding-top: 1rem;
+    }
 
-// The selected toggle uses the brand teal-700 instead, also on hover.
-html:not(.dark) input:checked + label.fi-btn-color-primary {
-    background-color: rgba(var(--primary-700), 1);
-
-    &:hover { background-color: rgba(var(--primary-700), 1); }
-}
-
-.product-view-image .fi-section-content {
-    padding: 0;
-}
-
-.fi-page {
-    > section:first-child {
-        @media screen and (max-width: 600px) {
-            padding-top: 1rem;
-        }
-
-        .fi-header-heading {
-            @media screen and (max-width: 600px) {
-                padding-bottom: .5rem;
-            }
-        }
+    .fi-header-heading {
+        padding-bottom: .5rem;
     }
 }
 
@@ -77,6 +44,7 @@ html:not(.dark) input:checked + label.fi-btn-color-primary {
             inset: 0;
             top: auto;
             display: flex;
+            align-items: stretch;
             gap: .5rem;
             padding: .5rem .75rem calc(.5rem + env(safe-area-inset-bottom));
             background: var(--pb-surface);
@@ -88,16 +56,15 @@ html:not(.dark) input:checked + label.fi-btn-color-primary {
                 min-width: 0;
             }
 
+            // Filament 5 puts each button straight in .fi-ac. A dropdown sits in a .fi-dropdown wrapper.
             > * > .fi-dropdown-trigger,
             > * > .fi-dropdown-trigger > .fi-btn,
-            > .fi-btn,
-            > * > .fi-btn {
+            > .fi-btn {
                 width: 100%;
+                height: 100%;
             }
 
-            // Each action is a direct child, or sits inside a wrapper element.
-            > .pb-desktop-only,
-            > :has(> .pb-desktop-only) {
+            > .pb-desktop-only {
                 display: none;
             }
 
@@ -108,8 +75,8 @@ html:not(.dark) input:checked + label.fi-btn-color-primary {
             }
 
             // A gray action uses the body ink, so it does not look disabled.
-            .fi-btn-color-gray,
-            .fi-btn-color-gray .fi-btn-label {
+            // Filament 5 gives gray buttons no colour class.
+            .fi-btn:not(.fi-color) {
                 color: var(--pb-text);
             }
         }
@@ -130,11 +97,24 @@ html:not(.dark) input:checked + label.fi-btn-color-primary {
         }
     }
 
+    // Filament 5 sizes the heading column to its content (width: max-content) and
+    // lets the header wrap, so a long product title pushes the actions onto a new
+    // line. The heading column shrinks instead, and the title wraps.
+    .fi-header {
+        flex-wrap: nowrap;
+    }
+
+    .fi-header > div:first-child:not(.fi-header-actions-ctn) {
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 0;
+    }
+
     // Product titles wrap over several lines, so keep the actions level with the first line
-    // instead of floating in the middle of the heading (Filament defaults to sm:items-center).
-    .product-view .fi-header,
-    .fi-resource-edit-record-page .fi-header {
-        align-items: flex-start;
+    // instead of floating in the middle of the heading.
+    .product-view .fi-header-actions-ctn,
+    .fi-resource-edit-record-page .fi-header-actions-ctn {
+        align-self: flex-start;
     }
 }
 
@@ -163,9 +143,8 @@ html:not(.dark) input:checked + label.fi-btn-color-primary {
 // Less space between the sidebar and the content on large screens.
 @media screen and (min-width: 1024px) {
     // Filament's own CSS loads after this file, so these selectors are more specific.
-    // The topbar uses the same padding, so the search lines up with the content.
-    .fi-main-ctn .fi-main,
-    .fi-main-ctn .fi-topbar > nav {
+    // _shell.scss lines up the topbar search with this padding.
+    .fi-main-ctn .fi-main {
         padding-left: 1.5rem;
         padding-right: 1.5rem;
     }

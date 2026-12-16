@@ -17,11 +17,17 @@ to filter the products by.
 
 ## Tags on the dashboard
 
-Products are grouped by tag on the dashboard. A product with no tag is grouped
-under `Uncategorized`. Only your favourite, published products appear here.
+By default, the dashboard groups products by tag. A product with no tag is grouped
+under `Uncategorized`. Only your favourite, published products appear here. To
+group by verdict or show no groups, use the **View** menu. See
+[Customisable dashboard](/features.html#customisable-dashboard).
 
 The dashboard remembers how you arrange it — the ordering and collapse state
 below are saved per user.
+
+You can drag groups and products only when the **View** menu has **Group by** set
+to **Tag** and **Sort** set to **My order**, and the watchlist filter is **All**.
+These are the default settings.
 
 ### Reorder tag groups
 

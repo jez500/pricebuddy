@@ -36,7 +36,7 @@ class ImportStoreAction extends Action
 
         $this->icon(Icons::Import->value);
 
-        $this->form([
+        $this->schema([
             Textarea::make('json')
                 ->label(__('JSON to import'))
                 ->rows(15)

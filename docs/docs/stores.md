@@ -20,61 +20,8 @@ The store page groups its settings in tabs:
   [shipping strategy](#shipping-strategy).
 * **Advanced** - The [scraper service](#scraper-service), cookies and AI options.
 
-Below will go into more detail on how to add or configure your own stores.
-
-## Flipkart and Amazon India
-
-The India preset adds Flipkart and Amazon India, with prices in Indian rupees
-(`INR`). Flipkart loads product details with JavaScript, so it uses the browser
-based API scraper. Keep the `scraper` service running for Flipkart. Amazon India
-uses the HTTP scraper. To add the preset on an existing installation, run:
-
-```bash
-docker compose exec app php artisan buddy:create-stores india
-```
-
-## Takealot (South Africa)
-
-Takealot loads product details with JavaScript, so it requires the browser based
-API scraper. HTTP auto store creation cannot detect its price from the initial
-page HTML.
-
-On an existing installation, add the South Africa preset with:
-
-```bash
-docker compose exec app php artisan buddy:create-stores south-africa
-```
-
-If Takealot already exists, use the same command with `--update` to replace its
-configuration with the preset. This overwrites any custom settings for that store.
-The preset uses `en_ZA`, prices in South African rand (`ZAR`), and a five second
-wait for product details to load. Keep the `scraper` service running and use
-**Stores → Takealot → Test** to check a product URL before adding it.
-
-New installations using `DEFAULT_STORES_COUNTRY=all` include this preset. To seed
-only South African stores, set `DEFAULT_STORES_COUNTRY=south-africa`.
-
-## GeeWiz (South Africa)
-
-GeeWiz sits behind Cloudflare, which rejects plain HTTP requests, so it requires
-the browser based API scraper. The preset reads the product's Schema.org data
-(title, price, image and availability) and uses `en_ZA` with South African rand
-(`ZAR`). Keep the `scraper` service running and use **Stores → GeeWiz → Test**
-to check a product URL before adding it.
-
-Add the preset to an existing installation with the same South Africa command:
-
-```bash
-docker compose exec app php artisan buddy:create-stores south-africa
-```
-
-If a GeeWiz store was previously auto-created from a product URL, it keeps
-matching `geewiz.co.za` first (the oldest matching store wins), so the new preset
-will not be used for products already linked to it. The `--update` option only
-updates a store whose slug is `geewiz`. An auto-created store has a different slug,
-so the command creates a second store and leaves the old one unchanged. Instead,
-copy the preset's strategy and scraper settings onto the existing store. Do not
-delete a store that has tracked URLs.
+The sections below explain each setting. For tips about a specific retailer, see
+[store recipes](/store-recipes.html).
 
 ## Store name
 
@@ -523,7 +470,7 @@ The [SeleniumBase Scrapper docker image](https://hub.docker.com/repository/docke
 is interchangeable with [Scrapper](https://github.com/amerkurev/scrapper) and was based on the scrapper api.
 
 If you are using Scrapper, it provides its own web interface for testing and debugging, if you're using
-the default `docker-compose.yml` you can access this at `http://localhost:3000`. 
+the default `docker-compose.yml` you can access this at `http://localhost:3030`. 
 
 ## Scraper providers
 
@@ -772,8 +719,8 @@ feature enabled.
 
 ## AI hints
 
-Some stores have quirks that AI cannot see from one page. Use **AI hints** in the
-store's **Scraper** settings to tell AI about them in short plain text. For example:
+Some stores have quirks that AI cannot see from one page. Use **AI hints** in the **Scraper** section of the
+store's **Advanced** tab to tell AI about them in short plain text. For example:
 
 - The offer has two prices. The first price is the current price. The second price is the old price.
 - Only the first offer block is the buy box. The other blocks are deals from other sellers.

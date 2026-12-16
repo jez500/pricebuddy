@@ -50,7 +50,7 @@
     {{
         $getExtraAttributeBag()
             ->class([
-                'pb-expandable-stat__card flex-1 relative block rounded-xl rounded-tr-none bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 '.$wrapperStyle,
+                'pb-expandable-stat__card flex-1 relative block rounded-xl rounded-tr-none bg-white shadow-xs ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 '.$wrapperStyle,
             ])
     }}
     >

@@ -5,7 +5,6 @@ namespace App\Filament\Resources\StoreResource\Actions;
 use App\Enums\Icons;
 use App\Models\Store;
 use Filament\Actions\Action;
-use Filament\Actions\StaticAction;
 use Illuminate\Contracts\View\View;
 
 class ShareStoreAction extends Action
@@ -39,12 +38,12 @@ class ShareStoreAction extends Action
         $this->keyBindings(['mod+s']);
     }
 
-    public function getModalSubmitAction(): ?StaticAction
+    public function getModalSubmitAction(): ?Action
     {
         return null;
     }
 
-    public function getModalCancelAction(): ?StaticAction
+    public function getModalCancelAction(): ?Action
     {
         return null;
     }

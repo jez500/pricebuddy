@@ -29,7 +29,9 @@ class StandardStrategyDto implements Arrayable, JsonSerializable
      */
     public static function fromArray(?array $data): ?self
     {
-        $type = ScraperStrategyType::tryFrom((string) ($data['type'] ?? ''));
+        // A Filament form gives the type as the enum case, stored data as its value.
+        $rawType = $data['type'] ?? null;
+        $type = $rawType instanceof ScraperStrategyType ? $rawType : ScraperStrategyType::tryFrom((string) ($rawType ?? ''));
 
         if ($type === null) {
             return null;

@@ -7,14 +7,7 @@
 <x-filament-panels::page>
     <div class="space-y-6 -mb-8">
         {{-- Search Form --}}
-        <x-filament-panels::form wire:submit="save">
-            {{ $this->form }}
-
-            <x-filament-panels::form.actions
-                :actions="$this->getCachedFormActions()"
-                :full-width="$this->hasFullWidthFormActions()"
-            />
-        </x-filament-panels::form>
+        {{ $this->content }}
 
         {{-- Progress Log --}}
         @if ($showLog)

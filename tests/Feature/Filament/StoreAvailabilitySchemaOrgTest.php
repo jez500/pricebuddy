@@ -87,6 +87,6 @@ class StoreAvailabilitySchemaOrgTest extends TestCase
         ]);
 
         Livewire::test(EditStore::class, ['record' => $store->getKey()])
-            ->assertSeeHtml('wire:model.blur="data.scrape_strategy.variants.availability"');
+            ->assertSeeHtml('wire:model.live.blur="data.scrape_strategy.variants.availability"');
     }
 }

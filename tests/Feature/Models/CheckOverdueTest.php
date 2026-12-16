@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\Url;
 use App\Models\User;
 use App\Services\Helpers\SettingsHelper;
+use DateTimeInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -41,7 +42,7 @@ class CheckOverdueTest extends TestCase
     /**
      * A product with one listing, checked (and recorded) at the given time.
      */
-    private function checkedAt(\DateTimeInterface $time, array $attributes = []): Product
+    private function checkedAt(DateTimeInterface $time, array $attributes = []): Product
     {
         $url = Url::factory()->for(Product::factory()->for($this->user)->state(array_merge(['status' => Statuses::Published, 'paused' => false], $attributes)))->create();
 

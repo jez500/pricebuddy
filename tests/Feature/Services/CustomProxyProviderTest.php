@@ -9,6 +9,7 @@ use App\Services\Helpers\SettingsHelper;
 use App\Services\Scrapers\Providers\Presets\CustomProxyProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use App\Services\Scrapers\ProxiedWebScraperHttp;
+use ArrayObject;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -72,11 +73,11 @@ class CustomProxyProviderTest extends TestCase
     /**
      * Fake every request with the page, and collect the Guzzle options of each one.
      *
-     * @return \ArrayObject<int, array<string, mixed>>
+     * @return ArrayObject<int, array<string, mixed>>
      */
-    private function captureRequestOptions(): \ArrayObject
+    private function captureRequestOptions(): ArrayObject
     {
-        $captured = new \ArrayObject;
+        $captured = new ArrayObject;
 
         Http::fake(function (Request $request, array $options) use ($captured) {
             $captured[] = $options;

@@ -6,6 +6,7 @@ use App\Filament\Traits\HasLoadingMessage;
 use App\Models\Product;
 use App\Models\Url;
 use App\Providers\Filament\AdminPanelProvider;
+use App\Services\Helpers\ColorHelper;
 use Filament\Support\Colors\Color;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Contracts\Support\Htmlable;
@@ -41,16 +42,16 @@ class PriceHistoryChart extends ChartWidget
 
     public Model|Product|null $record = null;
 
-    protected static ?string $maxHeight = '300px';
+    protected ?string $maxHeight = '300px';
 
-    protected static ?string $heading = 'Price by store';
+    protected ?string $heading = 'Price by store';
 
     public function getHeading(): string|Htmlable|null
     {
-        return __(static::$heading);
+        return __($this->heading);
     }
 
-    protected static ?string $pollingInterval = null;
+    protected ?string $pollingInterval = null;
 
     /**
      * Redraw the chart when prices are deleted in the "History" tab.
@@ -115,8 +116,8 @@ class PriceHistoryChart extends ChartWidget
         $datasets[] = [
             'label' => __('Best price'),
             'data' => collect($labels)->map(fn (string $date) => $bestByDate[$date] ?? null)->all(),
-            'borderColor' => 'rgba('.AdminPanelProvider::PRIMARY_COLOR[600].', 1)',
-            'backgroundColor' => 'rgba('.AdminPanelProvider::PRIMARY_COLOR[600].', 0)',
+            'borderColor' => ColorHelper::rgba(AdminPanelProvider::PRIMARY_COLOR[600], 1),
+            'backgroundColor' => ColorHelper::rgba(AdminPanelProvider::PRIMARY_COLOR[600], 0),
             'borderWidth' => 3,
             'tension' => 0.2,
             'fill' => false,
@@ -129,7 +130,7 @@ class PriceHistoryChart extends ChartWidget
             $datasets[] = [
                 'label' => __('Average'),
                 'data' => array_fill(0, count($labels), round(array_sum($bestPrices) / count($bestPrices), 2)),
-                'borderColor' => 'rgba('.Color::Zinc[400].', 0.9)',
+                'borderColor' => ColorHelper::rgba(Color::Zinc[400], 0.9),
                 'backgroundColor' => 'rgba(0, 0, 0, 0)',
                 'borderWidth' => 1,
                 'borderDash' => [5, 5],
@@ -144,7 +145,7 @@ class PriceHistoryChart extends ChartWidget
             $datasets[] = [
                 'label' => __('Your target'),
                 'data' => array_fill(0, count($labels), $target),
-                'borderColor' => 'rgba('.Color::Violet[600].', 0.9)',
+                'borderColor' => ColorHelper::rgba(Color::Violet[600], 0.9),
                 'backgroundColor' => 'rgba(0, 0, 0, 0)',
                 'borderWidth' => 1,
                 'borderDash' => [5, 5],
@@ -209,8 +210,8 @@ class PriceHistoryChart extends ChartWidget
         sort($sorted);
         $index = array_search($urlId, $sorted, true);
 
-        return $index !== false && isset(self::CHART_COLORS[$index])
+        return ColorHelper::rgbChannels($index !== false && isset(self::CHART_COLORS[$index])
             ? self::CHART_COLORS[$index][500]
-            : Color::Gray[500];
+            : Color::Gray[500]);
     }
 }

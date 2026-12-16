@@ -4,7 +4,7 @@
 // Filament's own CSS loads after this file, so the selectors start at `.fi-body`.
 
 .fi-body {
-    .fi-topbar > nav {
+    .fi-topbar {
         background-color: var(--pb-surface);
         box-shadow: 0 1px 0 0 var(--pb-border);
     }
@@ -27,7 +27,7 @@
         background-color: var(--pb-nav-tint);
     }
 
-    .fi-sidebar-group-button {
+    .fi-sidebar-group-btn {
         padding: 0 .75rem;
         margin-bottom: .375rem;
     }
@@ -45,7 +45,7 @@
         row-gap: 2px;
     }
 
-    .fi-sidebar-item-button {
+    .fi-sidebar-item-btn {
         min-height: 40px;
         padding: 0 .75rem;
         border-radius: var(--pb-radius-control);
@@ -70,7 +70,7 @@
         color: var(--pb-text-2);
     }
 
-    .fi-sidebar-item.fi-active > .fi-sidebar-item-button {
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
         background-color: var(--pb-nav-active);
 
         .fi-sidebar-item-label {
@@ -140,17 +140,44 @@
 
 // Topbar search, from the "Topbar component" board: a filled 40px field, up to
 // 520px wide, at the start of the topbar. "Add product" and the user menu sit at the end.
-.fi-body .fi-topbar > nav > .ms-auto {
+//
+// Filament 5 markup: nav.fi-topbar > .fi-topbar-start (logo) + .fi-topbar-end, and
+// .fi-topbar-end > .fi-global-search-ctn + the other items. Filament pushes
+// .fi-topbar-end to the end, so it must grow to let the search start at the left.
+.fi-body .fi-topbar-end {
     flex: 1 1 auto;
     min-width: 0;
     margin-inline-start: 0;
 }
 
-.fi-body .fi-topbar .fi-global-search {
+.fi-body .fi-topbar .fi-global-search-ctn {
     flex: 1 1 auto;
     min-width: 0;
     max-width: 520px;
     margin-inline-end: auto;
+}
+
+// On large screens the logo column has the sidebar width, so the search lines up
+// with the page content.
+@media (min-width: 1024px) {
+    .fi-body .fi-topbar {
+        padding-inline-end: 1.5rem;
+    }
+
+    .fi-body .fi-topbar-start {
+        flex: 0 0 auto;
+        width: calc(var(--sidebar-width) - 1rem);
+        margin-inline-end: 0;
+    }
+
+    .fi-body .fi-topbar-end {
+        padding-inline-start: 1.5rem;
+    }
+}
+
+.fi-body .fi-topbar .fi-global-search {
+    flex: 1 1 auto;
+    min-width: 0;
 
     // Filament wraps the field in a plain div. Without a width, it shrinks to the input.
     > div,
@@ -177,7 +204,7 @@
     .fi-input-wrp-prefix {
         color: var(--pb-muted);
 
-        .fi-input-wrp-icon { color: var(--pb-muted); }
+        .fi-icon { color: var(--pb-muted); }
     }
 
     .fi-input {

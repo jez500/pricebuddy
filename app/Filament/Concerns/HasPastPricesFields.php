@@ -2,10 +2,11 @@
 
 namespace App\Filament\Concerns;
 
-use Filament\Forms\Components\Component;
+use Closure;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
-use Filament\Forms\Get;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Carbon;
 
 /**
@@ -20,11 +21,11 @@ trait HasPastPricesFields
     public const string PAST_PRICES_SINCE = 'price_adjustments_since';
 
     /**
-     * @param  \Closure  $changed  whether the setting was changed, with the usual Filament injections
+     * @param  Closure  $changed  whether the setting was changed, with the usual Filament injections
      * @param  bool  $offerNewOnly  whether "New prices only" is a choice
      * @return array<int, Component>
      */
-    protected static function makePastPricesFields(\Closure $changed, bool $dehydrated = true, bool $offerNewOnly = true, ?string $label = null): array
+    protected static function makePastPricesFields(Closure $changed, bool $dehydrated = true, bool $offerNewOnly = true, ?string $label = null): array
     {
         return [
             Radio::make(self::PAST_PRICES_APPLY)

@@ -33,7 +33,7 @@ class ProductNotifications extends Widget implements HasActions, HasForms
     use InteractsWithActions;
     use InteractsWithForms;
 
-    protected static string $view = 'filament.resources.product-resource.widgets.product-notifications';
+    protected string $view = 'filament.resources.product-resource.widgets.product-notifications';
 
     protected int|string|array $columnSpan = 'full';
 

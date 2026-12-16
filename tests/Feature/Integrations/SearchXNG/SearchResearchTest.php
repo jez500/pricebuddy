@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Once;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use ReflectionMethod;
 use Tests\TestCase;
 
 class SearchResearchTest extends TestCase
@@ -309,7 +310,7 @@ class SearchResearchTest extends TestCase
      */
     protected function markSearchComplete(SearchService $service): void
     {
-        (new \ReflectionMethod(SearchService::class, 'setIsComplete'))->invoke($service, true);
+        (new ReflectionMethod(SearchService::class, 'setIsComplete'))->invoke($service, true);
     }
 
     protected function getFixture(string $path): string

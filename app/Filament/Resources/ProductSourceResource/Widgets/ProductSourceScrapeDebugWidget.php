@@ -17,7 +17,7 @@ class ProductSourceScrapeDebugWidget extends Widget
 
     public ?ProductSource $productSource = null;
 
-    protected static string $view = 'filament.resources.product-source-resource.widgets.scrape-debug-widget';
+    protected string $view = 'filament.resources.product-source-resource.widgets.scrape-debug-widget';
 
     public static function canView(): bool
     {

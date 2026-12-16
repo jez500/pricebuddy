@@ -11,8 +11,9 @@ export default defineUserConfig({
     description: 'A dollar saved is a dollar earned',
 
     theme: defaultTheme({
-        logo: '/logo-light.svg',
-        logoDark: '/logo-dark.svg',
+        logo: {light: '/logo-light.svg', dark: '/logo-dark.svg'},
+        // The navbar shows only the logo. The page title keeps the site title.
+        siteTitle: false,
 
         navbar: [
             {link: '/installation', text: 'Docs'},
@@ -24,7 +25,11 @@ export default defineUserConfig({
         sidebar: [
             '/',
             '/installation',
-            '/stores',
+            {
+                text: 'Stores',
+                link: '/stores',
+                items: ['/store-recipes'],
+            },
             '/products',
             '/product-sources',
             '/tags',
@@ -33,13 +38,23 @@ export default defineUserConfig({
             '/api',
             '/cli',
             '/browser-extension',
+            '/home-assistant',
+            '/advanced',
             '/log-messages',
             '/development',
             '/faqs',
         ],
     }),
 
-    bundler: viteBundler(),
+    bundler: viteBundler({
+        viteOptions: {
+            ssr: {
+                // The default theme imports @vuepress/theme-helper, which imports the
+                // virtual @internal modules. Bundle it, so the server render can find them.
+                noExternal: ['@vuepress/theme-helper'],
+            },
+        },
+    }),
 
     plugins: [
         googleTagManagerPlugin({

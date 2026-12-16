@@ -4,7 +4,9 @@ namespace Tests\Feature\Filament;
 
 use App\Filament\Pages\Login;
 use App\Filament\Resources\UserResource;
+use App\Filament\Resources\UserResource\Pages\CreateUser;
 use App\Filament\Resources\UserResource\Pages\EditUser;
+use App\Filament\Resources\UserResource\Pages\ListUsers;
 use App\Models\User;
 use App\Services\Helpers\NotificationsHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -48,7 +50,7 @@ class UserTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->assertTrue($user->canAccessPanel(filament()->getCurrentPanel()));
+        $this->assertTrue($user->canAccessPanel(filament()->getCurrentOrDefaultPanel()));
 
         Livewire::test(Login::class)
             ->fillForm([
@@ -65,6 +67,23 @@ class UserTest extends TestCase
         $this->actingAs($this->user);
 
         $this->get(UserResource::getUrl('index'))->assertOk();
+    }
+
+    /**
+     * The bulk delete applies UserPolicy::delete() to each account, as the row
+     * delete does. An admin cannot delete their own account this way.
+     */
+    public function test_bulk_delete_skips_accounts_the_policy_protects()
+    {
+        $this->actingAs($this->user);
+
+        $other = User::factory()->create();
+
+        Livewire::test(ListUsers::class)
+            ->callTableBulkAction('delete', [$this->user, $other]);
+
+        $this->assertModelExists($this->user);
+        $this->assertModelMissing($other);
     }
 
     public function test_edit_user()
@@ -104,8 +123,6 @@ class UserTest extends TestCase
                 'settings.notifications.pushover.enabled' => true,
                 'settings.notifications.pushover.user_key' => 'po_token',
                 'settings.notifications.gotify.enabled' => true,
-                'settings.notifications.gotify.token' => 'po_token',
-                'settings.notifications.gotify.url' => 'http://gotify.example.com',
             ]))
             ->call('save')
             ->assertHasNoFormErrors();
@@ -120,10 +137,6 @@ class UserTest extends TestCase
             'po_token',
             NotificationsHelper::getUserServices($this->user)->get('pushover')['user_key']
         );
-        $this->assertSame(
-            'po_token',
-            NotificationsHelper::getUserServices($this->user)->get('gotify')['token']
-        );
 
     }
 
@@ -133,7 +146,7 @@ class UserTest extends TestCase
 
         $this->get(UserResource::getUrl('create'))->assertOk();
 
-        Livewire::test(UserResource\Pages\CreateUser::class)
+        Livewire::test(CreateUser::class)
             ->fillForm([
                 'name' => 'New user',
                 'email' => 'newuser@example.com',

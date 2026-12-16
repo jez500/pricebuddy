@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Once;
 use Livewire\Livewire;
+use Mockery;
 use Tests\TestCase;
 
 class StoreSelfHealUiTest extends TestCase
@@ -47,7 +48,7 @@ class StoreSelfHealUiTest extends TestCase
 
         $this->mock(AiConfigHealer::class, fn ($m) => $m->shouldReceive('previewForUrl')
             ->once()
-            ->with('https://shop.test/from-button', \Mockery::any(), \Mockery::any())
+            ->with('https://shop.test/from-button', Mockery::any(), Mockery::any())
             ->andReturn($this->preview()));
 
         Livewire::test(EditStore::class, ['record' => $store->getKey()])
@@ -138,7 +139,7 @@ class StoreSelfHealUiTest extends TestCase
         Livewire::test(EditStore::class, ['record' => $store->getKey()])
             ->mountAction('test')
             ->set('testScrapeResult', ['title' => 'X', 'price' => '1', 'body' => '<html></html>'])
-            ->assertDontSee('Heal with AI');
+            ->assertMountedActionModalDontSee('Heal with AI');
     }
 
     public function test_heal_action_and_proposal_render_when_enabled(): void
@@ -149,10 +150,10 @@ class StoreSelfHealUiTest extends TestCase
         Livewire::test(EditStore::class, ['record' => $store->getKey()])
             ->mountAction('test')
             ->set('testScrapeResult', ['title' => 'X', 'price' => '1', 'body' => '<html></html>'])
-            ->assertSee('Heal with AI')
+            ->assertMountedActionModalSee('Heal with AI')
             ->set('healPreview', $this->preview())
-            ->assertSee('48.95')
-            ->assertSee('Apply to form')
-            ->assertSee('Browser scraping required');
+            ->assertMountedActionModalSee('48.95')
+            ->assertMountedActionModalSee('Apply to form')
+            ->assertMountedActionModalSee('Browser scraping required');
     }
 }

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Dashboard\DashboardLayoutService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use ReflectionProperty;
 use Tests\TestCase;
 use Tests\Traits\DealScoreTrait;
 
@@ -255,7 +256,7 @@ class ProductStatsInteractionTest extends TestCase
      */
     public function test_the_watchlist_widget_loads_after_the_page(): void
     {
-        $this->assertTrue((new \ReflectionProperty(ProductStats::class, 'isLazy'))->getValue());
+        $this->assertTrue((new ReflectionProperty(ProductStats::class, 'isLazy'))->getValue());
     }
 
     public function test_category_group_exposes_sortable_containers(): void

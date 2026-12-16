@@ -5,7 +5,7 @@ namespace App\Filament\Actions\Notifications;
 use App\Notifications\Channels\DiscordChannel;
 use Closure;
 use Exception;
-use Filament\Forms\Components\Actions\Action;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Http\Client\RequestException;
 

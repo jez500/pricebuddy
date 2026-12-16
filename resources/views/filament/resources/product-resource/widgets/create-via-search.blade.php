@@ -10,13 +10,13 @@
         </h3>
     @endif
 
-    <x-filament-panels::form
+    <form
         id="form"
-        :wire:key="$this->getId() . '.forms.' . $this->getFormStatePath()"
+        wire:key="{{ $this->getId() . '.forms.' . $this->getFormStatePath() }}"
         wire:submit="save"
     >
         {{ $this->form }}
-    </x-filament-panels::form>
+    </form>
 
     <div class="min-h-96">
 

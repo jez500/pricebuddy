@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use Filament\Pages\Page;
+use Filament\Panel;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Artisan;
 
@@ -12,11 +13,11 @@ class StatusPage extends Page
 
     protected static ?string $title = 'Status';
 
-    protected static string $view = 'filament.pages.status.index';
+    protected string $view = 'filament.pages.status.index';
 
     protected static bool $shouldRegisterNavigation = false;
 
-    public static function getRoutePath(): string
+    public static function getRoutePath(Panel $panel): string
     {
         return static::$routePath;
     }

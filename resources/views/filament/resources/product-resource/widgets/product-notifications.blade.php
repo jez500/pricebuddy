@@ -12,7 +12,7 @@
         </x-slot>
 
         @if ($editUrl && ! empty($alerts))
-            <x-slot name="headerEnd">
+            <x-slot name="afterHeader">
                 <x-filament::link :href="$editUrl" size="sm" color="gray">{{ __('Edit') }}</x-filament::link>
             </x-slot>
         @endif

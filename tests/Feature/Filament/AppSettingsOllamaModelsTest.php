@@ -82,7 +82,7 @@ class AppSettingsOllamaModelsTest extends TestCase
 
         // Mount by the component's own key, as the browser does. callFormComponentAction()
         // prefixes the form state path, which would hide a key collision between rows.
-        $livewire->call('mountFormComponentAction', $secondRowSelect->getKey(), 'refreshOllamaModels')
+        $livewire->call('mountAction', 'refreshOllamaModels', [], ['schemaComponent' => $secondRowSelect->getKey()])
             ->assertSet('ollamaModels', ['p2' => ['gpt-oss:20b']]);
     }
 

@@ -19,8 +19,8 @@ use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
-use Filament\Forms\Get;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Illuminate\Database\Eloquent\Model;
 
@@ -44,11 +44,11 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
      *
      * @var view-string
      */
-    protected static string $view = 'filament.resources.product-resource.widgets.where-to-buy';
+    protected string $view = 'filament.resources.product-resource.widgets.where-to-buy';
 
     public Model|Product|null $record = null;
 
-    protected static ?string $pollingInterval = null;
+    protected ?string $pollingInterval = null;
 
     /**
      * @var array<string, string>
@@ -213,7 +213,7 @@ class ProductUrlStats extends BaseWidget implements HasActions, HasForms
                     'ignore_shipping' => $url->ignore_shipping,
                 ];
             })
-            ->form(fn (array $arguments): array => [
+            ->schema(fn (array $arguments): array => [
                 TextInput::make('url')
                     ->label(__('URL'))
                     ->required()

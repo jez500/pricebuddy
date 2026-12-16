@@ -8,6 +8,7 @@ use App\Models\Price;
 use App\Models\Product;
 use App\Services\CurrencyConverter;
 use Illuminate\Support\Carbon;
+use WeakMap;
 
 /**
  * The days and price records that the meter leaves out as unusual.
@@ -22,8 +23,8 @@ class UnusualPrices
     /** Prices within half a cent are equal. */
     private const float EPSILON = 0.005;
 
-    /** @var ?\WeakMap<Product, self> */
-    private static ?\WeakMap $cache = null;
+    /** @var ?WeakMap<Product, self> */
+    private static ?WeakMap $cache = null;
 
     /** @var array<int, int>|null */
     private ?array $priceIds = null;
@@ -38,7 +39,7 @@ class UnusualPrices
      */
     public static function for(Product $product): self
     {
-        self::$cache ??= new \WeakMap;
+        self::$cache ??= new WeakMap;
 
         return self::$cache[$product] ??= new self($product);
     }

@@ -11,15 +11,15 @@ use App\Services\Helpers\IntegrationHelper;
 use App\Services\Helpers\ScraperServiceOptions;
 use App\Services\Scrapers\Providers\ScraperProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
-use Filament\Forms\Components\Component;
 use Filament\Forms\Components\Radio;
-use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Get;
-use Filament\Forms\Set;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 
@@ -151,7 +151,11 @@ trait HasScraperTrait
                 ->descriptions(fn (): array => $withProviders
                     ? ScraperServiceOptions::descriptions()
                     : array_intersect_key(ScraperServiceOptions::descriptions(), ScraperServiceOptions::builtInOptions()))
-                ->disableOptionWhen(fn (string $value): bool => $withProviders && in_array($value, ScraperServiceOptions::disabledFor(auth()->user()), true))
+                // The stored option stays enabled. Filament rejects a disabled option, so a
+                // non-admin could not save a store that already uses a paid provider.
+                ->disableOptionWhen(fn (string $value, ?Model $record): bool => $withProviders
+                    && $value !== data_get($record, 'settings.scraper_service')
+                    && in_array($value, ScraperServiceOptions::disabledFor(auth()->user()), true))
                 ->reactive()
                 ->afterStateUpdated(function (Set $set, mixed $state) use ($withProviders): void {
                     if ($withProviders) {
@@ -166,7 +170,7 @@ trait HasScraperTrait
                 // A provider reads only its storeOptionKeys(), so the box shows only when it has some.
                 ->hidden(fn (Get $get): bool => $isProvider($get)
                     ? ! self::providerHasStoreOptions($get('settings.scraper_service'))
-                    : $get('settings.scraper_service') !== ScraperService::Api->value)
+                    : $get->enum('settings.scraper_service', ScraperService::class, true) !== ScraperService::Api)
                 // A provider store keeps its saved options while the box is hidden, as before.
                 ->dehydratedWhenHidden(fn (Get $get): bool => $isProvider($get))
                 // Only an admin changes the options of a billed provider (see Store::booted()).
@@ -175,7 +179,7 @@ trait HasScraperTrait
                     && (ScraperServiceOptions::isBilled(is_string($get('settings.scraper_service')) ? $get('settings.scraper_service') : null)
                         || ScraperServiceOptions::isBilled(data_get($record, 'settings.scraper_service'))))
                 ->rows(4)
-                ->placeholder(fn (Get $get): ?string => $get('settings.scraper_service') === ScraperService::Api->value ? "device=Desktop Firefox\nsleep=1000" : null),
+                ->placeholder(fn (Get $get): ?string => $get->enum('settings.scraper_service', ScraperService::class, true) === ScraperService::Api ? "device=Desktop Firefox\nsleep=1000" : null),
 
             Toggle::make('settings.ai_extraction_enabled')
                 ->label(__('Use AI to find a missing price'))

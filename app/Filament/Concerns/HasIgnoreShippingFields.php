@@ -3,9 +3,9 @@
 namespace App\Filament\Concerns;
 
 use App\Models\Url;
-use Filament\Forms\Components\Component;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Get;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Utilities\Get;
 
 /**
  * The listing's "Ignore shipping" switch, for the two forms that edit a listing. Shown
