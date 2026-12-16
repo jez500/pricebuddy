@@ -10,7 +10,8 @@
             ->class(['fi-loading-section'])
     }}
 >
-    <x-filament::section style="min-height: {{ $height }}">
+    {{-- `fi-loading-section` centres its items, so the section must fill the column. --}}
+    <x-filament::section class="w-full" style="min-height: {{ $height }}">
         <div class="pb-widget-loading" role="status">
             <span class="pb-loader" aria-hidden="true"></span>
             <span class="pb-widget-loading__text">{{ $message }}</span>
