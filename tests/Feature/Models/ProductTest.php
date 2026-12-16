@@ -258,6 +258,33 @@ class ProductTest extends TestCase
         $this->assertSame($priceCache->toArray(), $product->price_cache);
     }
 
+    public function test_update_price_cache_uses_the_latest_timestamp_when_price_ids_are_out_of_order(): void
+    {
+        Carbon::setTestNow(Carbon::create(2025, 1, 3, 12));
+        $product = $this->createOneProductWithUrlAndPrices(prices: [40, 20]);
+        $url = $product->urls()->firstOrFail();
+        $prices = $url->prices()->reorder()->orderBy('id')->get();
+
+        $prices[0]->forceFill([
+            'created_at' => Carbon::parse('2025-01-02 12:00:00'),
+            'price' => 50,
+            'unit_price' => 25,
+        ])->saveQuietly();
+        $prices[1]->forceFill([
+            'created_at' => Carbon::parse('2025-01-01 12:00:00'),
+            'price' => 40,
+            'unit_price' => 20,
+        ])->saveQuietly();
+
+        $product->updatePriceCache();
+
+        $priceCache = $product->fresh()->price_cache[0];
+        $this->assertSame(50.0, $priceCache['price']);
+        $this->assertSame(25.0, $priceCache['unit_price']);
+        $this->assertSame('2025-01-02 12:00:00', $priceCache['last_scrape']);
+        $this->assertSame(25.0, $product->fresh()->current_price);
+    }
+
     public function test_build_price_cache_includes_unit_price_and_factor()
     {
         Carbon::setTestNow(Carbon::create(2025, 1, 10));
