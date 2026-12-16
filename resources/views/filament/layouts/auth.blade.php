@@ -17,7 +17,7 @@
         >
             <main
                 @class([
-                    'fi-simple-main w-full sm:rounded-xl md:max-w-lg p-2 md:p-8',
+                    'auth-main w-full outline-none sm:rounded-xl md:max-w-lg p-2 md:p-8',
                     match ($maxWidth ??= (filament()->getSimplePageMaxContentWidth() ?? Width::Large)) {
                         Width::ExtraSmall, 'xs' => 'max-w-xs',
                         Width::Small, 'sm' => 'max-w-sm',

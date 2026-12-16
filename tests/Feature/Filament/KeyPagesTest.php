@@ -38,6 +38,17 @@ class KeyPagesTest extends TestCase
             ->assertRedirect(route('filament.admin.auth.login'));
     }
 
+    /**
+     * Filament 5 styles `.fi-simple-main` as a card, which draws a second box inside the auth frame.
+     */
+    public function test_login_form_is_not_wrapped_in_a_card(): void
+    {
+        $this->get(route('filament.admin.auth.login'))
+            ->assertOk()
+            ->assertSee('auth-frame', false)
+            ->assertDontSee('fi-simple-main ', false);
+    }
+
     public function test_can_view_dash_when_auth()
     {
         $this->actingAs($this->user);
