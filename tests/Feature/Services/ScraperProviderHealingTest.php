@@ -51,6 +51,7 @@ class ScraperProviderHealingTest extends TestCase
         $providers = [
             'fetch api (ScrapingBee)' => ['scrapingbee', 'app.scrapingbee.com/*', 'https://shop.example.com/widget'],
             'product api (Scavio)' => ['scavio', 'api.scavio.dev/*', 'https://www.amazon.com/Widget/dp/B0DYB9TNB4'],
+            'product api (Asin)' => ['asin', 'www.asin.dev/api/v1/*', 'https://www.amazon.com/Widget/dp/B0DYB9TNB4'],
         ];
 
         $cases = [];
