@@ -12,6 +12,8 @@ export default defineUserConfig({
 
     theme: defaultTheme({
         logo: {light: '/logo-light.svg', dark: '/logo-dark.svg'},
+        // The navbar shows only the logo. The page title keeps the site title.
+        siteTitle: false,
 
         navbar: [
             {link: '/installation', text: 'Docs'},

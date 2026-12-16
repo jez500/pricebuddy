@@ -1,45 +1,210 @@
-:root {
-    --font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+@use 'palette' as *;
+
+// The selectors start with `html`, so they win over the theme's `:root` and
+// `[data-theme='dark']` rules whatever the load order is.
+html:root {
+    // Neutral text. The theme's default text has a warm tint.
+    --vp-c-text: #3e3e3e;
+    --pb-c-heading: #111;
+
+    --vp-c-brand: #{$teal-700};
+    --vp-c-brand-hover: #{$teal-800};
+    --vp-c-brand-bg: #{$teal-700};
+    --vp-c-brand-soft: rgb(20 184 166 / 12%);
+
+    --vp-button-brand-text: #fff;
+    --vp-button-brand-hover-text: #fff;
+    --vp-button-brand-active-text: #fff;
+    --vp-button-brand-hover-bg: #{$teal-800};
+    --vp-button-brand-active-bg: #{$teal-800};
+
+    // A very light brand tint on the navbar, also on top of the home page.
+    --vp-nav-bg-color: color-mix(in oklab, #{$teal-700} 4%, var(--vp-c-bg));
+    --vp-nav-home-bg-color: var(--vp-nav-bg-color);
+    --vp-nav-divider-color: color-mix(in oklab, #{$teal-700} 12%, var(--vp-c-divider));
+
+    // No gradient name and no blurred blob behind the hero image.
+    --vp-home-hero-name-color: var(--pb-c-heading);
+    --vp-home-hero-name-background: none;
+    --vp-home-hero-image-background-image: none;
+    --vp-home-hero-image-filter: none;
 }
 
-.vp-site-logo {
-    --navbar-line-height: 25px;
-    margin-top: 6px;
+html[data-theme='dark'] .pb-home .vp-hero .name::before {
+    background-image: url('/icon-dark.svg');
 }
 
-.vp-site-name {
-    display: none !important;
+html[data-theme='dark'] {
+    --vp-c-text: #ccc;
+    --pb-c-heading: #fff;
+
+    --vp-c-brand: #{$teal-400};
+    --vp-c-brand-hover: #{$teal-300};
+    --vp-c-brand-bg: #{$teal-400};
+    --vp-c-brand-soft: rgb(45 212 191 / 14%);
+
+    --vp-button-brand-text: #{$teal-950};
+    --vp-button-brand-hover-text: #{$teal-950};
+    --vp-button-brand-active-text: #{$teal-950};
+    --vp-button-brand-hover-bg: #{$teal-300};
+    --vp-button-brand-active-bg: #{$teal-300};
+
+    --vp-nav-bg-color: color-mix(in oklab, #{$teal-400} 4%, var(--vp-c-bg));
+    --vp-nav-divider-color: color-mix(in oklab, #{$teal-400} 10%, var(--vp-c-divider));
 }
 
-h1, h2, h3 {
-    &, a {
+// No bottom border on the navbar, also on the segment above the sidebar.
+.vp-nav .vp-navbar .divider {
+    display: none;
+}
+
+// Headings in the page content stand out more than the body text.
+.vp-doc :is(h1, h2, h3, h4, h5, h6) {
+    color: var(--pb-c-heading);
+    font-weight: 900;
+}
+
+// "On this page" above the outline uses the heading weight too.
+.vp-doc-aside-outline .outline-title {
+    font-weight: 900;
+}
+
+::selection {
+    background: var(--vp-c-brand-soft);
+}
+
+// Home page. The content sits under the hero in the theme's home layout.
+.pb-home {
+    .vp-hero .name .pb-name-price {
+        font-weight: 300;
+    }
+
+    .vp-hero .name .pb-name-buddy {
         font-weight: 800;
     }
+
+    // The logo icon before the name. The icon files are the symbol of logo-light.svg
+    // and logo-dark.svg, so the teal matches the logo in each mode.
+    .vp-hero .name::before {
+        content: '';
+        display: inline-block;
+        width: calc(0.85em * 286 / 263);
+        height: 0.85em;
+        margin-inline-end: 0.2em;
+        vertical-align: -0.08em;
+        background: url('/icon-light.svg') center / contain no-repeat;
+    }
+
+    h2 {
+        margin-top: 3.5rem;
+        border-top: 0;
+        padding-top: 0;
+    }
 }
 
-.vp-hero {
-    #main-title {
-        display: none;
+.pb-columns,
+.pb-points {
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+
+    h3 {
+        margin-top: 0;
+        font-size: 1rem;
     }
 
-    .vp-hero-actions,
-    .vp-hero-description,
-    .vp-hero-image {
-        text-align: left;
-        margin-left: 0;
-        justify-content: start;
+    ul {
+        padding-left: 0;
+        list-style: none;
     }
 
-    .vp-hero-image {
-        max-height: 50px;
+    li + li {
+        margin-top: 0.35rem;
+    }
+}
 
+.pb-points {
+    margin-top: 3rem;
 
-        @media (max-width: 719px) {
-            max-height: 30px;
-        }
+    p {
+        color: var(--vp-c-text-2);
+    }
+}
+
+.pb-shot {
+    margin: 1.5rem 0 0;
+
+    img {
+        display: block;
+        width: 100%;
+        border-radius: 12px;
+        box-shadow: 0 0 0 1px var(--vp-c-divider), 0 12px 32px rgb(16 24 40 / 12%);
+    }
+}
+
+.pb-shot-lead {
+    margin-top: 0;
+}
+
+.pb-tasks + .pb-shot {
+    margin-top: 3.5rem;
+}
+
+.pb-tasks {
+    ul {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+        gap: 0 2.5rem;
+        padding-left: 0;
+        list-style: none;
     }
 
-    .vp-hero-actions {
-        margin-bottom: 3.5rem;
+    // `.vp-doc li + li` adds a top margin to every item but the first.
+    .vp-doc & li,
+    li {
+        margin: 0;
+        padding: 0.9rem 0;
+        border-bottom: 1px solid var(--vp-c-divider);
+    }
+
+    a {
+        text-decoration: none;
+    }
+
+    span {
+        display: block;
+        margin-top: 0.2rem;
+        color: var(--vp-c-text-2);
+        font-size: 0.9rem;
+    }
+}
+
+// Search box: wider on desktop, taller, with a small radius. The icon is a
+// background image, so `center` keeps it in the middle at any height.
+@media (min-width: 720px) {
+    .vp-search-bar input {
+        height: 2.75em;
+        line-height: 2.75em;
+        border-radius: 5px;
+        padding-inline: 2.25rem 0.75rem;
+        background-position: 0.75rem center;
+    }
+
+    .vp-search-bar .vp-search-bar-suggestions {
+        top: calc(100% + 4px);
+        border-radius: 5px;
+    }
+}
+
+// The box grows with the window up to 500px. It takes only the space that the
+// navbar links leave free, so the links never move into the overflow menu.
+@media (min-width: 960px) {
+    html:root {
+        --search-input-width: clamp(8rem, 100vw - 800px, 500px);
+        --search-result-width: max(var(--search-input-width), 20rem);
+    }
+
+    .vp-search-bar .vp-search-bar-suggestions {
+        inset-inline: 0 auto;
     }
 }
