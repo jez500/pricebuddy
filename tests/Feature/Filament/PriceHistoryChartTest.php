@@ -6,6 +6,7 @@ use App\Filament\Resources\ProductResource\Widgets\PriceHistoryChart;
 use App\Filament\Resources\ProductResource\Widgets\PriceHistoryTable;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Helpers\ColorHelper;
 use Filament\Support\Colors\Color;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -77,8 +78,29 @@ class PriceHistoryChartTest extends TestCase
         $datasets = $this->datasetsByLabel($product);
 
         // The target is a user alert, so it is violet. The first store is blue, not the brand teal.
-        $this->assertStringContainsString(Color::Violet[600], $datasets['Your target']['borderColor']);
-        $this->assertStringContainsString(Color::Blue[500], array_values($datasets)[0]['borderColor']);
+        $this->assertSame(ColorHelper::rgba(Color::Violet[600], 0.9), $datasets['Your target']['borderColor']);
+        $this->assertSame(ColorHelper::rgba(Color::Blue[500], 0.9), array_values($datasets)[0]['borderColor']);
+    }
+
+    /**
+     * Filament 5 shades are oklch() colours. Each dataset colour must be a valid
+     * rgba() colour, not an oklch() colour inside rgba().
+     */
+    public function test_chart_colours_are_valid_rgba_colours(): void
+    {
+        $product = Product::factory()
+            ->addUrlWithPrices('https://example-a.com/p', [60, 55, 50])
+            ->create(['notify_price' => 45.00]);
+
+        foreach ($this->datasetsByLabel($product) as $label => $dataset) {
+            foreach (['borderColor', 'backgroundColor'] as $key) {
+                $this->assertMatchesRegularExpression(
+                    '/^rgba\(\d{1,3}, \d{1,3}, \d{1,3}, [\d.]+\)$/',
+                    $dataset[$key],
+                    "{$label} {$key}",
+                );
+            }
+        }
     }
 
     public function test_chart_includes_a_dashed_average_line(): void

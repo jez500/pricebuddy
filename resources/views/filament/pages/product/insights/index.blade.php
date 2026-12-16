@@ -143,7 +143,7 @@
                         <div class="pb-ins-share__row">
                             <span @class(['pb-ins-share__name', 'is-best' => $store->isCheapestToday])>{{ $store->storeName }}</span>
                             <span class="pb-ins-share__track">
-                                <span class="pb-ins-share__fill" style="width: {{ (int) round($store->winRate * 100) }}%; background: rgb({{ $store->urlId !== null ? \App\Filament\Resources\ProductResource\Widgets\PriceHistoryChart::storeColor($store->urlId, $chartUrlIds) : \Filament\Support\Colors\Color::Gray[500] }})"></span>
+                                <span class="pb-ins-share__fill" style="width: {{ (int) round($store->winRate * 100) }}%; background: rgb({{ $store->urlId !== null ? \App\Filament\Resources\ProductResource\Widgets\PriceHistoryChart::storeColor($store->urlId, $chartUrlIds) : \App\Services\Helpers\ColorHelper::rgbChannels(\Filament\Support\Colors\Color::Gray[500]) }})"></span>
                             </span>
                             <span class="pb-ins-share__pct">{{ (int) round($store->winRate * 100) }}%</span>
                             <span class="pb-ins-share__price">{{ $money($store->currentPrice) }}</span>

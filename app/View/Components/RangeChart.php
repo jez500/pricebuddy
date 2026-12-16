@@ -4,6 +4,7 @@ namespace App\View\Components;
 
 use App\Enums\Trend;
 use App\Models\Product;
+use App\Services\Helpers\ColorHelper;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
@@ -42,7 +43,7 @@ class RangeChart extends Component
     {
         $data = $this->product->getAggregateRange();
 
-        $colorRgb = Trend::getColorRgb($this->product->trend)[400];
+        $colorRgb = ColorHelper::rgbChannels(Trend::getColorRgb($this->product->trend)[400]);
 
         $datasets = [
             [
