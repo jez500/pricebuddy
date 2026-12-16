@@ -96,8 +96,10 @@
 
 // Underlined tabs: the product page tabs, and the tabs of the edit and settings
 // forms. Form tabs are not contained, so the sections below them are the cards.
+// Filament 5 also renders list page tabs as .fi-sc-tabs. The products list
+// styles its tabs as chips (.pb-chip, _list.scss), so this rule skips them.
 .fi-body .product-view .pb-product-tabs.fi-tabs,
-.fi-body .fi-sc-tabs:not(.fi-contained) > .fi-tabs {
+.fi-body .fi-sc-tabs:not(.fi-contained):not(:has(.pb-chip)) > .fi-tabs {
     margin-inline: 0;
     padding: 0;
     gap: 0;

@@ -1,5 +1,12 @@
+// Filament 3 buttons were semibold, and the design uses that weight.
+// Filament 5 buttons are medium.
 .fi-body .fi-btn {
-    &.fi-color-danger, &.fi-color-gray {
+    font-weight: 600;
+}
+
+// Filament 5 gives gray buttons no colour class, so `:not(.fi-color)` finds them.
+.fi-body .fi-btn {
+    &.fi-color-danger, &:not(.fi-color) {
         background-color: white;
         border-color: rgb(255 255 255 / .05);
         box-shadow:
@@ -27,7 +34,7 @@
     }
 
     .dark & {
-        &.fi-color-danger, &.fi-color-gray {
+        &.fi-color-danger, &:not(.fi-color) {
             background-color: var(--gray-900);
             box-shadow:
                 0 0 0 1px rgb(255 255 255 / .1),

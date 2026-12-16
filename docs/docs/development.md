@@ -55,6 +55,25 @@ lando artisan test --parallel
 
 CI runs the same checks and the test suite on each pull request.
 
+## Theme overrides
+
+The theme in `resources/scss` restyles Filament through its `fi-*` classes and markup. A Filament upgrade can rename a class or move an element. The rule then stops matching, and no error shows.
+
+`tests/Feature/Filament/ThemeSelectorContractTest.php` guards against this. It reads the compiled theme from `public/build`, so run `lando npm run build` before the test. For each selector that names a Filament class, the test checks that the selector matches the markup of the key pages.
+
+When this test fails after an upgrade:
+
+1. Find the new Filament markup for the rule.
+2. Change the selector to match the new markup.
+3. Add a selector to `STATE_ONLY` only when the pages cannot render its markup, such as a modal that opens on a click. Write the reason next to it.
+
+Follow these rules when you write an override:
+
+- Prefer the app's own classes (`pb-*`), which you add with `extraAttributes()`, to Filament's classes.
+- Prefer state attributes such as `aria-pressed` to Filament's utility classes.
+- Do not depend on the element order of Filament markup, such as `> nav` or `> *`.
+- Use a supported PHP API when one exists. For example, `App\Filament\Support\BrandButtonComponent` sets the shades of filled brand buttons, and `Field::configureUsing()` sets the hint icon colour.
+
 ## Documentation site
 
 This site is built with [VuePress](https://vuepress.vuejs.org) from the `docs` directory. To preview your changes:
