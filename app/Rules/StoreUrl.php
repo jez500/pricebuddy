@@ -65,7 +65,7 @@ class StoreUrl implements DataAwareRule, ValidationRule
         $shouldCreateStore = data_get($this->data, 'data.create_store', true);
 
         if (empty($store) && ! $shouldCreateStore) {
-            $fail('The domain does not belong to any stores');
+            $fail(__('The domain does not belong to any stores'));
         }
 
         if ($store) {
@@ -85,10 +85,10 @@ class StoreUrl implements DataAwareRule, ValidationRule
             $isUnavailable = ScrapeUrl::resolveStockStatus($scrape, $availabilityStrategy)->isUnavailable();
 
             if (empty($scrape['title']) || (empty($scrape['price']) && ! $isUnavailable)) {
-                $fail('The url does not contain a valid title or price');
+                $fail(__('The url does not contain a valid title or price'));
             }
         } elseif ($shouldCreateStore && ! AutoCreateStore::canAutoCreateFromUrl($value)) {
-            $fail('Unable to auto create store');
+            $fail(__('Unable to auto create store'));
         }
     }
 

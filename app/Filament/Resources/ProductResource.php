@@ -190,7 +190,7 @@ class ProductResource extends Resource
     public static function editForm(Schema $schema): array
     {
         return [
-            Tabs::make('Product')
+            Tabs::make(__('Product'))
                 ->persistTabInQueryString()
                 ->contained(false)
                 ->columnSpanFull()

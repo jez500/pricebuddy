@@ -13,7 +13,7 @@ class ListTags extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make('add_tag')->resourceName('tag')->resourceUrl('create'),
+            CreateAction::make('add_tag')->label(__('Add tag'))->resourceName('tag')->resourceUrl('create'),
         ];
     }
 }

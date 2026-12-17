@@ -16,6 +16,9 @@ class ItalianTranslationTest extends TestCase
     {
         $this->assertSame('Salva', __('Save', [], 'it'));
         $this->assertSame('3 offerte', trans_choice(':count listing|:count listings', 3, [], 'it'));
+        $this->assertSame('1 giorno', trans_choice(':count day|:count days', 1, [], 'it'));
+        $this->assertSame('7 giorni', trans_choice(':count day|:count days', 7, [], 'it'));
+        $this->assertSame('Aggiungi etichetta', __('Add tag', [], 'it'));
     }
 
     public function test_filament_strings_use_the_bundled_italian_translation(): void

@@ -18,7 +18,7 @@ class ListUsers extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make('add_user')->resourceName('user')->resourceUrl('create'),
+            CreateAction::make('add_user')->label(__('Add user'))->resourceName('user')->resourceUrl('create'),
         ];
     }
 }
