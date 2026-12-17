@@ -319,7 +319,7 @@ class AppSettingsPage extends SettingsPage
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            Tabs::make('Settings')
+            Tabs::make(__('Settings'))
                 ->persistTabInQueryString()
                 ->contained(false)
                 ->columnSpanFull()
@@ -492,12 +492,12 @@ class AppSettingsPage extends SettingsPage
             Select::make('log_retention_days')
                 ->label(__('Log retention days'))
                 ->options([
-                    7 => '7 days',
-                    14 => '14 days',
-                    30 => '30 days',
-                    90 => '90 days',
-                    180 => '180 days',
-                    365 => '365 days',
+                    7 => trans_choice(':count day|:count days', 7),
+                    14 => trans_choice(':count day|:count days', 14),
+                    30 => trans_choice(':count day|:count days', 30),
+                    90 => trans_choice(':count day|:count days', 90),
+                    180 => trans_choice(':count day|:count days', 180),
+                    365 => trans_choice(':count day|:count days', 365),
                 ])
                 ->hintIcon(Icons::Help->value, __('How many days to keep logs for'))
                 ->required(),
@@ -618,7 +618,7 @@ class AppSettingsPage extends SettingsPage
                     ->label(__('Bot token'))
                     ->password()
                     ->required()
-                    ->hint(new HtmlString('<a href="https://t.me/botfather" target="_blank">Create a bot</a>'))
+                    ->hint(new HtmlString('<a href="https://t.me/botfather" target="_blank">'.e(__('Create a bot')).'</a>'))
                     ->hintIcon(Icons::Help->value, __('Create a bot with @BotFather and paste the token here. Each user then adds their own chat id in their profile.'))
                     ->suffixAction(
                         TestTelegramAction::make()
@@ -705,13 +705,13 @@ class AppSettingsPage extends SettingsPage
                     ->required()
                     ->hintIcon(Icons::Help->value, __('How long to keep the parsed search results in the cache'))
                     ->options([
-                        1 => '1 day',
-                        7 => '7 days',
-                        14 => '14 days',
-                        30 => '30 days',
-                        90 => '90 days',
-                        180 => '180 days',
-                        365 => '365 days',
+                        1 => trans_choice(':count day|:count days', 1),
+                        7 => trans_choice(':count day|:count days', 7),
+                        14 => trans_choice(':count day|:count days', 14),
+                        30 => trans_choice(':count day|:count days', 30),
+                        90 => trans_choice(':count day|:count days', 90),
+                        180 => trans_choice(':count day|:count days', 180),
+                        365 => trans_choice(':count day|:count days', 365),
                     ])
                     ->default(UrlResearch::DEFAULT_PRUNE_DAYS),
                 Select::make('max_pages')
@@ -719,15 +719,15 @@ class AppSettingsPage extends SettingsPage
                     ->required()
                     ->hintIcon(Icons::Help->value, __('The more pages you fetch, the longer it will take to search'))
                     ->options(options: [
-                        1 => '1 page',
-                        2 => '2 pages',
-                        3 => '3 pages',
-                        4 => '4 pages',
-                        5 => '5 pages',
-                        10 => '10 pages',
-                        20 => '20 pages',
-                        50 => '50 pages',
-                        100 => '100 pages',
+                        1 => trans_choice(':count page|:count pages', 1),
+                        2 => trans_choice(':count page|:count pages', 2),
+                        3 => trans_choice(':count page|:count pages', 3),
+                        4 => trans_choice(':count page|:count pages', 4),
+                        5 => trans_choice(':count page|:count pages', 5),
+                        10 => trans_choice(':count page|:count pages', 10),
+                        20 => trans_choice(':count page|:count pages', 20),
+                        50 => trans_choice(':count page|:count pages', 50),
+                        100 => trans_choice(':count page|:count pages', 100),
                     ])
                     ->default(SearchService::DEFAULT_MAX_PAGES),
             ],

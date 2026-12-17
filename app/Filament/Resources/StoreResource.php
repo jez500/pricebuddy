@@ -87,7 +87,7 @@ class StoreResource extends Resource
     {
         return $schema
             ->components([
-                Tabs::make('Store')
+                Tabs::make(__('Store'))
                     ->persistTabInQueryString()
                     ->contained(false)
                     ->columnSpanFull()

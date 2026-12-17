@@ -88,11 +88,11 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->userMenuItems([
                 MenuItem::make()
-                    ->label('Notifications')
+                    ->label(__('Notifications'))
                     ->icon('heroicon-o-bell')
                     ->url(fn (): string => NotificationHistoryResource::getUrl('index')),
                 MenuItem::make()
-                    ->label('API keys')
+                    ->label(__('API keys'))
                     ->icon('heroicon-o-key')
                     ->url(fn (): string => ApiKeyResource::getUrl('index')),
             ])

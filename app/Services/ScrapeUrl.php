@@ -361,7 +361,7 @@ class ScrapeUrl
                     'scrape_errors' => $output['errors'] ?? [],
                     'scraped_html' => self::truncateForLog((string) ($output['body'] ?? '')),
                 ]);
-                $this->errorNotification('Missing required field: '.$required);
+                $this->errorNotification(__('Missing required field: :field', ['field' => $required]));
 
                 return $output;
             }
@@ -377,7 +377,7 @@ class ScrapeUrl
 
         if (! $store) {
             $this->errorLog('No store found for URL');
-            $this->errorNotification('No store found for URL');
+            $this->errorNotification(__('No store found for URL'));
 
             return false;
         }
@@ -406,7 +406,7 @@ class ScrapeUrl
                     'store_id' => $store->getKey(),
                     'errors' => $errors,
                 ]);
-                $this->errorNotification('Error scraping URL check logs');
+                $this->errorNotification(__('Error scraping URL check logs'));
 
                 $output['errors'] = $errors;
                 $output[self::SCRAPE_FAILED_KEY] = true;
@@ -806,7 +806,7 @@ class ScrapeUrl
         }
 
         Notification::make()
-            ->title('Scrape error')
+            ->title(__('Scrape error'))
             ->body($message)
             ->danger()
             ->send();

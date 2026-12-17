@@ -68,7 +68,7 @@ class TestTelegramAction extends Action
             $response->throw();
 
             if (! $response->json('ok')) {
-                throw new Exception($response->json('description', 'Invalid bot token'));
+                throw new Exception($response->json('description', __('Invalid bot token')));
             }
 
             $this->success();
