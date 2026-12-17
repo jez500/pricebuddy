@@ -38,7 +38,7 @@
         @endif
 
         @if (in_array('recently_dropped', $visible, true))
-            @include('filament.widgets.dashboard.product-section', ['sectionKey' => 'recently_dropped', 'heading' => 'Recently dropped', 'icon' => 'heroicon-s-arrow-trending-down', 'products' => $sectionData['recently_dropped']])
+            @include('filament.widgets.dashboard.product-section', ['sectionKey' => 'recently_dropped', 'heading' => __('Recently dropped'), 'icon' => 'heroicon-s-arrow-trending-down', 'products' => $sectionData['recently_dropped']])
         @endif
 
         @if (! $hasProducts)
