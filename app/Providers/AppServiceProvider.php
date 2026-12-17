@@ -237,14 +237,18 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Cmd/Ctrl + K focuses the topbar search, so Spotlight keeps only Cmd/Ctrl + /.
      * The placeholder names what the search finds. addLines() marks the
-     * translation group as loaded, so Filament's own file for it is never read.
-     * Every line of the group is set here for that reason.
+     * translation group as loaded, so Filament's own file is loaded first.
+     * Otherwise its other lines (instructions, results label, result count)
+     * would be missing.
      */
     protected function configureTopbarSearch(): void
     {
         config()->set('livewire-ui-spotlight.shortcuts', ['slash']);
 
-        app('translator')->addLines(
+        $translator = app('translator');
+        $translator->load('filament-panels', 'global-search', app()->getLocale());
+
+        $translator->addLines(
             [
                 'global-search.field.label' => __('Search products, stores and URLs'),
                 'global-search.field.placeholder' => __('Search products, stores, URLs'),

@@ -80,4 +80,17 @@ class TopbarTest extends TestCase
             ->assertDontSee('filament-panels::global-search.field.label', false)
             ->assertSee('Search products', false);
     }
+
+    /**
+     * Setting some global-search lines must not hide Filament's other lines,
+     * such as the label of the results and the keyboard instructions.
+     */
+    public function test_the_other_search_lines_are_still_translated(): void
+    {
+        $this->assertSame('Global search results', __('filament-panels::global-search.results_label'));
+
+        $this->get('/admin')
+            ->assertOk()
+            ->assertDontSee('filament-panels::global-search.', false);
+    }
 }
