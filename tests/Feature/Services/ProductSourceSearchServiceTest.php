@@ -38,6 +38,57 @@ class ProductSourceSearchServiceTest extends TestCase
         WebScraper::shouldReceive('http')->andReturnUsing(fn () => new WebScraperFake);
     }
 
+    public function test_reads_the_link_from_each_result_container(): void
+    {
+        $this->fakeSearchPage(<<<'HTML'
+            <a class="itemCard--abc123" href="/produkt/exempel-produkt">
+                <div class="itemTitle--xyz789">Exempel Produkt</div>
+            </a>
+            <div class="itemCard--missing">
+                <a class="itemTitle--missing" href="/unrelated">Not a product</a>
+            </div>
+            <a class="itemCard--def456" href="/produkt/another">
+                <div class="itemTitle--abc123">Another</div>
+            </a>
+            HTML);
+
+        $source = ProductSource::factory()->make([
+            'extraction_strategy' => [
+                'list_container' => ['type' => 'selector', 'value' => '![class^="itemCard--"]'],
+                'product_title' => ['type' => 'selector', 'value' => '[class^="itemTitle--"]'],
+                'product_url' => ['type' => 'selector', 'value' => '|href', 'prepend' => 'https://example.com'],
+            ],
+        ]);
+
+        $results = ProductSourceSearchService::new($source)->search('produkt');
+
+        $this->assertSame([
+            'Exempel Produkt' => 'https://example.com/produkt/exempel-produkt',
+            'Another' => 'https://example.com/produkt/another',
+        ], $results->pluck('url', 'title')->all());
+    }
+
+    public function test_distinguishes_container_attributes_from_matching_descendants(): void
+    {
+        $this->fakeSearchPage(<<<'HTML'
+            <div class="product-item" data-title="Laptop" data-url="/category">
+                <div data-title="Details" data-url="/laptop"></div>
+            </div>
+            HTML);
+
+        $source = ProductSource::factory()->make([
+            'extraction_strategy' => [
+                'list_container' => ['type' => 'selector', 'value' => '!.product-item'],
+                'product_title' => ['type' => 'selector', 'value' => '|data-title'],
+                'product_url' => ['type' => 'selector', 'value' => 'div|data-url'],
+            ],
+        ]);
+
+        $results = ProductSourceSearchService::new($source)->search('laptop');
+
+        $this->assertSame(['Laptop' => '/laptop'], $results->pluck('url', 'title')->all());
+    }
+
     public function test_product_url_honors_prepend_for_relative_urls()
     {
         $this->fakeSearchPage(

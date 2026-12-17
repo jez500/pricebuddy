@@ -10,6 +10,7 @@ use Jez500\WebScraperForLaravel\Exceptions\DomSelectorException;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
 use Jez500\WebScraperForLaravel\WebScraperInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DomCrawler\Crawler;
 
 class ProductSourceSearchService
 {
@@ -45,17 +46,21 @@ class ProductSourceSearchService
     public function search(string $query): Collection
     {
         $strategy = data_get($this->source, 'extraction_strategy', []);
-        $items = $this->getList($query);
+        $keepContainer = str_starts_with($strategy['product_title']['value'] ?? '', ScrapeUrl::SELECTOR_ATTR_DELIMITER)
+            || str_starts_with($strategy['product_url']['value'] ?? '', ScrapeUrl::SELECTOR_ATTR_DELIMITER);
+        $items = $this->getList($query, $keepContainer);
 
         try {
             // For each result, instantiate a new scraper and extract the title and url.
             return $items->map(function ($item) use ($strategy) {
-                $itemScraper = WebScraper::http()->setBody($item);
+                $container = $item instanceof Crawler ? $item : null;
+                $content = $container?->html() ?? $item;
+                $itemScraper = WebScraper::http()->setBody($content);
 
                 return [
-                    'title' => $this->extractValue($itemScraper, $strategy['product_title'], 'product_title'),
-                    'url' => $this->scrapeUrl($itemScraper, $strategy),
-                    'content' => $item,
+                    'title' => $this->extractValue($itemScraper, $strategy['product_title'], 'product_title', $container),
+                    'url' => $this->scrapeUrl($itemScraper, $strategy, $container),
+                    'content' => $content,
                 ];
             })
                 ->reject(fn ($item) => empty($item['title']) || empty($item['url']))
@@ -82,7 +87,7 @@ class ProductSourceSearchService
         return $this->htmlMemoryCache;
     }
 
-    public function getList(string $query): Collection
+    public function getList(string $query, bool $keepContainer = false): Collection
     {
         $strategy = data_get($this->source, 'extraction_strategy', []);
 
@@ -97,7 +102,7 @@ class ProductSourceSearchService
             return collect();
         }
 
-        return $this->scrapeOption($scraper, ($strategy['list_container']));
+        return $this->scrapeOption($scraper, $strategy['list_container'], $keepContainer);
     }
 
     public function buildSearchUrl(string $query): string
@@ -112,7 +117,7 @@ class ProductSourceSearchService
      *
      * @param  array<string, mixed>  $slot
      */
-    protected function extractValue(WebScraperInterface $scraper, array $slot, string $field): ?string
+    protected function extractValue(WebScraperInterface $scraper, array $slot, string $field, ?Crawler $container): ?string
     {
         $dto = StandardStrategyDto::fromArray($slot);
 
@@ -121,7 +126,7 @@ class ProductSourceSearchService
         }
 
         try {
-            return StrategyExtractor::extract($scraper, $dto, $field);
+            return StrategyExtractor::extract($scraper, $dto, $field, $container);
         } catch (DomSelectorException $e) {
             $this->errorLog('Error extracting field from search result item', [
                 'field' => $field,
@@ -134,7 +139,7 @@ class ProductSourceSearchService
         return null;
     }
 
-    protected function scrapeOption(WebScraperInterface $scraper, array $options, bool $multiple = false): Collection
+    protected function scrapeOption(WebScraperInterface $scraper, array $options, bool $keepContainer): Collection
     {
         $type = data_get($options, 'type');
         $value = data_get($options, 'value');
@@ -143,6 +148,12 @@ class ProductSourceSearchService
             'selector' => ScrapeUrl::parseSelector($value),
             default => [$value]
         };
+
+        // The scraper's HTML mode returns only the children. Keep the matched
+        // node for |attribute while ordinary selectors still read its inner HTML.
+        if ($keepContainer && ($value[1] ?? null) === 'html') {
+            $value[1] = static fn (Crawler $node): Crawler => $node;
+        }
 
         $method = ScrapeUrl::getMethodFromType($type);
 
@@ -160,9 +171,9 @@ class ProductSourceSearchService
         return collect();
     }
 
-    protected function scrapeUrl(WebScraperInterface $scraper, array $strategy): ?string
+    protected function scrapeUrl(WebScraperInterface $scraper, array $strategy, ?Crawler $container): ?string
     {
-        $url = $this->extractValue($scraper, $strategy['product_url'], 'product_url');
+        $url = $this->extractValue($scraper, $strategy['product_url'], 'product_url', $container);
 
         if (! empty($strategy['product_url']['url_decode'])) {
             $url = urldecode((string) $url);

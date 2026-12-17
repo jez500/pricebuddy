@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Dto\StandardStrategyDto;
 use App\Enums\ScraperStrategyType;
 use Jez500\WebScraperForLaravel\WebScraperInterface;
+use Symfony\Component\DomCrawler\Crawler;
 
 class StrategyExtractor
 {
@@ -16,7 +17,7 @@ class StrategyExtractor
      * May throw Jez500\WebScraperForLaravel\Exceptions\DomSelectorException on an
      * invalid selector/xpath; callers decide whether to swallow or surface it.
      */
-    public static function extract(WebScraperInterface $scraper, StandardStrategyDto $slot, string $field): ?string
+    public static function extract(WebScraperInterface $scraper, StandardStrategyDto $slot, string $field, ?Crawler $container = null): ?string
     {
         $type = $slot->type;
 
@@ -39,7 +40,9 @@ class StrategyExtractor
             default => [$value],
         };
 
-        $extracted = call_user_func_array([$scraper, $method], $args)?->first();
+        $extracted = $container !== null && $type === ScraperStrategyType::Selector && $args[0] === '' && $args[1] === 'attr'
+            ? $container->attr($args[2][0])
+            : call_user_func_array([$scraper, $method], $args)?->first();
 
         if ($extracted === null || $extracted === '') {
             return null;

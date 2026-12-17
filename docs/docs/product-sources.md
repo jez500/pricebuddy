@@ -89,13 +89,22 @@ Extracts the product title from each item.
 #### 3. Product URL (Inside list container)
 Extracts the product/deal URL from each item.
 
-**Example(Extracting the link text)**:
+**Example (Link inside the result)**:
 ```json
 {
   "type": "selector",
   "value": "a.product-link|href"
 }
 ```
+
+If the result **is** the link, use `|href` instead of `a|href`. With a `!` CSS
+list container, leaving the selector before `|` empty reads an attribute on the
+container itself. For example, for `<a class="itemCard--abc123" href="/produkt/example">`
+with a title inside it, use these CSS selectors:
+
+- **Search result item strategy**: `![class^="itemCard--"]`
+- **Product title**: `[class^="itemTitle--"]` (or `|data-title` for a title on the link itself)
+- **Product URL**: `|href` (set **Prepend** to `https://example.com` for a relative URL)
 
 ### Extraction Strategy Types
 
