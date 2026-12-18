@@ -546,6 +546,54 @@ FlareSolverr. Its settings are:
 | Each request costs money | On by default. Turn it off for a free or self-hosted service. See [Paid providers](#paid-providers). |
 | Allowed store options | The option keys a store may set, separated by commas. See [Provider options](#provider-options). |
 
+##### Recipe: AliExpress
+
+AliExpress product pages block most scrapers. The community
+[aliexpress-price-proxy](https://github.com/Itstommy10/aliexpress-price-proxy)
+is a small container that you run yourself, with your own keys for the
+AliExpress affiliate API. It reads each product through the API and returns a
+page with Schema.org product data. Its README lists the keys it needs and how
+to get them.
+
+When the container runs, set the custom fetch API like this:
+
+| Setting | Value |
+|---|---|
+| Endpoint | `http://<host>:5005/product` |
+| Method | `GET` |
+| Request format | Query string |
+| URL param | `url` |
+| Authentication | `None`. If you set `PROXY_API_KEY` on the container, use `Key in a query param` with the key param `key`. |
+| Response format | Raw HTML |
+| Page status from | Response status |
+| Each request costs money | Off |
+
+The proxy returns prices in `ALIEXPRESS_CURRENCY` (EUR by default), and
+PriceBuddy saves each price in the store currency without converting it, so the
+two must match. Set `ALIEXPRESS_CURRENCY` on the container to the currency of
+your AliExpress store, or add `currency=USD` (with your store currency) to
+**Extra params**. If you change the store currency instead, prices saved before
+are not converted.
+
+Scraped pages stay cached for the [scrape cache ttl](/settings.html) (12 hours
+by default), and the container currency is not part of the cache key. To change
+the currency later, do not change `ALIEXPRESS_CURRENCY`: add `currency` to
+**Extra params**, or set it in the store options (with `currency` in **Allowed
+store options**, or it is ignored). It is part of the cache key, so pages
+cached in the old currency are not used again.
+
+If you have AliExpress stores with different currencies, do not put `currency`
+in **Extra params**, because it applies to every store. Add `currency` to
+**Allowed store options** instead, and set it in the
+[provider options](#provider-options) of each store, for example `currency=USD`.
+
+Then edit your AliExpress store: pick **Custom fetch API** as the scraper
+service, and set the title, price, image and availability strategies to
+**Schema.org**. The proxy marks a product without a price as out of stock.
+Products keep their normal AliExpress URLs. The endpoint is not checked
+against private hosts, so a container on your own network works without
+changing `SCRAPER_ALLOW_PRIVATE_HOSTS`.
+
 #### Custom proxy
 
 The proxy provider fetches the page with the normal HTTP service, but sends the
