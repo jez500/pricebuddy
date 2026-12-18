@@ -1,9 +1,9 @@
 ARG PHP_VERSION=8.5
 # Pin the PHP patch release. The floating `8.5` tag only updates when this
-# image is rebuilt. 8.5.13 is the 19 November 2026 security release. It fixes
-# CVE-2026-115560, CVE-2026-126714, CVE-2026-129289, CVE-2026-129481 and
-# CVE-2026-129501, among others.
-ARG PHP_PATCH_VERSION=8.5.13
+# image is rebuilt. 8.5.14 is the 17 December 2026 security release. It fixes
+# CVE-2026-151070, CVE-2026-128988, CVE-2026-150630, CVE-2026-150691 and
+# CVE-2026-151113, among others.
+ARG PHP_PATCH_VERSION=8.5.14
 
 FROM php:${PHP_PATCH_VERSION}-apache-bookworm
 
