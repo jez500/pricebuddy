@@ -17,7 +17,7 @@ class AutoCreateStoreTest extends TestCase
     /**
      * The loose "a $ followed by digits" price regex from config/price_buddy.php.
      */
-    protected const string LOOSE_DOLLAR_REGEX = '~(?<![a-z0-9_.$\[\'"])\$([\d,]++(\.\d{2})?+)(?![\'"])~';
+    protected const string LOOSE_DOLLAR_REGEX = '~(?<![a-z0-9_.$=\[\'"])\$([\d,]++(\.\d{2})?+)(?![\'"])~';
 
     protected string $testUrl = 'http://example.com?product=1';
 
@@ -266,6 +266,9 @@ class AutoCreateStoreTest extends TestCase
             'replacement after symbol' => ['s.replace(re, "=$2")', null],
             'replacement after space' => ["s.replace(re, ' \$1')", null],
             'quoted value is not shortened' => ['"AU$59.79"', null],
+            'replacement before ampersand' => ['s.replace(re, "=$2&")', null],
+            'query string replacement' => ['s.replace(re, "?a=$1&b")', null],
+            'price before html entity' => ['only $35&nbsp;today', '35'],
         ];
     }
 
