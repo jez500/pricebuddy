@@ -170,6 +170,12 @@ class ProductSourceSearchService
     {
         $strategy = data_get($this->source, 'extraction_strategy', []);
 
+        // Reuse the page that getHtml() fetched, so the debug view shows the HTML
+        // that the items came from, and the page is not fetched a second time.
+        if ($this->htmlMemoryCache !== null) {
+            return $this->scrapeOption(WebScraper::http()->setBody($this->htmlMemoryCache), $strategy['list_container']);
+        }
+
         $scraper = $this->makeScraper($query)->get();
 
         if ($errors = $scraper->getErrors()) {

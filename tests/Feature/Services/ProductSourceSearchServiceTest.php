@@ -206,6 +206,27 @@ class ProductSourceSearchServiceTest extends TestCase
         $this->assertSame('https://example.com/de/product/96343', $results->first()['url']);
     }
 
+    public function test_debug_data_fetches_the_search_page_once(): void
+    {
+        WebScraper::shouldReceive('make')->once()->andReturn($this->makeBodyFake(
+            '<div class="product-item"><h2 class="title">Laptop</h2><a class="product-link" href="https://example.com/p/1">link</a></div>'
+        ));
+        WebScraper::shouldReceive('http')->andReturnUsing(fn () => new WebScraperFake);
+
+        $source = ProductSource::factory()->create([
+            'extraction_strategy' => [
+                'list_container' => ['type' => 'selector', 'value' => '!.product-item'],
+                'product_title' => ['type' => 'selector', 'value' => 'h2.title'],
+                'product_url' => ['type' => 'selector', 'value' => 'a.product-link|href'],
+            ],
+        ]);
+
+        $debug = $source->searchDebugData('laptop');
+
+        $this->assertStringContainsString('product-item', (string) $debug['html']);
+        $this->assertSame('https://example.com/p/1', $debug['items'][0]['url'] ?? null);
+    }
+
     public function test_api_scraper_receives_configured_endpoint(): void
     {
         config()->set('price_buddy.scraper_api_url', 'http://custom-scraper:3001');
