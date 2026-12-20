@@ -34,4 +34,15 @@ class GuardedWebScraperApi extends WebScraperApi
 
         return $this;
     }
+
+    /**
+     * The package merges the scraper options last, so a `url` option would replace
+     * the URL that get() checked. Put the checked URL back after the merge.
+     *
+     * @return array<string, mixed>
+     */
+    public function getRequestParams(): array
+    {
+        return array_merge(parent::getRequestParams(), ['url' => $this->url]);
+    }
 }

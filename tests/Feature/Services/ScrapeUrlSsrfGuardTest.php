@@ -74,6 +74,19 @@ class ScrapeUrlSsrfGuardTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_a_browser_scraper_option_cannot_replace_the_checked_url(): void
+    {
+        $this->fakeHostResolution(['shop.example.com' => ['93.184.216.34']]);
+        $store = $this->makeStore('shop.example.com', ScraperService::Api);
+        $store->update(['settings' => [...$store->settings, 'scraper_service_settings' => "sleep=1000\nurl=http://10.0.0.1/admin"]]);
+        Http::fake(['*' => Http::response(['content' => self::PRODUCT_PAGE])]);
+
+        ScrapeUrl::new('https://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store->fresh()]);
+
+        Http::assertSent(fn (Request $request): bool => $request['url'] === 'https://shop.example.com/product' && (string) $request['sleep'] === '1000');
+        Http::assertNotSent(fn (Request $request): bool => $request['url'] === 'http://10.0.0.1/admin');
+    }
+
     public function test_a_redirect_to_an_internal_address_is_not_followed(): void
     {
         Http::fake([
