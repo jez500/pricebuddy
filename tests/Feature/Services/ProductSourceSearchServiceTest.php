@@ -3,8 +3,8 @@
 namespace Tests\Feature\Services;
 
 use App\Enums\ProductSourceType;
-use App\Models\ProductSource;
 use App\Enums\ScraperService;
+use App\Models\ProductSource;
 use App\Models\Store;
 use App\Services\ProductSourceSearchService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
