@@ -187,22 +187,24 @@ class PublicUrlGuard
     }
 
     /**
-     * Convert an IPv4-mapped IPv6 address (::ffff:1.2.3.4) to its IPv4 form so it
-     * is checked against the IPv4 block list.
+     * Convert an IPv4-mapped IPv6 address to its IPv4 form so it is checked
+     * against the IPv4 block list. The same address has many spellings, such as
+     * ::ffff:127.0.0.1, ::ffff:7f00:1 and 0:0:0:0:0:ffff:7f00:1. The check reads
+     * the packed bytes (80 zero bits, then 16 one bits), so every spelling matches.
      */
     protected function unwrapMappedIpv4(string $ip): string
     {
-        if (stripos($ip, '::ffff:') === 0) {
-            $tail = substr($ip, 7);
+        $packed = @inet_pton($ip);
 
-            if (filter_var($tail, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
-                return $tail;
-            }
+        if ($packed === false || strlen($packed) !== 16) {
+            return $ip;
+        }
 
-            $packed = @inet_pton($ip);
+        if (str_starts_with($packed, str_repeat("\0", 10)."\xff\xff")) {
+            $ipv4 = inet_ntop(substr($packed, 12));
 
-            if ($packed !== false && strlen($packed) === 16) {
-                return inet_ntop(substr($packed, 12));
+            if (is_string($ipv4) && $ipv4 !== '') {
+                return $ipv4;
             }
         }
 
