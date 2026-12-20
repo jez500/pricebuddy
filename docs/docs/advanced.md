@@ -107,6 +107,7 @@ database has no `migrations` table, the command treats it as a new database:
 
 1. It drops every table and creates the tables again.
 2. It adds the store presets for `DEFAULT_STORES_COUNTRY`.
-3. It creates the first user from `APP_USER_EMAIL` and `APP_USER_PASSWORD`.
+3. It creates the first user from `APP_USER_EMAIL` and `APP_USER_PASSWORD`. Without a
+   password, or with `admin`, it makes a random password and prints it.
 
 Do not point PriceBuddy at a database that holds other data.

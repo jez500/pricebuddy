@@ -74,6 +74,9 @@ class PublicHttpUrlTest extends TestCase
             'ipv4 mapped loopback expanded' => ['http://[0:0:0:0:0:ffff:7f00:1]/'],
             'ipv4 mapped loopback zero padded' => ['http://[0000:0000:0000:0000:0000:ffff:7f00:0001]/'],
             'ipv4 mapped private expanded' => ['http://[0:0:0:0:0:ffff:a00:5]/'],
+            'ipv4 mapped loopback mixed expanded' => ['http://[0:0:0:0:0:ffff:127.0.0.1]/'],
+            'ipv4 mapped metadata mixed expanded' => ['http://[0:0:0:0:0:ffff:169.254.169.254]/'],
+            'ipv4 mapped loopback short zero group' => ['http://[::0:ffff:127.0.0.1]/'],
             'broadcast' => ['http://255.255.255.255/'],
         ];
     }

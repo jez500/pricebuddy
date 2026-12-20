@@ -17,12 +17,21 @@ touch .env
 docker compose up -d
 ```
 
+The first start makes a random password for the admin user and prints it in the log.
+Find it with:
+
+```shell
+docker compose logs app | grep "Creating new user"
+```
+
 Open `http://localhost:8080` in your browser and sign in:
 
 * Email: `admin@example.com`
-* Password: `admin`
+* Password: the password from the log
 
-**Change this password immediately.** Go to **Users**, edit your user and set a new password.
+To choose the password yourself, set `APP_USER_PASSWORD` in `docker-compose.yml` before
+the first start. PriceBuddy does not accept `admin`, the password that older versions of
+`docker-compose.yml` set, and makes a random password instead.
 
 Before you start, read `docker-compose.yml` and check the ports, passwords and
 environment variables. The first start creates the database tables, the default stores

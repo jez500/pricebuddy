@@ -99,10 +99,10 @@ docker compose up -d
 
 With the defaults, the app runs at `http://localhost:8080`.
 
-Default login:
+Sign in as `admin@example.com`. The first start prints a random password in the log:
 
-```text
-admin@example.com / admin
+```shell
+docker compose logs app | grep "Creating new user"
 ```
 
 Change that password immediately.
