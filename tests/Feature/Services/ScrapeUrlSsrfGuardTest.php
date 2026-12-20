@@ -74,6 +74,57 @@ class ScrapeUrlSsrfGuardTest extends TestCase
         Http::assertNothingSent();
     }
 
+    /**
+     * The browser in the scraper service follows redirects itself. The page it
+     * ends on must be public, or its content is not used (GHSA-3phc-24qq-mx3m,
+     * GHSA-xg58-5fmq-77gf).
+     */
+    public function test_browser_scrape_discards_a_page_that_redirected_to_an_internal_address(): void
+    {
+        $this->fakeHostResolution(['shop.example.com' => ['93.184.216.34'], 'internal.example.com' => ['10.0.0.5']]);
+        $store = $this->makeStore('shop.example.com', ScraperService::Api);
+
+        $finalUrls = ['http://169.254.169.254/latest/meta-data/', 'http://internal.example.com/secret', 'http://[0:0:0:0:0:ffff:7f00:1]/'];
+
+        // The service answers as if each /redirect-N page redirected to final URL N.
+        Http::fake(fn (Request $request) => Http::response([
+            'url' => $finalUrls[(int) substr((string) $request['url'], -1)],
+            'fullContent' => self::PRODUCT_PAGE,
+        ]));
+
+        foreach ($finalUrls as $index => $finalUrl) {
+            // A new URL each time, so the scraper cache does not answer.
+            $result = ScrapeUrl::new('https://shop.example.com/redirect-'.$index)->setMaxAttempts(1)->scrape(['store' => $store]);
+
+            $this->assertEmpty($result['title'] ?? null, $finalUrl);
+            $this->assertEmpty($result['body'] ?? null, $finalUrl);
+            $this->assertSame('URL points to an internal or reserved host', data_get($result, 'errors.0.message'), $finalUrl);
+        }
+    }
+
+    public function test_browser_scrape_discards_a_page_when_the_service_does_not_report_the_final_url(): void
+    {
+        $this->fakeHostResolution(['shop.example.com' => ['93.184.216.34']]);
+        $store = $this->makeStore('shop.example.com', ScraperService::Api);
+        Http::fake(['*' => Http::response(['fullContent' => self::PRODUCT_PAGE])]);
+
+        $result = ScrapeUrl::new('https://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store]);
+
+        $this->assertEmpty($result['title'] ?? null);
+        $this->assertNotEmpty(data_get($result, 'errors.0.message'));
+    }
+
+    public function test_browser_scrape_keeps_a_page_that_redirected_to_a_public_address(): void
+    {
+        $this->fakeHostResolution(['shop.example.com' => ['93.184.216.34'], 'www.shop.example.com' => ['93.184.216.35']]);
+        $store = $this->makeStore('shop.example.com', ScraperService::Api);
+        Http::fake(['*' => Http::response(['url' => 'https://www.shop.example.com/product', 'fullContent' => self::PRODUCT_PAGE])]);
+
+        $result = ScrapeUrl::new('http://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store]);
+
+        $this->assertSame('Test product', $result['title'] ?? null);
+    }
+
     public function test_a_browser_scraper_option_cannot_replace_the_checked_url(): void
     {
         $this->fakeHostResolution(['shop.example.com' => ['93.184.216.34']]);

@@ -3,6 +3,7 @@
 namespace App\Services\Scrapers;
 
 use App\Exceptions\UnsafeUrlException;
+use Jez500\WebScraperForLaravel\Drivers\WebScraperDriverInterface;
 use Jez500\WebScraperForLaravel\WebScraperApi;
 
 /**
@@ -11,10 +12,16 @@ use Jez500\WebScraperForLaravel\WebScraperApi;
  * place of WebScraperApi.
  *
  * The browser in the scraper service follows redirects and does its own DNS
- * lookups, so this check covers only the URL that the app sends.
+ * lookups. So GuardedApiDriver also checks the page that the browser ended on,
+ * and discards its content when that page is not public.
  */
 class GuardedWebScraperApi extends WebScraperApi
 {
+    public function __construct(?WebScraperDriverInterface $driver = null)
+    {
+        parent::__construct($driver ?? resolve(GuardedApiDriver::class));
+    }
+
     public function get(): self
     {
         try {

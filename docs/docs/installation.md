@@ -165,8 +165,14 @@ These settings are for special setups. Most installs do not need them.
 PriceBuddy does not scrape a URL whose host is internal. This includes `localhost`,
 private networks such as `192.168.x.x` and `10.x.x.x`, link-local addresses such as
 the cloud metadata address `169.254.169.254`, and hostnames that resolve to these
-addresses. The check also applies to each redirect. It stops a user from making the
-server read internal services.
+addresses. It stops a user from making the server read internal services.
+
+The HTTP scraper checks each redirect before it follows it. The browser scraper
+(**API**) runs in its own container and follows redirects itself. PriceBuddy checks
+the page that the browser ends on, and discards the page if that host is internal.
+The browser can still send a request to an internal host on the way, but the user
+does not see the reply. To stop those requests too, run the scraper container on a
+network that cannot reach your internal hosts.
 
 If you track products on a host in your own network, you can allow private hosts:
 

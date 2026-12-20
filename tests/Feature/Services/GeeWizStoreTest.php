@@ -182,7 +182,8 @@ class GeeWizStoreTest extends TestCase
     protected function fakeBrowserResponse(string $html): void
     {
         Http::fake([
-            'http://scraper:3000/api/article*' => Http::response(['fullContent' => $html]),
+            // The scraper service reports the page it ended on as `url`.
+            'http://scraper:3000/api/article*' => fn (Request $request) => Http::response(['url' => $request['url'], 'fullContent' => $html]),
         ]);
     }
 }
