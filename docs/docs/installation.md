@@ -108,6 +108,7 @@ The interface is in English by default. To switch it, set `APP_LOCALE` in `.env`
 * `APP_LOCALE=fr` for French
 * `APP_LOCALE=it` for Italian
 * `APP_LOCALE=ar` for Arabic
+* `APP_LOCALE=ko` for Korean
 
 The translations are in `lang/<locale>.json`. Text without a translation stays in English.
 This setting is separate from the store locale in the settings. The store locale only
