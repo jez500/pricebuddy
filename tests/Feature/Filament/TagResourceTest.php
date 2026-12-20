@@ -241,4 +241,47 @@ class TagResourceTest extends TestCase
             ->assertCanSeeTableRecords([$userTag])
             ->assertCanNotSeeTableRecords([$otherUserTag]);
     }
+
+    /**
+     * A user cannot open, change or delete another user's tag (GHSA-qh87-6x7h-85g9).
+     */
+    public function test_a_user_cannot_edit_or_delete_another_users_tag(): void
+    {
+        $owner = User::factory()->create();
+        $tag = Tag::factory()->create(['user_id' => $owner->id, 'name' => 'Owner tag', 'weight' => 3]);
+        $product = Product::factory()->create(['user_id' => $owner->id]);
+        $product->tags()->attach($tag);
+
+        $this->actingAs($this->user);
+
+        $this->get(TagResource::getUrl('edit', ['record' => $tag]))->assertNotFound();
+
+        $this->assertFalse($this->user->can('view', $tag));
+        $this->assertFalse($this->user->can('update', $tag));
+        $this->assertFalse($this->user->can('delete', $tag));
+        $this->assertTrue($owner->can('update', $tag));
+
+        $this->assertDatabaseHas('tags', ['id' => $tag->id, 'name' => 'Owner tag', 'weight' => 3]);
+        $this->assertSame(1, $product->tags()->count());
+    }
+
+    public function test_the_product_tag_filter_lists_only_the_users_own_tags(): void
+    {
+        $other = User::factory()->create();
+        Tag::factory()->create(['user_id' => $other->id, 'name' => 'Someone else']);
+        Tag::factory()->create(['user_id' => $this->user->id, 'name' => 'Mine']);
+
+        $this->actingAs($this->user);
+
+        $options = Livewire::test(\App\Filament\Resources\ProductResource\Pages\ListProducts::class)
+            ->instance()
+            ->getTable()
+            ->getFilter('tags')
+            ->getRelationshipQuery()
+            ->pluck('name')
+            ->all();
+
+        $this->assertContains('Mine', $options);
+        $this->assertNotContains('Someone else', $options);
+    }
 }
