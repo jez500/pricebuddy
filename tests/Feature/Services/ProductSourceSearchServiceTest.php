@@ -213,7 +213,7 @@ class ProductSourceSearchServiceTest extends TestCase
         WebScraper::shouldReceive('http')->andReturnUsing(fn () => new WebScraperFake);
 
         $source = ProductSource::factory()->make([
-            'scraper_service' => ScraperService::Api->value,
+            'settings' => ['scraper_service' => ScraperService::Api->value],
             'search_url' => 'https://example.com/search?q=:search_term',
             'extraction_strategy' => [],
         ]);
@@ -233,7 +233,7 @@ class ProductSourceSearchServiceTest extends TestCase
         WebScraper::shouldReceive('make')->with(ScraperService::Http->value)->andReturn($httpScraper);
 
         $source = ProductSource::factory()->make([
-            'scraper_service' => ScraperService::Http->value,
+            'settings' => ['scraper_service' => ScraperService::Http->value],
             'search_url' => 'https://example.com/search?q=:search_term',
             'extraction_strategy' => [],
         ]);
@@ -242,6 +242,5 @@ class ProductSourceSearchServiceTest extends TestCase
         $result = $service->makeScraper('laptop');
 
         $this->assertSame($httpScraper, $result);
-        Mockery::close();
     }
 }
