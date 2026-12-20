@@ -171,8 +171,12 @@ class Store extends Model
                     ->where('store_id', $store->id);
             })->get();
 
-            // Delete URLs individually to trigger model events (which cascade delete prices).
-            $store->urls->each(fn (Url $url) => $url->delete());
+            // Delete each URL with its prices. Quietly, so the URL delete hook does not
+            // rebuild the product caches once per URL: they are rebuilt once below.
+            $store->urls->each(function (Url $url): void {
+                $url->prices()->delete();
+                $url->deleteQuietly();
+            });
 
             // Update price cache for all affected products.
             $products->each(function (Product $product): void {

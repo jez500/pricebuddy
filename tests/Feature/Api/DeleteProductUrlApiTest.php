@@ -57,6 +57,28 @@ class DeleteProductUrlApiTest extends TestCase
         );
     }
 
+    public function test_delete_refreshes_the_insights_cache(): void
+    {
+        $cheap = Url::factory()->withPrices([10])->create([
+            'product_id' => $this->product->id,
+            'url' => 'https://example.com/cheap',
+        ]);
+        Url::factory()->withPrices([20])->create([
+            'product_id' => $this->product->id,
+            'url' => 'https://example.com/dear',
+        ]);
+        $this->product->refresh()->updatePriceCache();
+        $this->product->updateInsightsCache();
+        $before = $this->product->refresh()->insights_cache;
+
+        $this->deleteJson("/api/products/{$this->product->id}/urls/{$cheap->id}")
+            ->assertNoContent();
+
+        $product = $this->product->refresh();
+        $this->assertNotEquals($before, $product->insights_cache);
+        $this->assertEquals($product->buildInsightsCache(), $product->insights_cache);
+    }
+
     public function test_cannot_delete_from_another_users_product(): void
     {
         $other = Product::factory()->create();

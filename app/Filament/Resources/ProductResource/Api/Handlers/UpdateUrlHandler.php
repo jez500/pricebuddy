@@ -7,7 +7,6 @@ use App\Filament\Resources\ProductResource\Api\Requests\UpdateProductUrlRequest;
 use App\Http\Resources\UrlResource;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Rupadana\ApiService\Http\Handlers;
 
@@ -44,10 +43,10 @@ class UpdateUrlHandler extends Handlers
      * least one of the two is required.
      *
      * The update is synchronous: a changed `url` scrapes the new page before the
-     * response is sent, which can take up to 30 seconds. The scrape and the factor
-     * update run in one transaction, so a failed URL change saves nothing — a page
-     * that cannot be resolved, or whose page no longer lists the stored variant,
-     * returns a 422 on `url` and leaves the listing exactly as it was. A sent
+     * response is sent, which can take up to 30 seconds. A failed URL change saves
+     * nothing, not even a sent `price_factor`: a page that cannot be resolved, or
+     * that no longer lists the stored variant, returns a 422 on `url` and leaves
+     * the listing exactly as it was. A sent
      * `price_factor` recalculates the listing's stored prices before the response.
      *
      * @return JsonResponse
@@ -71,25 +70,22 @@ class UpdateUrlHandler extends Handlers
         $newUrl = $request->validated('url');
         $priceFactor = $request->validated('price_factor');
 
-        // Validate/apply the URL change first so a failed change leaves nothing
-        // persisted before price_factor, as the web UI's edit does.
-        $url = DB::transaction(function () use ($url, $newUrl, $priceFactor) {
-            if ($newUrl !== null && trim($newUrl) !== $url->url) {
-                if (! $url->changeUrl($newUrl)) {
-                    $url->refresh();
+        // Apply the URL change first, as the web UI's edit does. changeUrl() scrapes
+        // the new page before it writes, so a failed change saves nothing, and
+        // price_factor is not applied. No outer transaction: the price write locks
+        // the product before the URL row, and a transaction here would hold the URL
+        // row lock first, which can deadlock with a scheduled price check.
+        if ($newUrl !== null && trim($newUrl) !== $url->url && ! $url->changeUrl($newUrl)) {
+            throw ValidationException::withMessages([
+                'url' => __('Unable to resolve a store or price for this URL'),
+            ]);
+        }
 
-                    throw ValidationException::withMessages([
-                        'url' => __('Unable to resolve a store or price for this URL'),
-                    ]);
-                }
-            }
+        if ($priceFactor !== null) {
+            $url->syncStoredPricesForCurrentFactor((float) $priceFactor);
+        }
 
-            if ($priceFactor !== null) {
-                $url->syncStoredPricesForCurrentFactor((float) $priceFactor);
-            }
-
-            return $url->refresh();
-        });
+        $url->refresh();
 
         return static::sendSuccessResponse(new UrlResource($url), 'Successfully Update Resource');
     }
