@@ -3,10 +3,12 @@
 namespace App\Notifications\Channels;
 
 use App\Enums\NotificationMethods;
+use App\Exceptions\UnsafeUrlException;
 use App\Models\User;
 use App\Notifications\Messages\DiscordProductMessage;
 use App\Notifications\Messages\GenericNotificationMessage;
 use App\Services\Helpers\NotificationsHelper;
+use App\Services\Scrapers\PublicUrlGuard;
 use Illuminate\Http\Client\Response;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Http;
@@ -50,13 +52,28 @@ class DiscordChannel
             return;
         }
 
-        $response = self::sendRequest(
-            $webhookUrl,
-            $message->title,
-            $message->content,
-            $message->url,
-            embedDetails: $message instanceof DiscordProductMessage ? $message->toEmbedDetails() : [],
-        );
+        // Any user can set their own webhook, so it must not point the server at an
+        // internal host. Only an admin sets the default, which may be on the admin's
+        // own network.
+        $isUserWebhook = ! empty($notifiable->getNotificationSettings(NotificationMethods::Discord, 'webhook_url', ''));
+
+        try {
+            $response = self::sendRequest(
+                $webhookUrl,
+                $message->title,
+                $message->content,
+                $message->url,
+                embedDetails: $message instanceof DiscordProductMessage ? $message->toEmbedDetails() : [],
+                guarded: $isUserWebhook,
+            );
+        } catch (UnsafeUrlException $e) {
+            logger()->warning('Refused to send a Discord notification', [
+                'user_id' => $notifiable->getKey(),
+                'reason' => $e->reason,
+            ]);
+
+            return;
+        }
 
         $response->throw();
     }
@@ -74,9 +91,14 @@ class DiscordChannel
     }
 
     /**
+     * With $guarded, the webhook must be on a public host. The request connects only
+     * to the address that the guard checked, and does not follow redirects.
+     *
      * @param  array<string, mixed>  $embedDetails
+     *
+     * @throws UnsafeUrlException When $guarded and the webhook is not on a public host.
      */
-    public static function sendRequest(string $webhookUrl, string $title, string $message, string $url = '', int $color = self::COLOR_PRICE_DROP, array $embedDetails = []): Response
+    public static function sendRequest(string $webhookUrl, string $title, string $message, string $url = '', int $color = self::COLOR_PRICE_DROP, array $embedDetails = [], bool $guarded = false): Response
     {
         $embed = [
             'title' => Str::limit($title, 256, ''),
@@ -88,7 +110,15 @@ class DiscordChannel
             $embed['url'] = $url;
         }
 
-        return Http::post($webhookUrl, [
+        $request = Http::asJson();
+
+        if ($guarded) {
+            $guard = resolve(PublicUrlGuard::class);
+            $ips = $guard->assertPublic($webhookUrl);
+            $request = $request->withoutRedirecting()->withOptions($guard->pinnedRequestOptions($webhookUrl, $ips));
+        }
+
+        return $request->post($webhookUrl, [
             'embeds' => [array_merge($embedDetails, $embed)],
         ]);
     }

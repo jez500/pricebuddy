@@ -161,6 +161,73 @@ class DiscordChannelTest extends TestCase
         Http::assertNothingSent();
     }
 
+    /**
+     * Any user can set their own webhook, so the server must not POST to an
+     * internal host for them (GHSA-43hx-r569-4f24 and its duplicates).
+     */
+    public function test_a_user_webhook_on_an_internal_host_is_refused(): void
+    {
+        $this->fakeHostResolution(['internal.example.com' => ['10.0.0.5']]);
+        NotificationsHelper::setSetting(NotificationMethods::Discord, value: ['enabled' => true]);
+        $product = Product::factory()->addUrlsAndPrices()->create();
+        $notification = new PriceAlertNotification($product->urls()->first());
+
+        foreach (['http://127.0.0.1:8080/hook', 'http://169.254.169.254/latest', 'http://internal.example.com/hook', 'http://[0:0:0:0:0:ffff:7f00:1]/hook'] as $webhook) {
+            $user = User::factory()->withNotificationSettings([
+                NotificationMethods::Discord->value => ['enabled' => true, 'webhook_url' => $webhook],
+            ])->createOne();
+
+            (new DiscordChannel)->send($user, $notification);
+        }
+
+        Http::assertNothingSent();
+    }
+
+    public function test_a_user_webhook_is_pinned_and_does_not_follow_redirects(): void
+    {
+        $this->fakeHostResolution(['discord.com' => ['162.159.137.232']]);
+        NotificationsHelper::setSetting(NotificationMethods::Discord, value: ['enabled' => true]);
+        $user = User::factory()->withNotificationSettings([
+            NotificationMethods::Discord->value => ['enabled' => true, 'webhook_url' => 'https://discord.com/api/webhooks/mine'],
+        ])->createOne();
+        $product = Product::factory()->addUrlsAndPrices()->create();
+        $options = [];
+
+        Http::fake(function (Request $request, array $requestOptions) use (&$options) {
+            $options = $requestOptions;
+
+            return Http::response();
+        });
+
+        (new DiscordChannel)->send($user, new PriceAlertNotification($product->urls()->first()));
+
+        Http::assertSentCount(1);
+        $this->assertFalse($options['allow_redirects'] ?? true);
+        $this->assertSame(['discord.com:443:162.159.137.232'], $options['curl'][CURLOPT_RESOLVE] ?? null);
+    }
+
+    /**
+     * Only an admin can set the default webhook, so it may point at a relay on the
+     * admin's own network.
+     */
+    public function test_the_admin_default_webhook_may_use_an_internal_host(): void
+    {
+        NotificationsHelper::setSetting(NotificationMethods::Discord, value: [
+            'enabled' => true,
+            'webhook_url' => 'http://192.168.1.20:8080/hook',
+        ]);
+        $user = User::factory()->withNotificationSettings([
+            NotificationMethods::Discord->value => ['enabled' => true],
+        ])->createOne();
+        $product = Product::factory()->addUrlsAndPrices()->create();
+
+        Http::fake(['192.168.1.20:8080/*' => Http::response()]);
+
+        (new DiscordChannel)->send($user, new PriceAlertNotification($product->urls()->first()));
+
+        Http::assertSentCount(1);
+    }
+
     public function test_disable_service()
     {
         NotificationsHelper::setSetting(NotificationMethods::Discord, value: [
