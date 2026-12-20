@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Filament\Resources\ProductResource\Pages\ListProducts;
 use App\Filament\Resources\TagResource;
 use App\Filament\Resources\TagResource\Pages\CreateTag;
 use App\Filament\Resources\TagResource\Pages\EditTag;
@@ -273,7 +274,7 @@ class TagResourceTest extends TestCase
 
         $this->actingAs($this->user);
 
-        $options = Livewire::test(\App\Filament\Resources\ProductResource\Pages\ListProducts::class)
+        $options = Livewire::test(ListProducts::class)
             ->instance()
             ->getTable()
             ->getFilter('tags')
