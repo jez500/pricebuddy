@@ -279,8 +279,9 @@ class ProductTest extends TestCase
         $product->updatePriceCache();
 
         $priceCache = $product->fresh()->price_cache[0];
-        $this->assertSame(50.0, $priceCache['price']);
-        $this->assertSame(25.0, $priceCache['unit_price']);
+        // The JSON cast drops a zero fraction, so compare the values as floats.
+        $this->assertSame(50.0, (float) $priceCache['price']);
+        $this->assertSame(25.0, (float) $priceCache['unit_price']);
         $this->assertSame('2025-01-02 12:00:00', $priceCache['last_scrape']);
         $this->assertSame(25.0, $product->fresh()->current_price);
     }
