@@ -17,7 +17,7 @@ class AutoCreateStoreTest extends TestCase
     /**
      * The loose "a $ followed by digits" price regex from config/price_buddy.php.
      */
-    protected const string LOOSE_DOLLAR_REGEX = '~(?<![a-z0-9_.$=\[])\$(?!\d(?![\d,.])(?<=[\'"]\$\d)|\d[\'"])([\d,]++(\.\d{2})?+)~';
+    protected const string LOOSE_DOLLAR_REGEX = '~(?<![a-z0-9_.$=\[])\$(?!\d(?![\d,.])(?<=[\'"]\$\d)|\d[\'"]|\d\d[\'"](?<=[,(][\'"]\$\d\d[\'"]|[,(]\s[\'"]\$\d\d[\'"]))([\d,]++(\.\d{2})?+)~';
 
     protected string $testUrl = 'http://example.com?product=1';
 
@@ -269,6 +269,10 @@ class AutoCreateStoreTest extends TestCase
             'quoted price in html text' => ['WidgetOnly "$35" today', '35'],
             'single quoted price in html text' => ["only '\$1,299.00' now", '1,299.00'],
             'quoted one digit back-reference' => ['x = "$9";', null],
+            'two digit replacement argument' => ['s.replace(re, "$10")', null],
+            'two digit replacement argument without space' => ["s.replace(re,'\$12')", null],
+            'two digit replacement before price' => ['s.replace(re, "$10"); Only AU$59.79 today', '59.79'],
+            'quoted two digit price after a colon' => ['Today: "$35"', '35'],
             'replacement before ampersand' => ['s.replace(re, "=$2&")', null],
             'query string replacement' => ['s.replace(re, "?a=$1&b")', null],
             'price before html entity' => ['only $35&nbsp;today', '35'],
