@@ -17,12 +17,21 @@ touch .env
 docker compose up -d
 ```
 
+The first start makes a random password for the admin user and prints it in the log.
+Find it with:
+
+```shell
+docker compose logs app | grep "Creating new user"
+```
+
 Open `http://localhost:8080` in your browser and sign in:
 
 * Email: `admin@example.com`
-* Password: `admin`
+* Password: the password from the log
 
-**Change this password immediately.** Go to **Users**, edit your user and set a new password.
+To choose the password yourself, set `APP_USER_PASSWORD` in `docker-compose.yml` before
+the first start. PriceBuddy does not accept `admin`, the password that older versions of
+`docker-compose.yml` set, and makes a random password instead.
 
 Before you start, read `docker-compose.yml` and check the ports, passwords and
 environment variables. The first start creates the database tables, the default stores
@@ -165,8 +174,14 @@ These settings are for special setups. Most installs do not need them.
 PriceBuddy does not scrape a URL whose host is internal. This includes `localhost`,
 private networks such as `192.168.x.x` and `10.x.x.x`, link-local addresses such as
 the cloud metadata address `169.254.169.254`, and hostnames that resolve to these
-addresses. The check also applies to each redirect. It stops a user from making the
-server read internal services.
+addresses. It stops a user from making the server read internal services.
+
+The HTTP scraper checks each redirect before it follows it. The browser scraper
+(**API**) runs in its own container and follows redirects itself. PriceBuddy checks
+the page that the browser ends on, and discards the page if that host is internal.
+The browser can still send a request to an internal host on the way, but the user
+does not see the reply. To stop those requests too, run the scraper container on a
+network that cannot reach your internal hosts.
 
 If you track products on a host in your own network, you can allow private hosts:
 
@@ -176,6 +191,10 @@ SCRAPER_ALLOW_PRIVATE_HOSTS=true
 
 > **Warning:** with this setting, every user who can add a product or a store can make
 > the server send requests to your internal network. Use it only if you trust all users.
+
+This setting applies only to scraping. A user's own Discord webhook must always be on a
+public host. To send Discord notifications to a host in your own network, set the
+**Default webhook URL** in the Discord section of **Settings**. Only an admin can set it.
 
 ### URL matching
 

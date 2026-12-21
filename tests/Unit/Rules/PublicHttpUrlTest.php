@@ -70,6 +70,13 @@ class PublicHttpUrlTest extends TestCase
             'cgnat 100.64' => ['http://100.64.0.1/'],
             'ula ipv6' => ['http://[fc00::1]/'],
             'ipv4 mapped loopback' => ['http://[::ffff:127.0.0.1]/'],
+            'ipv4 mapped loopback hex' => ['http://[::ffff:7f00:1]/'],
+            'ipv4 mapped loopback expanded' => ['http://[0:0:0:0:0:ffff:7f00:1]/'],
+            'ipv4 mapped loopback zero padded' => ['http://[0000:0000:0000:0000:0000:ffff:7f00:0001]/'],
+            'ipv4 mapped private expanded' => ['http://[0:0:0:0:0:ffff:a00:5]/'],
+            'ipv4 mapped loopback mixed expanded' => ['http://[0:0:0:0:0:ffff:127.0.0.1]/'],
+            'ipv4 mapped metadata mixed expanded' => ['http://[0:0:0:0:0:ffff:169.254.169.254]/'],
+            'ipv4 mapped loopback short zero group' => ['http://[::0:ffff:127.0.0.1]/'],
             'broadcast' => ['http://255.255.255.255/'],
         ];
     }
@@ -79,6 +86,18 @@ class PublicHttpUrlTest extends TestCase
         $this->fakeHostResolution(default: ['10.0.0.20']);
 
         $this->assertNotEmpty($this->runRule('http://internal.example.com/'));
+    }
+
+    public function test_it_blocks_hostnames_that_resolve_to_an_expanded_ipv4_mapped_loopback(): void
+    {
+        $this->fakeHostResolution(default: ['0:0:0:0:0:ffff:7f00:1']);
+
+        $this->assertNotEmpty($this->runRule('http://rebind.example.com/'));
+    }
+
+    public function test_it_allows_an_expanded_ipv4_mapped_public_address(): void
+    {
+        $this->assertSame([], $this->runRule('http://[0:0:0:0:0:ffff:5db8:d822]/'));
     }
 
     public function test_it_blocks_hostnames_that_cannot_be_resolved(): void

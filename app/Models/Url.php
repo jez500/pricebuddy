@@ -70,6 +70,8 @@ class Url extends Model
         static::deleted(function (Url $url) {
             $url->prices()->delete();
             $url->product->updatePriceCache();
+            // The insights can name the deleted listing as the best price.
+            $url->product->updateInsightsCache();
         });
     }
 

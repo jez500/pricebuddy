@@ -35,6 +35,7 @@ class ClientConfigController extends Controller
                 'products_current_url' => true,
                 'products_sparse_fieldsets' => true,
                 'products_tags' => true,
+                'products_urls_manage' => true,
                 'stores_filter_domain' => true,
             ],
             // Server-published ceilings, so clients set their own timeouts from the

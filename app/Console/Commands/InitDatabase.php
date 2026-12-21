@@ -8,10 +8,16 @@ use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class InitDatabase extends Command
 {
     const COMMAND = 'buddy:init-db';
+
+    /**
+     * The admin password that older docker-compose.yml files set.
+     */
+    protected const string PUBLISHED_DEFAULT_PASSWORD = 'admin';
 
     /**
      * The name and signature of the console command.
@@ -60,9 +66,9 @@ class InitDatabase extends Command
 
             // @pun-ignore-next-line analyse/laravel/no-env-outside-config
             $email = env('APP_USER_EMAIL');
-            // @pun-ignore-next-line analyse/laravel/no-env-outside-config
-            $pass = env('APP_USER_PASSWORD');
-            if ($email && $pass) {
+            if ($email) {
+                // @pun-ignore-next-line analyse/laravel/no-env-outside-config
+                $pass = self::initialPassword(env('APP_USER_PASSWORD'));
                 $this->line('Creating new user with email: '.$email.' and password: '.$pass);
                 // @pun-ignore-next-line analyse/laravel/no-env-outside-config
                 $name = env('APP_USER_NAME', 'Admin');
@@ -75,6 +81,24 @@ class InitDatabase extends Command
         $this->getOutput()->success('Database init complete');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The password for the first user. A missing password, or the default that older
+     * docker-compose.yml files published (`admin`), is replaced with a random one.
+     * The command prints it once, in the container log.
+     */
+    public static function initialPassword(mixed $configured): string
+    {
+        $configured = (string) $configured;
+        // Trim only to compare. A chosen password is used exactly as set.
+        $trimmed = trim($configured);
+
+        if ($trimmed === '' || strtolower($trimmed) === self::PUBLISHED_DEFAULT_PASSWORD) {
+            return Str::password(24, symbols: false);
+        }
+
+        return $configured;
     }
 
     /**

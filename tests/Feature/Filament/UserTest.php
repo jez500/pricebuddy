@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Enums\NotificationMethods;
 use App\Filament\Pages\Login;
 use App\Filament\Resources\UserResource;
 use App\Filament\Resources\UserResource\Pages\CreateUser;
@@ -138,6 +139,29 @@ class UserTest extends TestCase
             NotificationsHelper::getUserServices($this->user)->get('pushover')['user_key']
         );
 
+    }
+
+    public function test_a_user_cannot_save_a_discord_webhook_on_an_internal_host()
+    {
+        NotificationsHelper::setSetting(NotificationMethods::Discord, value: ['enabled' => true]);
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        Livewire::test(EditUser::class, ['record' => $user->getKey()])
+            ->fillForm([
+                'settings.notifications.discord.enabled' => true,
+                'settings.notifications.discord.webhook_url' => 'http://127.0.0.1:8080/hook',
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['settings.notifications.discord.webhook_url']);
+
+        Livewire::test(EditUser::class, ['record' => $user->getKey()])
+            ->fillForm([
+                'settings.notifications.discord.enabled' => true,
+                'settings.notifications.discord.webhook_url' => 'https://discord.com/api/webhooks/1/abc',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
     }
 
     public function test_user_create()

@@ -106,6 +106,15 @@ class TagResource extends Resource
             });
     }
 
+    /**
+     * A user sees and edits only their own tags. The edit page resolves its record
+     * through this query, so another user's tag ID returns a 404.
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->currentUser();
+    }
+
     public static function getRelations(): array
     {
         return [

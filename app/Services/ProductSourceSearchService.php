@@ -3,11 +3,13 @@
 namespace App\Services;
 
 use App\Dto\StandardStrategyDto;
+use App\Enums\ProductSourceType;
 use App\Models\ProductSource;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Jez500\WebScraperForLaravel\Exceptions\DomSelectorException;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
+use Jez500\WebScraperForLaravel\WebScraperApi;
 use Jez500\WebScraperForLaravel\WebScraperInterface;
 use Psr\Log\LoggerInterface;
 
@@ -38,8 +40,76 @@ class ProductSourceSearchService
 
     public function makeScraper(string $query): WebScraperInterface
     {
-        return WebScraper::make($this->source->scraper_service)
-            ->from($this->buildSearchUrl($query));
+        $options = $this->resolveScraperOptions();
+        $cookies = $this->resolveCookies();
+
+        $scraper = WebScraper::make($this->source->scraper_service)
+            ->from($this->buildSearchUrl($query))
+            ->setUseCache(false)
+            ->setOptions($options);
+
+        if ($scraper instanceof WebScraperApi) {
+            $scraper->setScraperApiBaseUrl(config('price_buddy.scraper_api_url', 'http://scraper:3000'));
+        }
+
+        if ($cookies !== null) {
+            $scraper->setCookies($cookies);
+        }
+
+        return $scraper;
+    }
+
+    /**
+     * Resolve scraper options, falling back to linked store options for online stores.
+     *
+     * Strips the reserved `url` option so settings cannot override the URL checked by GuardedWebScraperApi.
+     *
+     * @return array<string, mixed>
+     */
+    protected function resolveScraperOptions(): array
+    {
+        $sourceOptions = $this->source->scraper_options;
+
+        if ($this->source->type !== ProductSourceType::OnlineStore) {
+            return $this->filterReservedOptions($sourceOptions);
+        }
+
+        $store = $this->source->store;
+        $storeOptions = $store !== null ? $store->scraper_options : [];
+
+        return $this->filterReservedOptions(array_merge($storeOptions, $sourceOptions));
+    }
+
+    /**
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    protected function filterReservedOptions(array $options): array
+    {
+        $filtered = [];
+
+        foreach ($options as $key => $value) {
+            if (strtolower((string) $key) !== 'url') {
+                $filtered[$key] = $value;
+            }
+        }
+
+        return $filtered;
+    }
+
+    protected function resolveCookies(): ?string
+    {
+        if ($this->source->type !== ProductSourceType::OnlineStore) {
+            return null;
+        }
+
+        $store = $this->source->store;
+
+        if ($store === null || $store->cookies === null || $store->cookies === '') {
+            return null;
+        }
+
+        return $store->cookies;
     }
 
     public function search(string $query): Collection
@@ -69,22 +139,55 @@ class ProductSourceSearchService
 
     public function getHtml(string $query): ?string
     {
-        if (is_null($this->htmlMemoryCache)) {
-            // We cache the body response for 5 minutes to prevent multiple scrapes.
-            $this->htmlMemoryCache = cache()
-                ->remember(
-                    'product_source_search:html:'.md5($this->source->updated_at.':'.$query),
-                    now()->addMinutes(5),
-                    fn () => $this->makeScraper($query)->get()->getBody()
-                );
+        if (! is_null($this->htmlMemoryCache)) {
+            return $this->htmlMemoryCache;
         }
 
-        return $this->htmlMemoryCache;
+        $cacheKey = $this->htmlCacheKey($query);
+        $cached = cache()->get($cacheKey);
+
+        if (is_string($cached) && $cached !== '') {
+            return $this->htmlMemoryCache = $cached;
+        }
+
+        $scraper = $this->makeScraper($query)->get();
+        $body = (string) $scraper->getBody();
+
+        // Keep only a good page. A failed fetch is not cached or reused, so getList()
+        // fetches again and logs the error, and a later request can recover.
+        if ($body === '' || $scraper->getErrors() !== []) {
+            return $body;
+        }
+
+        // Cache the page for 5 minutes to prevent multiple scrapes.
+        cache()->put($cacheKey, $body, now()->addMinutes(5));
+
+        return $this->htmlMemoryCache = $body;
+    }
+
+    protected function htmlCacheKey(string $query): string
+    {
+        $payload = json_encode([
+            'updated_at' => (string) $this->source->updated_at,
+            'scraper_service' => $this->source->scraper_service,
+            'url' => $this->buildSearchUrl($query),
+            'query' => $query,
+            'options' => $this->resolveScraperOptions(),
+            'cookies' => $this->resolveCookies(),
+        ], JSON_THROW_ON_ERROR);
+
+        return 'product_source_search:html:'.md5($payload);
     }
 
     public function getList(string $query): Collection
     {
         $strategy = data_get($this->source, 'extraction_strategy', []);
+
+        // Reuse the page that getHtml() fetched, so the debug view shows the HTML
+        // that the items came from, and the page is not fetched a second time.
+        if ($this->htmlMemoryCache !== null) {
+            return $this->scrapeOption(WebScraper::http()->setBody($this->htmlMemoryCache), $strategy['list_container']);
+        }
 
         $scraper = $this->makeScraper($query)->get();
 

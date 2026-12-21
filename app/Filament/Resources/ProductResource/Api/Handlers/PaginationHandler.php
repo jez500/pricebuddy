@@ -156,6 +156,8 @@ class PaginationHandler extends Handlers
      *
      * @return AnonymousResourceCollection
      */
+    #[QueryParameter('page', description: 'Page number of the results. Defaults to the first page.', type: 'integer')]
+    #[QueryParameter('per_page', description: 'Products per page, between 1 and 100. Larger values are capped at 100. Defaults to 25.', type: 'integer')]
     #[QueryParameter('filter[url]', description: 'Return products tracking this page URL. Matching is normalised: scheme, port, "www.", trailing slashes, casing and tracking parameters are ignored.', type: 'string')]
     #[QueryParameter('filter[search]', description: 'Return products whose title contains every whitespace-separated term, in any order. Matching is case-insensitive and partial. `%` and `_` are literal. An empty value returns every product. More than 10 terms is a 422.', type: 'string')]
     #[QueryParameter('filter[segment]', description: 'Return the products of one tab of the products list: `all`, `good` (good to buy), `lowest` (at the lowest price), `pricey`, `alerts` (has an alert), `attention` (needs attention) or `paused`. Another value is a 422.', type: 'string')]

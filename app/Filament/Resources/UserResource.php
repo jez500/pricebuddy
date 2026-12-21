@@ -13,6 +13,7 @@ use App\Filament\Traits\FormHelperTrait;
 use App\Filament\Traits\HasTranslatedLabels;
 use App\Models\User;
 use App\Providers\Filament\AdminPanelProvider;
+use App\Rules\PublicHttpUrl;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -239,6 +240,9 @@ class UserResource extends Resource
                 TextInput::make('webhook_url')
                     ->label(__('Webhook URL'))
                     ->url()
+                    // Any user can set this, so it must not point the server at an internal host.
+                    // SCRAPER_ALLOW_PRIVATE_HOSTS does not change this.
+                    ->rule(new PublicHttpUrl(allowPrivateHosts: false))
                     ->placeholder('https://discord.com/api/webhooks/...')
                     ->hintIcon(Icons::Help->value, __('Your own Discord channel webhook. Leave blank to use the default from settings.')),
             ]

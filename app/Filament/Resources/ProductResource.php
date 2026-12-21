@@ -182,7 +182,7 @@ class ProductResource extends Resource
                 Hidden::make('user_id')
                     ->default(auth()->id()),
             ])
-            ->createOptionUsing(fn (array $data) => Tag::create($data)->id)
+            ->createOptionUsing(fn (array $data) => Tag::create([...$data, 'user_id' => auth()->id()])->id)
             ->placeholder(__('Search tags or create new...'))
             ->noSearchResultsMessage(__('No tags found'));
     }
@@ -239,7 +239,7 @@ class ProductResource extends Resource
                                         Hidden::make('user_id')
                                             ->default(auth()->id()),
                                     ])
-                                    ->createOptionUsing(fn (array $data) => Tag::create($data)->id)
+                                    ->createOptionUsing(fn (array $data) => Tag::create([...$data, 'user_id' => auth()->id()])->id)
                                     ->getOptionLabelsUsing(fn (array $values): array => Tag::whereIn('id', $values)
                                         ->where('user_id', auth()->id())
                                         ->pluck('name', 'id')
@@ -425,7 +425,7 @@ class ProductResource extends Resource
                         }
                     }),
                 SelectFilter::make('tags')
-                    ->relationship('tags', 'name')
+                    ->relationship('tags', 'name', fn (Builder $query): Builder => $query->where('tags.user_id', auth()->id()))
                     ->label(__('Tags'))
                     ->multiple()
                     ->native(false),

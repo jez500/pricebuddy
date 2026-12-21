@@ -18,6 +18,12 @@ class NotificationsHelper
 
     public static ?array $userSettings = null;
 
+    /**
+     * True while sendTest() runs. A channel can then report a failed delivery that
+     * it only logs for a normal alert.
+     */
+    protected static bool $sendingTest = false;
+
     public static function getServices(): Collection
     {
         return collect(SettingsHelper::getSetting(self::NOTIFICATION_SERVICES_KEY, []))
@@ -96,15 +102,24 @@ class NotificationsHelper
                 continue;
             }
 
+            self::$sendingTest = true;
+
             try {
                 $user->notifyNow($notification, [$service['channel']]);
                 $results[$serviceName] = null;
             } catch (Throwable $e) {
                 $results[$serviceName] = $e->getMessage();
+            } finally {
+                self::$sendingTest = false;
             }
         }
 
         return $results;
+    }
+
+    public static function isSendingTest(): bool
+    {
+        return self::$sendingTest;
     }
 
     /**
@@ -116,7 +131,7 @@ class NotificationsHelper
         return match ($serviceName) {
             NotificationMethods::Discord->value => empty(DiscordChannel::getSettings($user)['webhook_url'] ?? null)
                 ? __('No Discord webhook URL is set')
-                : null,
+                : DiscordChannel::userWebhookError($user),
             NotificationMethods::Telegram->value => empty(TelegramChannel::getSettings($user)['bot_token'] ?? null)
                 || empty(TelegramChannel::getSettings($user)['chat_id'] ?? null)
                 ? __('The Telegram bot token or chat ID is not set')

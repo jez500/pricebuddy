@@ -3,6 +3,8 @@
 namespace App\Services\Scrapers;
 
 use App\Exceptions\UnsafeUrlException;
+use Illuminate\Support\Facades\Cache;
+use Jez500\WebScraperForLaravel\Drivers\WebScraperDriverInterface;
 use Jez500\WebScraperForLaravel\WebScraperApi;
 
 /**
@@ -11,10 +13,16 @@ use Jez500\WebScraperForLaravel\WebScraperApi;
  * place of WebScraperApi.
  *
  * The browser in the scraper service follows redirects and does its own DNS
- * lookups, so this check covers only the URL that the app sends.
+ * lookups. So GuardedApiDriver also checks the page that the browser ended on,
+ * and discards its content when that page is not public.
  */
 class GuardedWebScraperApi extends WebScraperApi
 {
+    public function __construct(?WebScraperDriverInterface $driver = null)
+    {
+        parent::__construct($driver ?? resolve(GuardedApiDriver::class));
+    }
+
     public function get(): self
     {
         try {
@@ -32,6 +40,23 @@ class GuardedWebScraperApi extends WebScraperApi
 
         parent::get();
 
+        // The package caches the empty body of a failed fetch, so later calls would
+        // get an empty page with no error until the cache expires. Drop it.
+        if ($this->useCache && $this->body === '' && $this->errors !== []) {
+            Cache::forget($this->getCacheKey($this->url));
+        }
+
         return $this;
+    }
+
+    /**
+     * The package merges the scraper options last, so a `url` option would replace
+     * the URL that get() checked. Put the checked URL back after the merge.
+     *
+     * @return array<string, mixed>
+     */
+    public function getRequestParams(): array
+    {
+        return array_merge(parent::getRequestParams(), ['url' => $this->url]);
     }
 }

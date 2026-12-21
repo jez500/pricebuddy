@@ -14,6 +14,11 @@ use Illuminate\Contracts\Validation\ValidationRule;
  */
 class PublicHttpUrl implements ValidationRule
 {
+    /**
+     * @param  ?bool  $allowPrivateHosts  Null uses the scraper setting. False always refuses private hosts.
+     */
+    public function __construct(protected ?bool $allowPrivateHosts = null) {}
+
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! is_string($value)) {
@@ -23,7 +28,7 @@ class PublicHttpUrl implements ValidationRule
         }
 
         try {
-            resolve(PublicUrlGuard::class)->assertPublic($value);
+            resolve(PublicUrlGuard::class)->assertPublic($value, $this->allowPrivateHosts);
         } catch (UnsafeUrlException $e) {
             $fail(self::message($e));
         }

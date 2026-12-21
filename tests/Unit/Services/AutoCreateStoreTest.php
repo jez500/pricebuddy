@@ -14,6 +14,11 @@ class AutoCreateStoreTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * The loose "a $ followed by digits" price regex from config/price_buddy.php.
+     */
+    protected const string LOOSE_DOLLAR_REGEX = '~<!--[^-]*+(?:-(?!->)[^-]*+)*+-->(*SKIP)(*FAIL)|<(?i:script)(?=[\s/>])[^>]*+>[^<]*+(?:<(?!/(?i:script)\s*+>)[^<]*+)*+</(?i:script)\s*+>(*SKIP)(*FAIL)|\b(?i:on[a-z]++)\s*+=\s*+(?:"[^"]*+"|\'[^\']*+\')(*SKIP)(*FAIL)|(?<![a-z0-9_.$=\[])\$([\d,]++(\.\d{2})?+)~';
+
     protected string $testUrl = 'http://example.com?product=1';
 
     protected string $html = '';
@@ -152,7 +157,7 @@ class AutoCreateStoreTest extends TestCase
             ],
             'price' => [
                 'type' => 'regex',
-                'value' => '~\$([\d,]+(\.\d{2})?)~',
+                'value' => self::LOOSE_DOLLAR_REGEX,
                 'data' => '35.00',
             ],
             'image' => [
@@ -176,7 +181,7 @@ class AutoCreateStoreTest extends TestCase
             ],
             'price' => [
                 'type' => 'regex',
-                'value' => '~\$([\d,]+(\.\d{2})?)~',
+                'value' => self::LOOSE_DOLLAR_REGEX,
                 'data' => '35.00',
             ],
             'image' => [
@@ -209,6 +214,99 @@ class AutoCreateStoreTest extends TestCase
                 'data' => 'http://localhost/my-image.jpg',
             ],
         ], $autoCreateStore->strategyParse());
+    }
+
+    public function test_rule_parse_unstructured_regex_ignores_javascript_backreferences()
+    {
+        $this->fakeResponse('unstructured-regex-js-backrefs');
+        $autoCreateStore = new AutoCreateStore($this->testUrl, $this->html);
+
+        $this->assertEquals([
+            'type' => 'regex',
+            'value' => self::LOOSE_DOLLAR_REGEX,
+            'data' => 59.79,
+        ], data_get($autoCreateStore->strategyParse(), 'price'));
+    }
+
+    public function test_detect_fails_when_only_javascript_backreferences_look_like_prices()
+    {
+        $this->fakeResponse('unstructured-regex-js-backrefs-no-price');
+        $autoCreateStore = (new AutoCreateStore($this->testUrl, $this->html))->setLogErrors(false);
+
+        $this->assertNull($autoCreateStore->detect());
+    }
+
+    #[DataProvider('loosePriceRegexProvider')]
+    public function test_loose_price_regex(string $text, ?string $expected)
+    {
+        $this->assertContains(self::LOOSE_DOLLAR_REGEX, config('price_buddy.auto_create_store_strategies.price.regex'));
+
+        preg_match(self::LOOSE_DOLLAR_REGEX, $text, $matches);
+
+        $this->assertSame($expected, $matches[1] ?? null);
+    }
+
+    /**
+     * The regex must skip a large script without using up the PCRE backtrack limit.
+     */
+    public function test_loose_price_regex_skips_a_large_script(): void
+    {
+        $limit = ini_get('pcre.backtrack_limit');
+        ini_set('pcre.backtrack_limit', '1000000');
+
+        try {
+            $html = '<script>var data="'.str_repeat('a', 1100000).'";</script><p>Only $35 today</p>';
+
+            $this->assertSame(1, preg_match(self::LOOSE_DOLLAR_REGEX, $html, $matches));
+            $this->assertSame('35', $matches[1]);
+        } finally {
+            ini_set('pcre.backtrack_limit', (string) $limit);
+        }
+    }
+
+    public static function loosePriceRegexProvider(): array
+    {
+        return [
+            'plain' => ['price $35 today', '35'],
+            'decimals' => ['only $59.79', '59.79'],
+            'thousands' => ['now $3,924.80', '3,924.80'],
+            'currency prefix' => ['AU$59.79', '59.79'],
+            'two letter prefix' => ['US$1,299.00', '1,299.00'],
+            'start of string' => ['$12.50', '12.50'],
+            'after tag' => ['<b>$9.99</b>', '9.99'],
+            'end of sentence' => ['costs $59.', '59'],
+            'currency suffix' => ['$20AUD', '20'],
+            'price before html entity' => ['only $35&nbsp;today', '35'],
+            'quoted value is read whole' => ['"AU$59.79"', '59.79'],
+            'quoted price in html text' => ['WidgetOnly "$35" today', '35'],
+            'single quoted price in html text' => ["only '\$1,299.00' now", '1,299.00'],
+            'quoted one digit price in html text' => ['<p>Only "$9" today</p>', '9'],
+            'quoted price after a colon' => ['Today: "$35"', '35'],
+            'quoted price in brackets' => ['Only ("$35") today', '35'],
+            'quoted price after a comma' => ['Today, "$35" only', '35'],
+            'regexp property outside a script' => ['return RegExp.$2;', null],
+            'variable outside a script' => ['var a$1 = 2;', null],
+            'query string outside a script' => ['?a=$1&b', null],
+            'regexp index' => ['<script>decodeURIComponent(RegExp["$1"])</script>', null],
+            'replacement string' => ['<script>s.replace(re, "$1" + o)</script>', null],
+            'single quoted replacement' => ["<script>s.replace(re, '\$1' + o)</script>", null],
+            'quoted one digit back-reference' => ['<script>x = "$9";</script>', null],
+            'two digit replacement' => ['<script>s.replace(re, "$10")</script>', null],
+            'two digit replacement after two spaces' => ['<script>s.replace(re,  "$10")</script>', null],
+            'grouped replacement' => ['<script>s.replace(re, ("$10"));</script>', null],
+            'replacement with concat' => ['<script>s.replace(re, "$10".concat(suffix))</script>', null],
+            'replacement before a comment' => ['<script>s.replace(re, "$10"/*replacement*/)</script>', null],
+            'script with attributes' => ['<script type="text/javascript" defer>s.replace(re, "$1")</script>', null],
+            'upper case script tag' => ['<SCRIPT>s.replace(re, "$1")</SCRIPT>', null],
+            'script over several lines' => ["<script>\nvar a = 1;\ns.replace(re, \"\$12\");\n</script>", null],
+            'price after a script' => ['<script>s.replace(re, ("$10"));</script><p>Only AU$59.79 today</p>', '59.79'],
+            'price between two scripts' => ['<script>a("$1")</script><p>"$35"</p><script>b("$2")</script>', '35'],
+            'inline event handler' => ['<button onclick="s.replace(re, \'$1\')">Buy</button><p>Only $35</p>', '35'],
+            'single quoted inline event handler' => ["<a onmouseover='x(\"\$10\")'>Go</a>", null],
+            'price attribute' => ['<span data-price="$35"></span>', '35'],
+            'script tag in a comment' => ['<!-- <script> --><p>Only $35</p><script>a("$1")</script>', '35'],
+            'tag name that starts with script' => ['<script-data>Only $35</script-data><script>a("$1")</script>', '35'],
+        ];
     }
 
     public function test_rule_parse_unstructured_store_amazon()

@@ -6,8 +6,9 @@ An admin can create users on the **Users** page (**System > Users**). You can al
 
 ## Initial user
 
-If you set the environment variable `APP_USER_EMAIL` and `APP_USER_PASSWORD` 
-when running the docker container, a user will be created with those credentials.
+On the first start, PriceBuddy creates a user with the email in `APP_USER_EMAIL`.
+The password is `APP_USER_PASSWORD`. If that variable is empty, or is `admin`, PriceBuddy
+makes a random password and prints it in the container log.
 This initial user is created with the **Admin** role so they can access the
 [settings](/settings.html) and manage other users.
 

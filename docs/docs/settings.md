@@ -139,7 +139,8 @@ their own chat ID in their account settings. Use the **Test bot token** button t
 verify the token is valid.
 
 **Discord** - Optionally configure a default channel webhook URL. Each user can
-override this with their own webhook in their account settings. Use the **Test**
+override this with their own webhook in their account settings. A user's own webhook
+must be on a public host. The default webhook can be on your own network. Use the **Test**
 button to send a sample message. Product alerts include the product thumbnail when
 available, the store, availability, and links to the listing and price history.
 Price alerts show the latest and previous prices, the change, and any configured

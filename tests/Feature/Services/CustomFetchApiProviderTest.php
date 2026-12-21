@@ -126,7 +126,7 @@ class CustomFetchApiProviderTest extends TestCase
 
         Livewire::test(ScraperProviderList::class)
             ->mountAction('addProvider')
-            ->assertMountedActionModalSee('Custom fetch API');
+            ->assertSee('Custom fetch API');
 
         Livewire::test(ScraperProviderList::class)
             ->callAction('create', data: [
@@ -164,7 +164,7 @@ class CustomFetchApiProviderTest extends TestCase
 
         Livewire::test(ScraperProviderList::class)
             ->mountAction('edit', ['id' => $instance->id])
-            ->assertMountedActionModalSee('Only for "Basic auth, user and password". Leave blank to keep the current key.');
+            ->assertSee('Only for "Basic auth, user and password". Leave blank to keep the current key.');
     }
 
     public function test_custom_fetch_api_is_not_configured_without_an_endpoint(): void

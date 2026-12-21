@@ -187,6 +187,31 @@ class TestNotificationActionTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_reports_a_user_discord_webhook_on_an_internal_host_as_failed(): void
+    {
+        Http::preventStrayRequests();
+
+        NotificationsHelper::setSetting(NotificationMethods::Discord, value: ['enabled' => true]);
+        $this->user->update(['settings' => array_merge($this->user->settings ?? [], [
+            'notifications' => [
+                NotificationMethods::Mail->value => ['enabled' => false],
+                // Saved before the form checked the host.
+                NotificationMethods::Discord->value => ['enabled' => true, 'webhook_url' => 'http://127.0.0.1:9000/hook'],
+            ],
+        ])]);
+        NotificationsHelper::$userSettings = null;
+
+        Livewire::test(ProductNotifications::class, ['record' => $this->product])
+            ->callAction('testNotification', arguments: ['type' => 'price'])
+            ->assertNotified('Test notification failed');
+
+        Http::assertNothingSent();
+        $this->assertSame(
+            'The Webhook URL must not point to an internal or reserved host.',
+            NotificationsHelper::sendTest($this->user, new PriceAlertNotification($this->product->urls()->first()))['discord'] ?? null
+        );
+    }
+
     public function test_lists_the_alerts_set_on_the_product_with_a_test_button(): void
     {
         $this->product->update([

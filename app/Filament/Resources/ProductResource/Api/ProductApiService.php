@@ -6,11 +6,13 @@ use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\ProductResource\Api\Handlers\AddUrlsHandler;
 use App\Filament\Resources\ProductResource\Api\Handlers\CreateHandler;
 use App\Filament\Resources\ProductResource\Api\Handlers\DeleteHandler;
+use App\Filament\Resources\ProductResource\Api\Handlers\DeleteUrlHandler;
 use App\Filament\Resources\ProductResource\Api\Handlers\DetachTagHandler;
 use App\Filament\Resources\ProductResource\Api\Handlers\DetailHandler;
 use App\Filament\Resources\ProductResource\Api\Handlers\PaginationHandler;
 use App\Filament\Resources\ProductResource\Api\Handlers\SyncTagsHandler;
 use App\Filament\Resources\ProductResource\Api\Handlers\UpdateHandler;
+use App\Filament\Resources\ProductResource\Api\Handlers\UpdateUrlHandler;
 use Rupadana\ApiService\ApiService;
 
 class ProductApiService extends ApiService
@@ -26,6 +28,8 @@ class ProductApiService extends ApiService
             PaginationHandler::class,
             DetailHandler::class,
             AddUrlsHandler::class,
+            UpdateUrlHandler::class,
+            DeleteUrlHandler::class,
             SyncTagsHandler::class,
             DetachTagHandler::class,
         ];
