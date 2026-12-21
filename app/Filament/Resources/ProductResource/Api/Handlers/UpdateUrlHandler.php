@@ -43,7 +43,8 @@ class UpdateUrlHandler extends Handlers
      * least one of the two is required.
      *
      * The update is synchronous: a changed `url` scrapes the new page before the
-     * response is sent, which can take up to 30 seconds. A failed URL change saves
+     * response is sent. The scrape can retry, and finding the store can send more
+     * requests, so the request can take more than 30 seconds. A failed URL change saves
      * nothing, not even a sent `price_factor`: a page that cannot be resolved, or
      * that no longer lists the stored variant, returns a 422 on `url` and leaves
      * the listing exactly as it was. A sent

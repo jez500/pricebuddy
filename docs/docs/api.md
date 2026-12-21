@@ -151,8 +151,9 @@ both; at least one of the two is required.
 Unlike `POST /api/products/{id}/urls`, which queues its scrapes, the update is
 synchronous:
 
-- A changed `url` scrapes the new page before the response is sent, so the
-  request can take up to 30 seconds.
+- A changed `url` scrapes the new page before the response is sent. The scrape
+  can retry, and finding the store can send more requests, so the request can take
+  more than 30 seconds. Set a long client timeout.
 - If the new page cannot be resolved to a store or a price — or it no longer
   lists the [variant](/products.html#variants) the listing tracks — the response
   is `422` on `url` with `Unable to resolve a store or price for this URL`, and
