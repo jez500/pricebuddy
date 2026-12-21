@@ -14,6 +14,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 /**
  * Sends notifications to a Discord channel via an incoming webhook.
@@ -74,6 +75,12 @@ class DiscordChannel
             ]);
 
             return;
+        }
+
+        // A guarded send does not follow redirects, so a redirect means that Discord
+        // did not get the message. throw() ignores a 3xx status.
+        if ($isUserWebhook && $response->redirect()) {
+            throw new RuntimeException(__('The webhook URL redirected to another address. Use the final webhook URL.'));
         }
 
         $response->throw();

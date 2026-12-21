@@ -1029,6 +1029,7 @@
     "The URL of the product page. Its domain must match a store. Under More settings, PriceBuddy can also create a store": "L'URL de la page du produit. Son domaine doit correspondre à une boutique. Dans Plus de paramètres, PriceBuddy peut aussi créer une boutique",
     "The URL to scrape": "L'URL à récupérer",
     "The URL to search for products, substitute :search_term for the search term": "L'URL de recherche de produits ; remplacez le terme de recherche par :search_term",
+    "The webhook URL redirected to another address. Use the final webhook URL.": "L'URL du webhook a redirigé vers une autre adresse. Utilisez l'URL finale du webhook.",
     "The whole response is JSON, eg a store API.": "Toute la réponse est en JSON, par ex. une API de boutique.",
     "These listings use different currencies, so they are not ranked.": "Ces offres utilisent des devises différentes, elles ne sont donc pas classées.",
     "This install has no scraper provider :provider of type :type. The store was imported with the default scraper service. Ask an admin to pick a provider.": "Cette installation n'a pas de fournisseur de récupération :provider de type :type. La boutique a été importée avec le service de récupération par défaut. Demandez à un administrateur de choisir un fournisseur.",

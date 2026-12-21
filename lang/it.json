@@ -877,6 +877,7 @@
     "The URL of the product page. Its domain must match a store. Under More settings, PriceBuddy can also create a store": "L'URL della pagina del prodotto. Il dominio deve corrispondere a un negozio. In \"Altre impostazioni\" PriceBuddy può anche creare il negozio",
     "The URL to scrape": "L'URL da leggere",
     "The URL to search for products, substitute :search_term for the search term": "L'URL per cercare i prodotti: scrivi :search_term al posto del testo cercato",
+    "The webhook URL redirected to another address. Use the final webhook URL.": "L'URL del webhook ha reindirizzato a un altro indirizzo. Usa l'URL finale del webhook.",
     "The whole response is JSON, eg a store API.": "L'intera risposta è JSON, es. l'API di un negozio.",
     "These listings use different currencies, so they are not ranked.": "Queste offerte usano valute diverse e non vengono classificate.",
     "This is slow if you have a large price history.": "Può essere lento se lo storico prezzi è grande.",

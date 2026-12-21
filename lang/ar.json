@@ -877,6 +877,7 @@
     "The URL of the product page. Its domain must match a store. Under More settings, PriceBuddy can also create a store": "رابط صفحة المنتج. يجب أن يطابق نطاقه متجرًا. ضمن «إعدادات أخرى»، يستطيع PriceBuddy أيضًا إنشاء متجر",
     "The URL to scrape": "الرابط المراد جلبه",
     "The URL to search for products, substitute :search_term for the search term": "رابط البحث عن المنتجات، استخدم :search_term مكان عبارة البحث",
+    "The webhook URL redirected to another address. Use the final webhook URL.": "أعاد رابط Webhook التوجيه إلى عنوان آخر. استخدم رابط Webhook النهائي.",
     "The whole response is JSON, eg a store API.": "الاستجابة كلها JSON، مثل واجهة API لمتجر.",
     "These listings use different currencies, so they are not ranked.": "تستخدم هذه العروض عملات مختلفة، لذا لا تُرتَّب.",
     "This is slow if you have a large price history.": "هذا بطيء إذا كان لديك سجل أسعار كبير.",

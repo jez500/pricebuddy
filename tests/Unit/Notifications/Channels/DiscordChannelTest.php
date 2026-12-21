@@ -207,6 +207,30 @@ class DiscordChannelTest extends TestCase
     }
 
     /**
+     * The channel does not follow a redirect from a user webhook, so the message
+     * is not delivered. A test notification must report that as a failure.
+     */
+    public function test_a_redirect_from_a_user_webhook_is_a_failed_send(): void
+    {
+        $this->fakeHostResolution(['discord.com' => ['162.159.137.232']]);
+        NotificationsHelper::setSetting(NotificationMethods::Discord, value: ['enabled' => true]);
+        $user = User::factory()->withNotificationSettings([
+            NotificationMethods::Discord->value => ['enabled' => true, 'webhook_url' => 'https://discord.com/api/webhooks/mine'],
+        ])->createOne();
+        $product = Product::factory()->addUrlsAndPrices()->create();
+
+        Http::fake(['discord.com/*' => Http::response('', 307, ['Location' => 'http://127.0.0.1/hook'])]);
+
+        $results = NotificationsHelper::sendTest($user, new PriceAlertNotification($product->urls()->first()));
+
+        Http::assertSentCount(1);
+        $this->assertSame(
+            __('The webhook URL redirected to another address. Use the final webhook URL.'),
+            $results[NotificationMethods::Discord->value] ?? null,
+        );
+    }
+
+    /**
      * Only an admin can set the default webhook, so it may point at a relay on the
      * admin's own network.
      */
