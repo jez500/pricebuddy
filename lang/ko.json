@@ -877,6 +877,7 @@
     "The URL of the product page. Its domain must match a store. Under More settings, PriceBuddy can also create a store": "상품 페이지의 URL입니다. 도메인이 스토어와 일치해야 합니다. 추가 설정에서 PriceBuddy가 스토어를 만들 수도 있습니다",
     "The URL to scrape": "스크래핑할 URL",
     "The URL to search for products, substitute :search_term for the search term": "상품을 검색할 URL입니다. 검색어 자리에 :search_term을 넣으세요",
+    "The webhook URL redirected to another address. Use the final webhook URL.": "웹훅 URL이 다른 주소로 리디렉션되었습니다. 최종 웹훅 URL을 사용하세요.",
     "The whole response is JSON, eg a store API.": "응답 전체가 JSON입니다(예: 스토어 API).",
     "These listings use different currencies, so they are not ranked.": "이 판매처들은 통화가 달라 순위를 매기지 않습니다.",
     "This is slow if you have a large price history.": "가격 기록이 많으면 느릴 수 있습니다.",
