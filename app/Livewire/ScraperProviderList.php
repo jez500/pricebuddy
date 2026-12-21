@@ -37,6 +37,16 @@ class ScraperProviderList extends Component implements HasActions, HasForms
     }
 
     /**
+     * The view teleports the action modals to the body, outside this component's
+     * root element. Filament looks for a partial only inside the root, so a
+     * partial render would not open a modal. A full render updates the teleport.
+     */
+    public function hydrate(): void
+    {
+        $this->forceRender();
+    }
+
+    /**
      * @return list<array{id: int, key: string, name: string, typeLabel: string, summary: ?string, monogram: string, colour: string, enabled: bool, storeCount: int, problem: ?string}>
      */
     #[Computed]

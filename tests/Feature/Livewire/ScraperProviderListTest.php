@@ -37,6 +37,22 @@ class ScraperProviderListTest extends TestCase
             ->assertSeeHtmlInOrder(['class="pb-providers__tile"', $editCall, 'class="pb-providers__name"', $editCall]);
     }
 
+    /**
+     * The view teleports the modals to the body. Filament updates a partial only
+     * inside the component, so the modal must come with a full render.
+     */
+    public function test_mounting_an_action_renders_the_whole_component(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        $component = Livewire::test(ScraperProviderList::class)
+            ->call('mountAction', 'addProvider')
+            ->assertSee(__('Add a scraper provider'));
+
+        $this->assertNotEmpty($component->effects['html'] ?? null);
+        $this->assertEmpty($component->effects['partials'] ?? []);
+    }
+
     public function test_shows_the_empty_state(): void
     {
         $this->actingAs(User::factory()->admin()->create());
@@ -63,7 +79,7 @@ class ScraperProviderListTest extends TestCase
 
         Livewire::test(ScraperProviderList::class)
             ->mountAction('delete', ['id' => $instance->id])
-            ->assertMountedActionModalSee('Used by 1 store. Move it to another provider first.')
+            ->assertSee('Used by 1 store. Move it to another provider first.')
             ->callMountedAction();
 
         $this->assertModelExists($instance);
