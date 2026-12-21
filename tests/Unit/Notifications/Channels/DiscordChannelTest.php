@@ -3,6 +3,8 @@
 namespace Tests\Unit\Notifications\Channels;
 
 use App\Enums\NotificationMethods;
+use App\Events\PriceCreatedEvent;
+use App\Listeners\PriceCreatedListener;
 use App\Models\Product;
 use App\Models\User;
 use App\Notifications\Channels\DiscordChannel;
@@ -10,8 +12,10 @@ use App\Notifications\PriceAlertNotification;
 use App\Notifications\StockAlertNotification;
 use App\Rules\PublicHttpUrl;
 use App\Services\Helpers\NotificationsHelper;
+use App\Services\Scrapers\HostResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
@@ -251,6 +255,61 @@ class DiscordChannelTest extends TestCase
 
         Http::assertSentCount(1);
         $this->assertSame(1, $user->notifications()->count());
+    }
+
+    /**
+     * A price alert from the listener still reaches the database channel and is
+     * marked as notified when the user webhook answers with a redirect.
+     */
+    public function test_the_price_listener_marks_a_price_notified_after_a_webhook_redirect(): void
+    {
+        $this->fakeHostResolution(['discord.com' => ['162.159.137.232']]);
+        NotificationsHelper::setSetting(NotificationMethods::Discord, value: ['enabled' => true]);
+        $user = User::factory()->withNotificationSettings([
+            NotificationMethods::Discord->value => ['enabled' => true, 'webhook_url' => 'https://discord.com/api/webhooks/mine'],
+        ])->createOne();
+        $product = Event::fakeFor(fn () => Product::factory()->addUrlsAndPrices()->createOne(['user_id' => $user->getKey()]), [PriceCreatedEvent::class]);
+        $product->update(['notify_price' => 100000]);
+        $price = $product->urls()->first()->prices()->latest('id')->firstOrFail();
+        $price->update(['notified' => false]);
+
+        Http::fake(['discord.com/*' => Http::response('', 307, ['Location' => 'http://127.0.0.1/hook'])]);
+
+        (new PriceCreatedListener)->handle(new PriceCreatedEvent($price));
+
+        Http::assertSentCount(1);
+        $this->assertTrue($price->fresh()->notified);
+        $this->assertSame(1, $user->notifications()->count());
+    }
+
+    /**
+     * The test checks the webhook before it sends. If DNS answers differently at
+     * send time, the channel refuses the webhook, and the test must report that.
+     */
+    public function test_a_send_time_refusal_is_reported_by_a_test_notification(): void
+    {
+        $this->app->instance(HostResolver::class, new class extends HostResolver
+        {
+            protected int $calls = 0;
+
+            public function resolve(string $host): array
+            {
+                return ++$this->calls === 1 ? ['162.159.137.232'] : ['10.0.0.5'];
+            }
+        });
+        NotificationsHelper::setSetting(NotificationMethods::Discord, value: ['enabled' => true]);
+        $user = User::factory()->withNotificationSettings([
+            NotificationMethods::Discord->value => ['enabled' => true, 'webhook_url' => 'https://discord.com/api/webhooks/mine'],
+        ])->createOne();
+        $product = Product::factory()->addUrlsAndPrices()->create();
+
+        $results = NotificationsHelper::sendTest($user, new PriceAlertNotification($product->urls()->first()));
+
+        Http::assertNothingSent();
+        $this->assertSame(
+            str_replace(':attribute', __('Webhook URL'), __('The :attribute must not point to an internal or reserved host.')),
+            $results[NotificationMethods::Discord->value] ?? null,
+        );
     }
 
     /**

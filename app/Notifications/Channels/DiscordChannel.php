@@ -69,6 +69,11 @@ class DiscordChannel
                 guarded: $isUserWebhook,
             );
         } catch (UnsafeUrlException $e) {
+            // A test checks the webhook first, but DNS can answer differently at send time.
+            if (NotificationsHelper::isSendingTest()) {
+                throw new RuntimeException(str_replace(':attribute', __('Webhook URL'), PublicHttpUrl::message($e)), previous: $e);
+            }
+
             logger()->warning('Refused to send a Discord notification', [
                 'user_id' => $notifiable->getKey(),
                 'reason' => $e->reason,
