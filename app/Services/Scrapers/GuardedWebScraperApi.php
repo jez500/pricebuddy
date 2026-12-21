@@ -3,6 +3,7 @@
 namespace App\Services\Scrapers;
 
 use App\Exceptions\UnsafeUrlException;
+use Illuminate\Support\Facades\Cache;
 use Jez500\WebScraperForLaravel\Drivers\WebScraperDriverInterface;
 use Jez500\WebScraperForLaravel\WebScraperApi;
 
@@ -38,6 +39,12 @@ class GuardedWebScraperApi extends WebScraperApi
         }
 
         parent::get();
+
+        // The package caches the empty body of a failed fetch, so later calls would
+        // get an empty page with no error until the cache expires. Drop it.
+        if ($this->useCache && $this->body === '' && $this->errors !== []) {
+            Cache::forget($this->getCacheKey($this->url));
+        }
 
         return $this;
     }

@@ -102,6 +102,21 @@ class ScrapeUrlSsrfGuardTest extends TestCase
         }
     }
 
+    public function test_a_refused_browser_scrape_is_not_cached(): void
+    {
+        $this->fakeHostResolution(['shop.example.com' => ['93.184.216.34']]);
+        $store = $this->makeStore('shop.example.com', ScraperService::Api);
+        Http::fake(['*' => Http::response(['url' => 'http://169.254.169.254/', 'fullContent' => self::PRODUCT_PAGE])]);
+
+        foreach ([1, 2] as $attempt) {
+            $result = ScrapeUrl::new('https://shop.example.com/product')->setMaxAttempts(1)->scrape(['store' => $store]);
+
+            $this->assertSame('URL points to an internal or reserved host', data_get($result, 'errors.0.message'), "Attempt {$attempt}");
+        }
+
+        Http::assertSentCount(2);
+    }
+
     public function test_browser_scrape_discards_a_page_when_the_service_does_not_report_the_final_url(): void
     {
         $this->fakeHostResolution(['shop.example.com' => ['93.184.216.34']]);
