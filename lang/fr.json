@@ -363,6 +363,7 @@
     "Fetch API": "API de récupération",
     "Fetch pages through ScraperAPI, with optional JavaScript rendering.": "Récupérer les pages via ScraperAPI, avec rendu JavaScript en option.",
     "Fetch pages through ScrapingBee, with optional JavaScript rendering and proxies.": "Récupérer les pages via ScrapingBee, avec rendu JavaScript et proxys en option.",
+    "Send public product URLs to Context.dev to fetch fresh HTML.": "Envoyer les URL publiques des produits à Context.dev pour obtenir le HTML à jour.",
     "Fetch pages through the Firecrawl scrape API.": "Récupérer les pages via l'API de récupération de Firecrawl.",
     "Fetch pages through the Scrapfly scrape API, with anti-bot bypass.": "Récupérer les pages via l'API de récupération de Scrapfly, avec contournement anti-bot.",
     "Fetch pages through the ZenRows universal scraper API.": "Récupérer les pages via l'API de récupération universelle de ZenRows.",

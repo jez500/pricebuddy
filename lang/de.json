@@ -1151,6 +1151,7 @@
     "Fetch pages through the ZenRows universal scraper API.": "Ruft Seiten über die universelle Scraper-API von ZenRows ab.",
     "Fetch pages through ScraperAPI, with optional JavaScript rendering.": "Ruft Seiten über ScraperAPI ab, optional mit JavaScript-Rendering.",
     "Fetch pages through the Scrapfly scrape API, with anti-bot bypass.": "Ruft Seiten über die Scrape-API von Scrapfly ab, mit Anti-Bot-Umgehung.",
+    "Send public product URLs to Context.dev to fetch fresh HTML.": "Öffentliche Produkt-URLs an Context.dev senden, um aktuelles HTML abzurufen.",
     "Fetch pages through the Firecrawl scrape API.": "Ruft Seiten über die Scrape-API von Firecrawl ab.",
     "Reads Amazon and Walmart products by ID.": "Liest Amazon- und Walmart-Produkte über ihre ID.",
     ":type. :description": ":type. :description",

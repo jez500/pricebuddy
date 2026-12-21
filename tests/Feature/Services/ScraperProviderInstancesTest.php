@@ -73,7 +73,7 @@ class ScraperProviderInstancesTest extends TestCase
         $registry = resolve(ScraperProviderRegistry::class);
 
         $this->assertSame(
-            ['custom_fetch_api', 'custom_proxy', 'scrapingbee', 'zenrows', 'scraperapi', 'scrapfly', 'firecrawl', 'scavio'],
+            ['custom_fetch_api', 'custom_proxy', 'scrapingbee', 'zenrows', 'scraperapi', 'scrapfly', 'firecrawl', 'contextdev', 'scavio'],
             array_keys($registry->types()),
         );
         $this->assertInstanceOf(CustomProxyProvider::class, $registry->type('custom_proxy'));

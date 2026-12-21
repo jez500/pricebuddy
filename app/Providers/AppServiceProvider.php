@@ -22,6 +22,7 @@ use App\Services\Helpers\QueueHelper;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\Oidc\OidcClaims;
 use App\Services\Scrapers\GuardedWebScraperApi;
+use App\Services\Scrapers\Providers\Presets\ContextDevProvider;
 use App\Services\Scrapers\Providers\Presets\CustomFetchApiProvider;
 use App\Services\Scrapers\Providers\Presets\CustomProxyProvider;
 use App\Services\Scrapers\Providers\Presets\FirecrawlProvider;
@@ -114,6 +115,7 @@ class AppServiceProvider extends ServiceProvider
             ScraperApiProvider::class,
             ScrapflyProvider::class,
             FirecrawlProvider::class,
+            ContextDevProvider::class,
             ScavioProvider::class,
         ] as $provider) {
             $registry->register($provider);

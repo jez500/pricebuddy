@@ -140,7 +140,7 @@ in a docker container with a rest api.
 Some sites block normal scrapers. An admin can connect a scraper provider and pick it
 for a store:
 
-- **Fetch APIs** - ScrapingBee, ZenRows, ScraperAPI, Scrapfly, Firecrawl, or your own
+- **Fetch APIs** - ScrapingBee, ZenRows, ScraperAPI, Scrapfly, Firecrawl, Context.dev, or your own
   service, such as a self-hosted FlareSolverr.
 - **Product APIs** - Scavio returns the product data for Amazon and Walmart products
   without a page.
