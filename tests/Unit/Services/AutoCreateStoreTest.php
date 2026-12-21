@@ -17,7 +17,7 @@ class AutoCreateStoreTest extends TestCase
     /**
      * The loose "a $ followed by digits" price regex from config/price_buddy.php.
      */
-    protected const string LOOSE_DOLLAR_REGEX = '~(?<![a-z0-9_.$=\[])\$(?!\d(?![\d,.])(?<=[\'"]\$\d)|\d[\'"]|\d\d[\'"](?=\s?[)+])(?<=,[\'"]\$\d\d[\'"]|,\s[\'"]\$\d\d[\'"]))([\d,]++(\.\d{2})?+)~';
+    protected const string LOOSE_DOLLAR_REGEX = '~<(?i:script)\b[^>]*+>(?s:.*?)</(?i:script)\s*+>(*SKIP)(*FAIL)|(?<![a-z0-9_.$=\[])\$([\d,]++(\.\d{2})?+)~';
 
     protected string $testUrl = 'http://example.com?product=1';
 
@@ -256,29 +256,33 @@ class AutoCreateStoreTest extends TestCase
             'two letter prefix' => ['US$1,299.00', '1,299.00'],
             'start of string' => ['$12.50', '12.50'],
             'after tag' => ['<b>$9.99</b>', '9.99'],
-            'regexp property' => ['return RegExp.$2;', null],
-            'regexp index' => ['decodeURIComponent(RegExp["$1"])', null],
-            'replacement string' => ['s.replace(re, "$1" + o)', null],
-            'single quoted replacement' => ["s.replace(re, '\$1' + o)", null],
-            'variable' => ['var a$1 = 2;', null],
             'end of sentence' => ['costs $59.', '59'],
             'currency suffix' => ['$20AUD', '20'],
-            'replacement after symbol' => ['s.replace(re, "=$2")', null],
-            'replacement after space' => ["s.replace(re, ' \$1')", null],
+            'price before html entity' => ['only $35&nbsp;today', '35'],
             'quoted value is read whole' => ['"AU$59.79"', '59.79'],
             'quoted price in html text' => ['WidgetOnly "$35" today', '35'],
             'single quoted price in html text' => ["only '\$1,299.00' now", '1,299.00'],
-            'quoted one digit back-reference' => ['x = "$9";', null],
-            'two digit replacement argument' => ['s.replace(re, "$10")', null],
-            'two digit replacement argument without space' => ["s.replace(re,'\$12')", null],
-            'two digit replacement before price' => ['s.replace(re, "$10"); Only AU$59.79 today', '59.79'],
-            'quoted two digit price after a colon' => ['Today: "$35"', '35'],
-            'two digit replacement before concatenation' => ['s.replace(re, "$10" + y)', null],
-            'quoted two digit price in brackets' => ['Only ("$35") today', '35'],
-            'quoted two digit price after a comma' => ['Today, "$35" only', '35'],
-            'replacement before ampersand' => ['s.replace(re, "=$2&")', null],
-            'query string replacement' => ['s.replace(re, "?a=$1&b")', null],
-            'price before html entity' => ['only $35&nbsp;today', '35'],
+            'quoted one digit price in html text' => ['<p>Only "$9" today</p>', '9'],
+            'quoted price after a colon' => ['Today: "$35"', '35'],
+            'quoted price in brackets' => ['Only ("$35") today', '35'],
+            'quoted price after a comma' => ['Today, "$35" only', '35'],
+            'regexp property outside a script' => ['return RegExp.$2;', null],
+            'variable outside a script' => ['var a$1 = 2;', null],
+            'query string outside a script' => ['?a=$1&b', null],
+            'regexp index' => ['<script>decodeURIComponent(RegExp["$1"])</script>', null],
+            'replacement string' => ['<script>s.replace(re, "$1" + o)</script>', null],
+            'single quoted replacement' => ["<script>s.replace(re, '\$1' + o)</script>", null],
+            'quoted one digit back-reference' => ['<script>x = "$9";</script>', null],
+            'two digit replacement' => ['<script>s.replace(re, "$10")</script>', null],
+            'two digit replacement after two spaces' => ['<script>s.replace(re,  "$10")</script>', null],
+            'grouped replacement' => ['<script>s.replace(re, ("$10"));</script>', null],
+            'replacement with concat' => ['<script>s.replace(re, "$10".concat(suffix))</script>', null],
+            'replacement before a comment' => ['<script>s.replace(re, "$10"/*replacement*/)</script>', null],
+            'script with attributes' => ['<script type="text/javascript" defer>s.replace(re, "$1")</script>', null],
+            'upper case script tag' => ['<SCRIPT>s.replace(re, "$1")</SCRIPT>', null],
+            'script over several lines' => ["<script>\nvar a = 1;\ns.replace(re, \"\$12\");\n</script>", null],
+            'price after a script' => ['<script>s.replace(re, ("$10"));</script><p>Only AU$59.79 today</p>', '59.79'],
+            'price between two scripts' => ['<script>a("$1")</script><p>"$35"</p><script>b("$2")</script>', '35'],
         ];
     }
 
