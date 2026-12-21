@@ -227,6 +227,33 @@ class ProductSourceSearchServiceTest extends TestCase
         $this->assertSame('https://example.com/p/1', $debug['items'][0]['url'] ?? null);
     }
 
+    public function test_a_failed_search_page_is_not_reused_or_cached(): void
+    {
+        $failed = $this->makeBodyFake('');
+        $failed->addError(['message' => 'Service unavailable', 'code' => 503]);
+
+        WebScraper::shouldReceive('make')->times(3)->andReturn($failed);
+        WebScraper::shouldReceive('http')->andReturnUsing(fn () => new WebScraperFake);
+
+        $source = ProductSource::factory()->create([
+            'extraction_strategy' => [
+                'list_container' => ['type' => 'selector', 'value' => '!.product-item'],
+                'product_title' => ['type' => 'selector', 'value' => 'h2.title'],
+                'product_url' => ['type' => 'selector', 'value' => 'a.product-link|href'],
+            ],
+        ]);
+
+        // getHtml() fails, so search() fetches again and logs the error, rather than
+        // reading the failed page.
+        $debug = $source->searchDebugData('laptop');
+
+        $this->assertSame('', $debug['html']);
+        $this->assertSame([], $debug['items']);
+
+        // The failed page was not cached, so a new request fetches again.
+        ProductSourceSearchService::new($source)->getHtml('laptop');
+    }
+
     public function test_api_scraper_receives_configured_endpoint(): void
     {
         config()->set('price_buddy.scraper_api_url', 'http://custom-scraper:3001');

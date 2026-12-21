@@ -139,17 +139,30 @@ class ProductSourceSearchService
 
     public function getHtml(string $query): ?string
     {
-        if (is_null($this->htmlMemoryCache)) {
-            // We cache the body response for 5 minutes to prevent multiple scrapes.
-            $this->htmlMemoryCache = cache()
-                ->remember(
-                    $this->htmlCacheKey($query),
-                    now()->addMinutes(5),
-                    fn () => $this->makeScraper($query)->get()->getBody()
-                );
+        if (! is_null($this->htmlMemoryCache)) {
+            return $this->htmlMemoryCache;
         }
 
-        return $this->htmlMemoryCache;
+        $cacheKey = $this->htmlCacheKey($query);
+        $cached = cache()->get($cacheKey);
+
+        if (is_string($cached) && $cached !== '') {
+            return $this->htmlMemoryCache = $cached;
+        }
+
+        $scraper = $this->makeScraper($query)->get();
+        $body = (string) $scraper->getBody();
+
+        // Keep only a good page. A failed fetch is not cached or reused, so getList()
+        // fetches again and logs the error, and a later request can recover.
+        if ($body === '' || $scraper->getErrors() !== []) {
+            return $body;
+        }
+
+        // Cache the page for 5 minutes to prevent multiple scrapes.
+        cache()->put($cacheKey, $body, now()->addMinutes(5));
+
+        return $this->htmlMemoryCache = $body;
     }
 
     protected function htmlCacheKey(string $query): string
