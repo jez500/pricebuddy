@@ -23,6 +23,8 @@ class GermanTranslationTest extends TestCase
         $this->assertSame('Bist du sicher, dass du das tun möchtest?', __('filament-actions::modal.confirmation', [], 'de'));
         $this->assertSame('Wähle eine Option', __('filament-forms::components.select.placeholder', [], 'de'));
         $this->assertSame('Melde dich an.', __('filament-panels::auth/pages/login.heading', [], 'de'));
+        $this->assertSame('Keine Optionen entsprechen deiner Suche.', __('filament-tables::table.columns.select.no_search_results_message', [], 'de'));
+        $this->assertSame('Du bist nicht berechtigt, 2 zu löschen.', __('filament-actions::delete.multiple.notifications.deleted_none.missing_authorization_failure_message', ['count' => 2], 'de'));
     }
 
     public function test_untouched_filament_strings_keep_their_translation(): void
