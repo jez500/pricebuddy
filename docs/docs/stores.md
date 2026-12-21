@@ -507,6 +507,7 @@ a new value to replace it.
 | Scrapfly | Fetch API | API key |
 | Firecrawl | Fetch API | API key |
 | Scavio | Product API | API key |
+| Asin | Product API, through a watchlist | API key |
 | Custom fetch API | Fetch API | Endpoint, and a key unless authentication is **None** |
 | Custom proxy | HTTP proxy | Host and port |
 
@@ -521,6 +522,29 @@ good scrape, check the vendor docs.
 the product data as JSON. It reads Amazon products on the Amazon marketplaces it
 serves, and products on walmart.com. A URL on any other site is not supported.
 See [Product API stores](#product-api-stores).
+
+**Asin** is a **product API** for Amazon that works through the watchlist of
+your Asin account. It reads Amazon products on amazon.com, .co.uk, .de, .fr,
+.it, .es, .ca, .co.jp, .com.br, .com.mx and .in. See [Asin](#asin).
+
+#### Asin
+
+[Asin](https://www.asin.dev) keeps a watchlist of Amazon products and checks
+each one on its own schedule. PriceBuddy uses that watchlist:
+
+- The first scrape of a product adds it to the watchlist and waits for Asin's
+  first check, up to 45 seconds. The default timeout is 60 seconds.
+- Asin then checks the product once a day, for 1 credit per check. Later scrapes
+  read the latest check and cost no credit, however often PriceBuddy scrapes.
+  A price can be up to a day old.
+- Asin sends drop alert emails by default, and each one costs credits.
+  PriceBuddy turns the alert off on every product it adds. A product you already
+  track in Asin keeps its own settings.
+- When a check did not go through, PriceBuddy shows why and saves no price: the
+  product is paused in Asin, the account has no credits or an unconfirmed email,
+  Amazon has no product for the ASIN, or the first check is still running.
+
+To stop the checks of a product, remove it from your Asin watchlist as well.
 
 #### Custom fetch API
 
