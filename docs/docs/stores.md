@@ -506,9 +506,20 @@ a new value to replace it.
 | ScraperAPI | Fetch API | API key |
 | Scrapfly | Fetch API | API key |
 | Firecrawl | Fetch API | API key |
+| Context.dev | Fetch API | API key |
 | Scavio | Product API | API key |
 | Custom fetch API | Fetch API | Endpoint, and a key unless authentication is **None** |
 | Custom proxy | HTTP proxy | Host and port |
+
+To try [Context.dev](https://docs.context.dev/api-reference/web-scraping/scrape),
+add a Context.dev instance under **Settings > Scraping > Scraper providers**,
+enter your [API key](https://www.context.dev/dashboard/api-keys), enable it and
+select it for one store. Use a public product URL without credentials, tokens
+or private query parameters. Context.dev receives the full URL and may charge
+for each request. The preset requests fresh HTML with `maxAgeMs` set to zero.
+PriceBuddy still uses its own cache and the store’s price and availability rules.
+Check the values against the page before enabling notifications. Switch the store
+back to its previous scraper before disabling or deleting the instance.
 
 A **fetch API** takes the product URL and returns the page HTML. PriceBuddy then
 reads the HTML with your store strategies, as it does for the other services.

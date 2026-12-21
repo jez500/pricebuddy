@@ -1151,6 +1151,7 @@
     "Fetch pages through the ZenRows universal scraper API.": "ZenRows 범용 스크래퍼 API를 통해 페이지를 가져옵니다.",
     "Fetch pages through ScraperAPI, with optional JavaScript rendering.": "ScraperAPI를 통해 페이지를 가져옵니다. JavaScript 렌더링을 선택적으로 사용할 수 있습니다.",
     "Fetch pages through the Scrapfly scrape API, with anti-bot bypass.": "Scrapfly 수집 API를 통해 페이지를 가져오며, 봇 차단 우회를 지원합니다.",
+    "Send public product URLs to Context.dev to fetch fresh HTML.": "공개 상품 URL을 Context.dev에 보내 최신 HTML을 가져옵니다.",
     "Fetch pages through the Firecrawl scrape API.": "Firecrawl 수집 API를 통해 페이지를 가져옵니다.",
     "Reads Amazon and Walmart products by ID.": "ID로 Amazon 및 Walmart 상품을 읽습니다.",
     ":type. :description": ":type. :description",
