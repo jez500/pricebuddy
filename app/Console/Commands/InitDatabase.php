@@ -90,9 +90,11 @@ class InitDatabase extends Command
      */
     public static function initialPassword(mixed $configured): string
     {
-        $configured = trim((string) $configured);
+        $configured = (string) $configured;
+        // Trim only to compare. A chosen password is used exactly as set.
+        $trimmed = trim($configured);
 
-        if ($configured === '' || strtolower($configured) === self::PUBLISHED_DEFAULT_PASSWORD) {
+        if ($trimmed === '' || strtolower($trimmed) === self::PUBLISHED_DEFAULT_PASSWORD) {
             return Str::password(24, symbols: false);
         }
 

@@ -165,6 +165,8 @@ class ConsoleCommandsTest extends TestCase
     public function test_the_initial_password_replaces_a_missing_or_published_default(): void
     {
         $this->assertSame('a-chosen-password', InitDatabase::initialPassword('a-chosen-password'));
+        // A chosen password is used exactly as set, spaces included.
+        $this->assertSame(' spaced pass ', InitDatabase::initialPassword(' spaced pass '));
 
         foreach ([null, '', '   ', 'admin', ' Admin '] as $configured) {
             $generated = InitDatabase::initialPassword($configured);
