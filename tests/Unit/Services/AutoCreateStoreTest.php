@@ -17,7 +17,7 @@ class AutoCreateStoreTest extends TestCase
     /**
      * The loose "a $ followed by digits" price regex from config/price_buddy.php.
      */
-    protected const string LOOSE_DOLLAR_REGEX = '~(?<![a-z0-9_.$=\[\'"])\$([\d,]++(\.\d{2})?+)(?![\'"])~';
+    protected const string LOOSE_DOLLAR_REGEX = '~(?<![a-z0-9_.$=\[])\$(?!\d(?![\d,.])(?<=[\'"]\$\d)|\d[\'"])([\d,]++(\.\d{2})?+)~';
 
     protected string $testUrl = 'http://example.com?product=1';
 
@@ -265,7 +265,10 @@ class AutoCreateStoreTest extends TestCase
             'currency suffix' => ['$20AUD', '20'],
             'replacement after symbol' => ['s.replace(re, "=$2")', null],
             'replacement after space' => ["s.replace(re, ' \$1')", null],
-            'quoted value is not shortened' => ['"AU$59.79"', null],
+            'quoted value is read whole' => ['"AU$59.79"', '59.79'],
+            'quoted price in html text' => ['WidgetOnly "$35" today', '35'],
+            'single quoted price in html text' => ["only '\$1,299.00' now", '1,299.00'],
+            'quoted one digit back-reference' => ['x = "$9";', null],
             'replacement before ampersand' => ['s.replace(re, "=$2&")', null],
             'query string replacement' => ['s.replace(re, "?a=$1&b")', null],
             'price before html entity' => ['only $35&nbsp;today', '35'],
