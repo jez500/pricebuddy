@@ -17,7 +17,7 @@ class AutoCreateStoreTest extends TestCase
     /**
      * The loose "a $ followed by digits" price regex from config/price_buddy.php.
      */
-    protected const string LOOSE_DOLLAR_REGEX = '~<(?i:script)\b[^>]*+>(?s:.*?)</(?i:script)\s*+>(*SKIP)(*FAIL)|(?<![a-z0-9_.$=\[])\$([\d,]++(\.\d{2})?+)~';
+    protected const string LOOSE_DOLLAR_REGEX = '~<!--[^-]*+(?:-(?!->)[^-]*+)*+-->(*SKIP)(*FAIL)|<(?i:script)(?=[\s/>])[^>]*+>[^<]*+(?:<(?!/(?i:script)\s*+>)[^<]*+)*+</(?i:script)\s*+>(*SKIP)(*FAIL)|\b(?i:on[a-z]++)\s*+=\s*+(?:"[^"]*+"|\'[^\']*+\')(*SKIP)(*FAIL)|(?<![a-z0-9_.$=\[])\$([\d,]++(\.\d{2})?+)~';
 
     protected string $testUrl = 'http://example.com?product=1';
 
@@ -246,6 +246,24 @@ class AutoCreateStoreTest extends TestCase
         $this->assertSame($expected, $matches[1] ?? null);
     }
 
+    /**
+     * The regex must skip a large script without using up the PCRE backtrack limit.
+     */
+    public function test_loose_price_regex_skips_a_large_script(): void
+    {
+        $limit = ini_get('pcre.backtrack_limit');
+        ini_set('pcre.backtrack_limit', '1000000');
+
+        try {
+            $html = '<script>var data="'.str_repeat('a', 1100000).'";</script><p>Only $35 today</p>';
+
+            $this->assertSame(1, preg_match(self::LOOSE_DOLLAR_REGEX, $html, $matches));
+            $this->assertSame('35', $matches[1]);
+        } finally {
+            ini_set('pcre.backtrack_limit', (string) $limit);
+        }
+    }
+
     public static function loosePriceRegexProvider(): array
     {
         return [
@@ -283,6 +301,11 @@ class AutoCreateStoreTest extends TestCase
             'script over several lines' => ["<script>\nvar a = 1;\ns.replace(re, \"\$12\");\n</script>", null],
             'price after a script' => ['<script>s.replace(re, ("$10"));</script><p>Only AU$59.79 today</p>', '59.79'],
             'price between two scripts' => ['<script>a("$1")</script><p>"$35"</p><script>b("$2")</script>', '35'],
+            'inline event handler' => ['<button onclick="s.replace(re, \'$1\')">Buy</button><p>Only $35</p>', '35'],
+            'single quoted inline event handler' => ["<a onmouseover='x(\"\$10\")'>Go</a>", null],
+            'price attribute' => ['<span data-price="$35"></span>', '35'],
+            'script tag in a comment' => ['<!-- <script> --><p>Only $35</p><script>a("$1")</script>', '35'],
+            'tag name that starts with script' => ['<script-data>Only $35</script-data><script>a("$1")</script>', '35'],
         ];
     }
 

@@ -109,7 +109,7 @@ return [
                 '~\"price\"\:\s?\"(.*?)\"~',                       // Something that looks like a price, in a json object, eg "price": "99.99"
                 '~\"price\"\:\s?(\d[\d,]*(?:\.\d{1,2})?)~',           // Unquoted price in a json object, eg "price": 99.99
                 '~>\$([\d,]+(\.\d{2})?)<~',                         // Something that looks like a price, in a tag, eg >$99.99< or >$3,924.80<
-                '~<(?i:script)\b[^>]*+>(?s:.*?)</(?i:script)\s*+>(*SKIP)(*FAIL)|(?<![a-z0-9_.$=\[])\$([\d,]++(\.\d{2})?+)~', // Something that looks like a price, not in a tag, eg $35, AU$59.79 or "$35". It skips <script> elements, so JS back-references such as "$1" do not match
+                '~<!--[^-]*+(?:-(?!->)[^-]*+)*+-->(*SKIP)(*FAIL)|<(?i:script)(?=[\s/>])[^>]*+>[^<]*+(?:<(?!/(?i:script)\s*+>)[^<]*+)*+</(?i:script)\s*+>(*SKIP)(*FAIL)|\b(?i:on[a-z]++)\s*+=\s*+(?:"[^"]*+"|\'[^\']*+\')(*SKIP)(*FAIL)|(?<![a-z0-9_.$=\[])\$([\d,]++(\.\d{2})?+)~', // Something that looks like a price, not in a tag, eg $35, AU$59.79 or "$35". It skips HTML comments, <script> elements and on* event handler attributes, so JS back-references such as "$1" do not match
                 '~₹\s*(\d[\d,]*(?:\.\d{2})?)~',                     // Indian Rupee: ₹99.00 or ₹1,999
                 '~(?<![A-Za-z0-9])Rs\.?\s*(\d[\d,]*(?:\.\d{2})?)~',    // Indian Rupee: Rs.99.00 or Rs 1,999
                 '~\bINR\s*(\d[\d,]*(?:\.\d{2})?)~',                  // Indian Rupee: INR 99.00
