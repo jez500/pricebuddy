@@ -241,7 +241,8 @@ class UserResource extends Resource
                     ->label(__('Webhook URL'))
                     ->url()
                     // Any user can set this, so it must not point the server at an internal host.
-                    ->rule(new PublicHttpUrl)
+                    // SCRAPER_ALLOW_PRIVATE_HOSTS does not change this.
+                    ->rule(new PublicHttpUrl(allowPrivateHosts: false))
                     ->placeholder('https://discord.com/api/webhooks/...')
                     ->hintIcon(Icons::Help->value, __('Your own Discord channel webhook. Leave blank to use the default from settings.')),
             ]

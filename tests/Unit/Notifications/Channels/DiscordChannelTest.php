@@ -8,10 +8,12 @@ use App\Models\User;
 use App\Notifications\Channels\DiscordChannel;
 use App\Notifications\PriceAlertNotification;
 use App\Notifications\StockAlertNotification;
+use App\Rules\PublicHttpUrl;
 use App\Services\Helpers\NotificationsHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 
 class DiscordChannelTest extends TestCase
@@ -228,6 +230,48 @@ class DiscordChannelTest extends TestCase
             __('The webhook URL redirected to another address. Use the final webhook URL.'),
             $results[NotificationMethods::Discord->value] ?? null,
         );
+    }
+
+    /**
+     * A normal alert logs a redirect and goes on, so the channels after Discord,
+     * such as the database channel, still get the alert.
+     */
+    public function test_a_redirect_from_a_user_webhook_does_not_stop_a_normal_alert(): void
+    {
+        $this->fakeHostResolution(['discord.com' => ['162.159.137.232']]);
+        NotificationsHelper::setSetting(NotificationMethods::Discord, value: ['enabled' => true]);
+        $user = User::factory()->withNotificationSettings([
+            NotificationMethods::Discord->value => ['enabled' => true, 'webhook_url' => 'https://discord.com/api/webhooks/mine'],
+        ])->createOne();
+        $product = Product::factory()->addUrlsAndPrices()->create();
+
+        Http::fake(['discord.com/*' => Http::response('', 307, ['Location' => 'http://127.0.0.1/hook'])]);
+
+        $user->notifyNow(new PriceAlertNotification($product->urls()->first()));
+
+        Http::assertSentCount(1);
+        $this->assertSame(1, $user->notifications()->count());
+    }
+
+    /**
+     * SCRAPER_ALLOW_PRIVATE_HOSTS is for scraping. It must not let a user point
+     * their webhook at an internal host.
+     */
+    public function test_the_private_scrape_hosts_setting_does_not_allow_an_internal_user_webhook(): void
+    {
+        config()->set('price_buddy.allow_private_scrape_hosts', true);
+        NotificationsHelper::setSetting(NotificationMethods::Discord, value: ['enabled' => true]);
+        $user = User::factory()->withNotificationSettings([
+            NotificationMethods::Discord->value => ['enabled' => true, 'webhook_url' => 'http://127.0.0.1:8080/hook'],
+        ])->createOne();
+        $product = Product::factory()->addUrlsAndPrices()->create();
+
+        (new DiscordChannel)->send($user, new PriceAlertNotification($product->urls()->first()));
+
+        Http::assertNothingSent();
+        $this->assertNotNull(DiscordChannel::userWebhookError($user));
+        $this->assertTrue(Validator::make(['url' => 'http://127.0.0.1:8080/hook'], ['url' => new PublicHttpUrl(allowPrivateHosts: false)])->fails());
+        $this->assertTrue(Validator::make(['url' => 'http://127.0.0.1:8080/hook'], ['url' => new PublicHttpUrl])->passes());
     }
 
     /**

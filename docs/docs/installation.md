@@ -192,6 +192,10 @@ SCRAPER_ALLOW_PRIVATE_HOSTS=true
 > **Warning:** with this setting, every user who can add a product or a store can make
 > the server send requests to your internal network. Use it only if you trust all users.
 
+This setting applies only to scraping. A user's own Discord webhook must always be on a
+public host. To send Discord notifications to a host in your own network, set the
+**Default webhook URL** in the Discord section of **Settings**. Only an admin can set it.
+
 ### URL matching
 
 PriceBuddy decides whether two URLs point at the same product page by building a

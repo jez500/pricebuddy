@@ -67,6 +67,10 @@ class PublicUrlGuard
     /**
      * Check that the server may fetch the URL.
      *
+     *
+     * @param  ?bool  $allowPrivateHosts  Null uses the scraper setting. False always refuses
+     *                                    private hosts, for a URL that a user sets for
+     *                                    something other than scraping.
      * @return array<int, string> The public IP addresses the host resolves to. The caller
      *                            connects only to these, so a second DNS answer cannot
      *                            send the request to an internal host. The array is empty
@@ -74,7 +78,7 @@ class PublicUrlGuard
      *
      * @throws UnsafeUrlException
      */
-    public function assertPublic(string $url): array
+    public function assertPublic(string $url, ?bool $allowPrivateHosts = null): array
     {
         $parts = trim($url) === '' ? false : parse_url($url);
 
@@ -86,7 +90,7 @@ class PublicUrlGuard
             throw new UnsafeUrlException(UnsafeUrlException::REASON_SCHEME, $url);
         }
 
-        if ($this->allowsPrivateHosts()) {
+        if ($allowPrivateHosts ?? $this->allowsPrivateHosts()) {
             return [];
         }
 

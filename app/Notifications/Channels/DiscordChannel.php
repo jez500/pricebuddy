@@ -78,9 +78,19 @@ class DiscordChannel
         }
 
         // A guarded send does not follow redirects, so a redirect means that Discord
-        // did not get the message. throw() ignores a 3xx status.
+        // did not get the message. throw() ignores a 3xx status. A test reports the
+        // error. A normal alert logs it, so that the channels after this one still run.
         if ($isUserWebhook && $response->redirect()) {
-            throw new RuntimeException(__('The webhook URL redirected to another address. Use the final webhook URL.'));
+            if (NotificationsHelper::isSendingTest()) {
+                throw new RuntimeException(__('The webhook URL redirected to another address. Use the final webhook URL.'));
+            }
+
+            logger()->warning('A Discord webhook answered with a redirect, so the notification was not delivered', [
+                'user_id' => $notifiable->getKey(),
+                'status' => $response->status(),
+            ]);
+
+            return;
         }
 
         $response->throw();
@@ -99,7 +109,7 @@ class DiscordChannel
         }
 
         try {
-            resolve(PublicUrlGuard::class)->assertPublic($userWebhook);
+            resolve(PublicUrlGuard::class)->assertPublic($userWebhook, allowPrivateHosts: false);
         } catch (UnsafeUrlException $e) {
             return str_replace(':attribute', __('Webhook URL'), PublicHttpUrl::message($e));
         }
@@ -143,7 +153,7 @@ class DiscordChannel
 
         if ($guarded) {
             $guard = resolve(PublicUrlGuard::class);
-            $ips = $guard->assertPublic($webhookUrl);
+            $ips = $guard->assertPublic($webhookUrl, allowPrivateHosts: false);
             $request = $request->withoutRedirecting()->withOptions($guard->pinnedRequestOptions($webhookUrl, $ips));
         }
 
