@@ -7,6 +7,7 @@ use App\Exceptions\UnsafeUrlException;
 use App\Models\User;
 use App\Notifications\Messages\DiscordProductMessage;
 use App\Notifications\Messages\GenericNotificationMessage;
+use App\Rules\PublicHttpUrl;
 use App\Services\Helpers\NotificationsHelper;
 use App\Services\Scrapers\PublicUrlGuard;
 use Illuminate\Http\Client\Response;
@@ -76,6 +77,27 @@ class DiscordChannel
         }
 
         $response->throw();
+    }
+
+    /**
+     * Why the channel would refuse the user's own webhook, or null when it would send.
+     * send() skips a refused webhook without an error, so a test checks this first.
+     */
+    public static function userWebhookError(User $user): ?string
+    {
+        $userWebhook = (string) $user->getNotificationSettings(NotificationMethods::Discord, 'webhook_url', '');
+
+        if ($userWebhook === '') {
+            return null;
+        }
+
+        try {
+            resolve(PublicUrlGuard::class)->assertPublic($userWebhook);
+        } catch (UnsafeUrlException $e) {
+            return str_replace(':attribute', __('Webhook URL'), PublicHttpUrl::message($e));
+        }
+
+        return null;
     }
 
     /**

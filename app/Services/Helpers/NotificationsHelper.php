@@ -116,7 +116,7 @@ class NotificationsHelper
         return match ($serviceName) {
             NotificationMethods::Discord->value => empty(DiscordChannel::getSettings($user)['webhook_url'] ?? null)
                 ? __('No Discord webhook URL is set')
-                : null,
+                : DiscordChannel::userWebhookError($user),
             NotificationMethods::Telegram->value => empty(TelegramChannel::getSettings($user)['bot_token'] ?? null)
                 || empty(TelegramChannel::getSettings($user)['chat_id'] ?? null)
                 ? __('The Telegram bot token or chat ID is not set')
