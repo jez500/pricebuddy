@@ -25,6 +25,42 @@ The presets are in
 [database/seeders/Stores](https://github.com/jez500/pricebuddy/tree/main/database/seeders/Stores).
 Pull requests that add stores are welcome.
 
+## International
+
+### AliExpress
+
+AliExpress blocks most plain HTTP requests. Use
+[AliExpress API](https://github.com/jez500/aliexpress-api), a self-hosted service that gets
+the product data for PriceBuddy. Its `/pricebuddy` endpoint returns an HTML page with
+Schema.org product data.
+
+1. Start AliExpress API. Follow the steps in its
+   [README](https://github.com/jez500/aliexpress-api#run-it).
+2. In PriceBuddy, add a [scraper provider](/stores.html#add-a-provider) of type
+   **Custom fetch API**, with the settings below.
+3. Edit the AliExpress store. Set **Scraper service** to the new provider.
+4. Set the strategies for price, title and image to **Schema.org metadata**.
+5. Use **Test** on the store to check a product URL before you add it.
+
+| Setting | Value |
+|---|---|
+| Endpoint | `http://<host>:8000/pricebuddy` |
+| Method | `GET` |
+| Request format | `Query params` |
+| URL param | `url` |
+| Authentication | `None`. If you set `API_KEY` in AliExpress API, use `Key in a query param`, with **Key param** `api_key`. |
+| Response format | `Raw HTML` |
+| Each request costs money | Off |
+
+The default **Authentication** is `Bearer token`, so change it. Replace `<host>` with an
+address that the PriceBuddy container can reach. `localhost` in the container is not your
+Docker host.
+
+AliExpress API uses the AliExpress Affiliate API when you give it a key. Without a key, it
+loads each product in a headless browser, which takes about 5 to 10 seconds. To set up the
+key, the currency and the country, read the AliExpress API
+[README](https://github.com/jez500/aliexpress-api#settings).
+
 ## India
 
 ### Flipkart and Amazon India
