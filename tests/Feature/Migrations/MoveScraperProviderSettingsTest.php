@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Spatie\LaravelSettings\Migrations\SettingsMigrator;
 use Spatie\LaravelSettings\SettingsContainer;
 use Spatie\LaravelSettings\Support\SettingsCacheFactory;
@@ -75,23 +76,58 @@ class MoveScraperProviderSettingsTest extends TestCase
         $this->assertSame(0, ScraperProviderInstance::count());
     }
 
-    public function test_it_skips_a_block_whose_key_already_has_an_instance(): void
+    public function test_it_does_not_duplicate_an_identical_existing_instance(): void
     {
+        $apiKey = Crypt::encryptString('x');
         ScraperProviderInstance::factory()->create([
             'key' => 'scrapingbee',
             'type' => 'scrapingbee',
-            'name' => 'Existing',
+            'name' => 'ScrapingBee',
+            'enabled' => true,
+            'settings' => ['api_key' => $apiKey],
         ]);
         SettingsHelper::setSetting('integrated_services', [
             'scraper_providers' => [
-                'scrapingbee' => ['enabled' => true, 'api_key' => 'x'],
+                'scrapingbee' => ['enabled' => true, 'api_key' => $apiKey],
             ],
         ]);
 
         $this->runMigration();
 
         $this->assertSame(1, ScraperProviderInstance::count());
-        $this->assertSame('Existing', ScraperProviderInstance::where('key', 'scrapingbee')->firstOrFail()->name);
+        $this->assertSame($apiKey, ScraperProviderInstance::where('key', 'scrapingbee')->firstOrFail()->settings['api_key']);
+        $this->assertArrayNotHasKey('scraper_providers', SettingsHelper::getSetting('integrated_services'));
+    }
+
+    public function test_a_conflicting_existing_instance_preserves_both_configurations(): void
+    {
+        $legacyApiKey = Crypt::encryptString('legacy-key');
+        $instanceApiKey = Crypt::encryptString('instance-key');
+        ScraperProviderInstance::factory()->create([
+            'key' => 'scrapingbee',
+            'type' => 'scrapingbee',
+            'name' => 'ScrapingBee',
+            'enabled' => true,
+            'settings' => ['api_key' => $instanceApiKey],
+        ]);
+        SettingsHelper::setSetting('integrated_services', [
+            'scraper_providers' => [
+                'scrapingbee' => ['enabled' => true, 'api_key' => $legacyApiKey],
+            ],
+        ]);
+
+        try {
+            $this->runMigration();
+            $this->fail('A conflicting populated instance must stop the migration.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('conflicts with its legacy settings', $exception->getMessage());
+        }
+
+        $this->assertSame($instanceApiKey, ScraperProviderInstance::where('key', 'scrapingbee')->firstOrFail()->settings['api_key']);
+        $this->assertSame(
+            $legacyApiKey,
+            SettingsHelper::getSetting('integrated_services')['scraper_providers']['scrapingbee']['api_key'],
+        );
     }
 
     public function test_a_disabled_unconfigured_unused_block_is_skipped(): void

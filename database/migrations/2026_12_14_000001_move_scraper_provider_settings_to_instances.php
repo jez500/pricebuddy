@@ -222,8 +222,10 @@ return new class extends Migration
                 }
 
                 throw new RuntimeException(
-                    "Scraper provider instance '{$key}' conflicts with its legacy settings; "
-                    .'reconcile the instance before retrying the migration.',
+                    "Scraper provider instance '{$key}' conflicts with its legacy settings. "
+                    .'The migration did not overwrite either copy. Back up and compare both configurations, '
+                    .'manually make the existing instance and legacy block match while preserving the intended values, '
+                    .'then retry the migration.',
                 );
             }
 
