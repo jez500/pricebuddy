@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\Messages\DiscordProductMessage;
 use App\Notifications\Messages\GenericNotificationMessage;
 use App\Services\Helpers\NotificationsHelper;
+use App\Settings\AppSettings;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as DatabaseNotification;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -150,6 +151,11 @@ class StockAlertNotification extends Notification
      */
     protected function getUrl(): string
     {
-        return url($this->url->product_url);
+        $publicUrl = rtrim(
+            AppSettings::new()->public_url ?: config('app.url'),
+            '/'
+        );
+
+        return $publicUrl.'/'.ltrim($this->url->product_url, '/');
     }
 }
