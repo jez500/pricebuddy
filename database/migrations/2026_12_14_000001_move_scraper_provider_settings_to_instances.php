@@ -32,16 +32,6 @@ return new class extends Migration
         $registry = app(ScraperProviderRegistry::class);
         $services = SettingsHelper::getSetting('integrated_services', []);
 
-        if (
-            is_array($services)
-            && array_key_exists('scraper_providers', $services)
-            && AppSettings::new()->isLocked('integrated_services')
-        ) {
-            throw new RuntimeException(
-                'Cannot migrate scraper providers because app.integrated_services is locked. '
-                .'Unlock this setting before running migrations.'
-            );
-        }
 
         if (is_array($services) && array_key_exists('scraper_providers', $services)) {
             $this->moveBlocks($registry, $services['scraper_providers']);

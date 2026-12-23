@@ -7,7 +7,9 @@ use App\Models\Store;
 use App\Models\Url;
 use App\Notifications\Messages\DiscordProductMessage;
 use App\Services\Helpers\CurrencyHelper;
+use App\Services\Helpers\SettingsHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL as URLFacade;
 use Tests\TestCase;
 
 class DiscordProductMessageTest extends TestCase
@@ -48,6 +50,35 @@ class DiscordProductMessageTest extends TestCase
         $this->assertSame($url->buy_url, $message->url);
         $this->assertSame('[View price history](<'.url($url->product_url).'>)', $fields['Price history']);
         $this->assertStringNotContainsString($url->buy_url, implode(' ', $fields));
+    }
+
+    public function test_blank_public_url_uses_app_url_instead_of_the_request_host(): void
+    {
+        config(['app.url' => 'https://configured.example.com/pricebuddy']);
+        SettingsHelper::$settings = null;
+        URLFacade::forceRootUrl('https://request-host.example.test');
+
+        try {
+            $url = $this->createListing([12000]);
+            $fields = array_column(DiscordProductMessage::forPriceAlert($url)->toEmbedDetails()['fields'], 'value', 'name');
+
+            $expected = '[View price history](<https://configured.example.com/pricebuddy/'.ltrim($url->product->view_url, '/').'>)';
+            $this->assertSame($expected, $fields['Price history']);
+        } finally {
+            URLFacade::forceRootUrl(null);
+        }
+    }
+
+    public function test_maximum_public_url_length_keeps_the_history_link_within_discord_limits(): void
+    {
+        $url = $this->createListing([12000]);
+        $publicUrl = 'https://example.com/'.str_repeat('a', 930);
+        SettingsHelper::setSetting('public_url', $publicUrl);
+
+        $fields = array_column(DiscordProductMessage::forPriceAlert($url)->toEmbedDetails()['fields'], 'value', 'name');
+
+        $this->assertArrayHasKey('Price history', $fields);
+        $this->assertLessThanOrEqual(1024, mb_strlen($fields['Price history']));
     }
 
     public function test_price_alert_uses_triggering_price_not_a_newer_one(): void

@@ -27,11 +27,11 @@ while ! nc -z ${DB_HOST:-database} ${DB_PORT:-3306}; do
   sleep 1
 done
 
-# Optimize clear once DB ready
-php artisan optimize:clear
-
 # Run migrations and seed the database if required
 php artisan buddy:init-db
+
+# Clear caches after migrations have created the database cache tables.
+php artisan optimize:clear
 
 # Cache it all
 php artisan cache:clear

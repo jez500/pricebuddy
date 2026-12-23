@@ -236,11 +236,28 @@ class MoveScraperProviderSettingsTest extends TestCase
         $this->assertSame('https://pricebuddy.example.com', AppSettings::new()->public_url);
     }
 
-    public function test_an_unavailable_cache_does_not_block_migration_when_settings_caching_is_disabled(): void
+    public function test_it_migrates_a_locked_integrated_services_setting_without_unlocking_it(): void
     {
         SettingsHelper::setSetting('integrated_services', [
             'scraper_providers' => ['scrapingbee' => ['enabled' => true]],
         ]);
+        DB::table('settings')
+            ->where('group', 'app')
+            ->where('name', 'integrated_services')
+            ->update(['locked' => true]);
+        SettingsHelper::$settings = null;
+
+        $this->runMigration();
+
+        $this->assertTrue(AppSettings::new()->isLocked('integrated_services'));
+        $this->assertArrayNotHasKey('scraper_providers', SettingsHelper::getSetting('integrated_services'));
+        $this->assertDatabaseHas('scraper_provider_instances', ['key' => 'scrapingbee']);
+    }
+
+    public function test_an_unavailable_cache_does_not_block_migration_when_settings_caching_is_disabled(): void
+    {
+        $services = ['searxng' => ['url' => 'https://s.example']];
+        SettingsHelper::setSetting('integrated_services', $services);
         $cacheRepository = \Mockery::mock();
         $cacheRepository->shouldReceive('deleteMultiple')
             ->once()
@@ -252,6 +269,6 @@ class MoveScraperProviderSettingsTest extends TestCase
 
         $this->runMigration();
 
-        $this->assertArrayNotHasKey('scraper_providers', SettingsHelper::getSetting('integrated_services'));
+        $this->assertSame($services, SettingsHelper::getSetting('integrated_services'));
     }
 }

@@ -123,6 +123,7 @@ class AppSettingsPageTest extends TestCase
             'ftp://pricebuddy.example.com',
             'https://pricebuddy.example.com/?ref=email',
             'https://pricebuddy.example.com/#section',
+            'https://pricebuddy.example.com/'.str_repeat('a', 950),
         ] as $publicUrl) {
             Livewire::test(AppSettingsPage::class)
                 ->fillForm(['public_url' => $publicUrl])

@@ -447,9 +447,10 @@ class AppSettingsPage extends SettingsPage
                     ->regex('/^https?:\/\/.+/i')
                     ->notRegex('/^https?:\/\/[^\/@]+@/i')
                     ->notRegex('/[?#]/')
+                    ->maxLength(950)
                     ->placeholder('https://pricebuddy.example.com')
                     ->nullable()
-                    ->helperText(__('Leave empty to use APP_URL.')),
+                    ->helperText(__('Leave empty to use APP_URL. Use at most 950 characters so Discord can include product history links.')),
             ]
         );
     }
