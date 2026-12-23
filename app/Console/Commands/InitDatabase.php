@@ -91,6 +91,10 @@ class InitDatabase extends Command
 
     protected function seedMissingInitialData(): int
     {
+        if (DB::table('initialization_state')->where('id', 1)->value('completed')) {
+            return self::SUCCESS;
+        }
+
         // @pun-ignore-next-line analyse/laravel/no-env-outside-config
         $storeCountry = (string) env('DEFAULT_STORES_COUNTRY', 'all');
 
@@ -122,6 +126,11 @@ class InitDatabase extends Command
                 ->createDefaultUser($name, $email, $pass)->exists
             );
         }
+
+        DB::table('initialization_state')->updateOrInsert(
+            ['id' => 1],
+            ['completed' => true],
+        );
 
         return self::SUCCESS;
     }

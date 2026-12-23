@@ -3,7 +3,6 @@
 namespace App\Services\Helpers;
 
 use App\Settings\AppSettings;
-use Illuminate\Support\Facades\URL;
 
 class PublicUrlHelper
 {
@@ -11,11 +10,7 @@ class PublicUrlHelper
     {
         $publicUrl = AppSettings::new()->public_url;
 
-        if ($publicUrl === '') {
-            return $path === '' ? rtrim(URL::to('/'), '/') : URL::to($path);
-        }
-
-        $baseUrl = rtrim($publicUrl, '/');
+        $baseUrl = rtrim($publicUrl !== '' ? $publicUrl : (string) config('app.url'), '/');
 
         return $path === '' ? $baseUrl : $baseUrl.'/'.ltrim($path, '/');
     }

@@ -62,7 +62,8 @@ class DiscordProductMessageTest extends TestCase
             $url = $this->createListing([12000]);
             $fields = array_column(DiscordProductMessage::forPriceAlert($url)->toEmbedDetails()['fields'], 'value', 'name');
 
-            $expected = '[View price history](<'.url($url->product->view_url).'>)';
+            $appUrl = rtrim((string) config('app.url'), '/');
+            $expected = '[View price history](<'.$appUrl.'/'.ltrim($url->product->view_url, '/').'>)';
             $this->assertSame($expected, $fields['Price history']);
         } finally {
             URLFacade::forceRootUrl(null);

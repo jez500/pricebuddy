@@ -161,10 +161,12 @@ class ConsoleCommandsTest extends TestCase
             $this->artisan(InitDatabase::COMMAND)->assertExitCode(1);
             $this->assertSame(0, Store::count());
             $this->assertFalse(User::whereEmail('init-retry@example.com')->exists());
+            $this->assertFalse((bool) DB::table('initialization_state')->where('id', 1)->value('completed'));
 
             $this->artisan(InitDatabase::COMMAND)->assertExitCode(0);
             $this->assertGreaterThan(0, Store::count());
             $this->assertTrue(User::whereEmail('init-retry@example.com')->sole()->isAdmin());
+            $this->assertTrue((bool) DB::table('initialization_state')->where('id', 1)->value('completed'));
         });
     }
 
@@ -187,6 +189,30 @@ class ConsoleCommandsTest extends TestCase
 
             $this->assertGreaterThan(0, Store::count());
             $this->assertTrue(User::whereEmail('init-fresh@example.com')->sole()->isAdmin());
+            $this->assertTrue((bool) DB::table('initialization_state')->where('id', 1)->value('completed'));
+        });
+    }
+
+    public function test_completed_initialization_does_not_restore_admin_or_deleted_preset_store(): void
+    {
+        $this->withInitialAdminEnvironment('init-original@example.com', function (): void {
+            $this->artisan(InitDatabase::COMMAND)->assertExitCode(0);
+
+            $admin = User::whereEmail('init-original@example.com')->sole();
+            $admin->update([
+                'email' => 'init-changed@example.com',
+                'password' => Hash::make('changed-password'),
+            ]);
+
+            $deletedStoreSlug = 'amazon-us';
+            Store::where('slug', $deletedStoreSlug)->firstOrFail()->delete();
+
+            $this->artisan(InitDatabase::COMMAND)->assertExitCode(0);
+
+            $this->assertFalse(User::whereEmail('init-original@example.com')->exists());
+            $this->assertSame(1, User::count());
+            $this->assertTrue(Hash::check('changed-password', $admin->refresh()->password));
+            $this->assertDatabaseMissing('stores', ['slug' => $deletedStoreSlug]);
         });
     }
 
