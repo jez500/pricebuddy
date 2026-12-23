@@ -52,10 +52,20 @@ class TrackInitializationCompletionTest extends TestCase
         $this->assertSame(1, DB::table('initialization_state')->where('id', 1)->count());
     }
 
+    public function test_existing_unfinished_marker_is_not_overwritten_by_store_creation(): void
+    {
+        Schema::dropIfExists('initialization_state');
+        $this->runMigration();
+
+        Store::factory()->create();
+        $this->runMigration();
+
+        $this->assertDatabaseHas('initialization_state', ['id' => 1, 'completed' => false]);
+    }
+
     private function runMigration(): void
     {
         $migration = require database_path('migrations/2026_12_23_000000_track_initialization_completion.php');
         $migration->up();
     }
 }
-

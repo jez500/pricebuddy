@@ -20,10 +20,10 @@ return new class extends Migration
             });
         }
 
-        DB::table('initialization_state')->updateOrInsert(
-            ['id' => 1],
-            ['completed' => $alreadyInitialized],
-        );
+        DB::table('initialization_state')->insertOrIgnore([
+            'id' => 1,
+            'completed' => $alreadyInitialized,
+        ]);
     }
 
     public function down(): void
@@ -31,4 +31,3 @@ return new class extends Migration
         Schema::dropIfExists('initialization_state');
     }
 };
-
