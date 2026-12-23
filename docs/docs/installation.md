@@ -76,17 +76,20 @@ running for `docker compose exec`. Fix the cause of the failing command, then ru
 in a one-off container that bypasses the startup script. Check the database first:
 
 ```shell
-services=$(docker compose config --services) || exit
-if printf '%s\n' "$services" | grep -Fxq database; then
-    docker compose up -d database
-    docker compose ps database
-else
-    echo "No 'database' service is defined; checking the configured external database."
-    docker compose run --rm --no-deps --entrypoint php app artisan migrate:status || {
-        echo "Could not reach the configured database; verify DB_HOST, DB_PORT, credentials, and network access before continuing." >&2
-        exit 1
-    }
-fi
+(
+    services=$(docker compose config --services) || exit $?
+    if printf '%s\n' "$services" | grep -Fxq database; then
+        docker compose up -d database || exit $?
+        docker compose ps database || exit $?
+    else
+        echo "No 'database' service is defined; checking the configured external database."
+        docker compose run --rm --no-deps --entrypoint php app artisan migrate:status || {
+            status=$?
+            echo "Could not reach the configured database; verify DB_HOST, DB_PORT, credentials, and network access before continuing." >&2
+            exit "$status"
+        }
+    fi
+)
 ```
 
 Then replace `route:cache` below with the command that failed (or use `optimize` to
