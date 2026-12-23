@@ -36,44 +36,51 @@ return new class extends Migration
         $settingsRepository = SettingsRepositoryFactory::create(AppSettings::repository());
         $services = $settingsRepository->getPropertiesInGroup(AppSettings::group())['integrated_services'] ?? [];
 
-        if (is_array($services) && array_key_exists('scraper_providers', $services)) {
-            $this->moveBlocks($registry, $services['scraper_providers']);
-        }
+        // Verify cache cleanup before any transfer writes. A cache failure must not
+        // leave instance/settings changes committed on MySQL.
+        $this->clearSettingsCache(checkAfterTransfer: false);
 
-        $this->createRowsForStoreTypeKeys($registry);
-
-        if ($this->hasLegacyProviderBlock($services)) {
-            try {
-                DB::transaction(fn () => app(SettingsMigrator::class)->add('app.public_url', ''));
-            } catch (SettingAlreadyExists|QueryException $exception) {
-                $publicUrlExists = DB::table('settings')
-                    ->where('group', 'app')
-                    ->where('name', 'public_url')
-                    ->exists();
-
-                if (! $publicUrlExists) {
-                    throw $exception;
-                }
+        DB::transaction(function () use ($registry, $services): void {
+            if (is_array($services) && array_key_exists('scraper_providers', $services)) {
+                $this->moveBlocks($registry, $services['scraper_providers']);
             }
 
-            app(SettingsMigrator::class)->update(
-                'app.integrated_services',
-                function (mixed $currentServices): mixed {
-                    if (is_array($currentServices)) {
-                        unset($currentServices['scraper_providers']);
-                    } elseif (is_object($currentServices)) {
-                        unset($currentServices->scraper_providers);
+            $this->createRowsForStoreTypeKeys($registry);
+
+            if ($this->hasLegacyProviderBlock($services)) {
+                try {
+                    DB::transaction(fn () => app(SettingsMigrator::class)->add('app.public_url', ''));
+                } catch (SettingAlreadyExists|QueryException $exception) {
+                    $publicUrlExists = DB::table('settings')
+                        ->where('group', 'app')
+                        ->where('name', 'public_url')
+                        ->exists();
+
+                    if (! $publicUrlExists) {
+                        throw $exception;
                     }
+                }
 
-                    return $currentServices;
-                },
-            );
-        }
+                app(SettingsMigrator::class)->update(
+                    'app.integrated_services',
+                    function (mixed $currentServices): mixed {
+                        if (is_array($currentServices)) {
+                            unset($currentServices['scraper_providers']);
+                        } elseif (is_object($currentServices)) {
+                            unset($currentServices->scraper_providers);
+                        }
 
-        $this->clearSettingsCache();
+                        return $currentServices;
+                    },
+                );
+            }
+
+            $this->verifyStoreProviderReferences($registry);
+            $this->clearSettingsCache(checkAfterTransfer: true);
+        });
     }
 
-    protected function clearSettingsCache(): void
+    protected function clearSettingsCache(bool $checkAfterTransfer = true): void
     {
         SettingsHelper::$settings = null;
 
@@ -135,7 +142,7 @@ return new class extends Migration
         $settingsRepository = SettingsRepositoryFactory::create(AppSettings::repository());
         $integratedServices = $settingsRepository->getPropertiesInGroup(AppSettings::group())['integrated_services'] ?? [];
 
-        if ($this->hasLegacyProviderBlock($integratedServices)) {
+        if ($checkAfterTransfer && $this->hasLegacyProviderBlock($integratedServices)) {
             throw new RuntimeException(
                 'The settings repository still contains the legacy scraper-provider settings. '
                 .'Check the settings table and run the migration again.',
@@ -267,5 +274,26 @@ return new class extends Migration
     public function down(): void
     {
         //
+    }
+
+    protected function verifyStoreProviderReferences(ScraperProviderRegistry $registry): void
+    {
+        $values = Store::query()->pluck('settings')
+            ->map(fn ($settings) => is_array($settings) ? ($settings['scraper_service'] ?? null) : null)
+            ->filter(fn ($value) => is_string($value) && $value !== '')
+            ->unique();
+
+        foreach ($values as $value) {
+            if ($registry->type($value) === null) {
+                continue;
+            }
+
+            if (! ScraperProviderInstance::where('key', $value)->exists()) {
+                throw new RuntimeException(
+                    "Store scraper provider '{$value}' has no migrated provider instance. "
+                    .'The migration did not commit the transfer; restore the provider settings and retry.',
+                );
+            }
+        }
     }
 };

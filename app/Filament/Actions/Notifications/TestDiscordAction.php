@@ -13,6 +13,7 @@ use Illuminate\Http\Client\RequestException;
 class TestDiscordAction extends Action
 {
     public Closure $settingsCallback;
+    protected ?Closure $publicUrlCallback = null;
 
     public static function getDefaultName(): ?string
     {
@@ -43,9 +44,19 @@ class TestDiscordAction extends Action
         return $this;
     }
 
+    public function setPublicUrl(Closure $publicUrlCallback): self
+    {
+        $this->publicUrlCallback = $publicUrlCallback;
+
+        return $this;
+    }
+
     protected function testSendingNotification(): void
     {
         $settings = call_user_func($this->settingsCallback);
+        $publicUrl = $this->publicUrlCallback
+            ? call_user_func($this->publicUrlCallback)
+            : null;
         $webhookUrl = data_get($settings, 'webhook_url');
 
         if (empty($webhookUrl)) {
@@ -63,7 +74,7 @@ class TestDiscordAction extends Action
                 $webhookUrl,
                 'Test PriceBuddy notification',
                 'This is a test notification from PriceBuddy',
-                PublicUrlHelper::to()
+                PublicUrlHelper::to(publicUrl: is_string($publicUrl) ? $publicUrl : null)
             );
 
             $response->throw();

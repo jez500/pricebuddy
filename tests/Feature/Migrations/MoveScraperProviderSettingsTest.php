@@ -412,4 +412,36 @@ class MoveScraperProviderSettingsTest extends TestCase
 
         $this->assertSame($services, SettingsHelper::getSetting('integrated_services'));
     }
+
+    public function test_cache_failure_before_transfer_leaves_no_provider_rows(): void
+    {
+        Store::factory()->create(['settings' => ['scraper_service' => 'scrapingbee']]);
+        SettingsHelper::setSetting('integrated_services', [
+            'scraper_providers' => [
+                'scrapingbee' => ['enabled' => true, 'api_key' => Crypt::encryptString('bee-key')],
+            ],
+        ]);
+
+        $cacheRepository = \Mockery::mock();
+        $cacheRepository->shouldReceive('deleteMultiple')
+            ->once()
+            ->andThrow(new \RuntimeException('Cache store unavailable'));
+
+        config(['settings.cache.enabled' => true]);
+        app()->forgetInstance(SettingsCacheFactory::class);
+        Cache::shouldReceive('store')->once()->with(null)->andReturn($cacheRepository);
+
+        try {
+            $this->runMigration();
+            $this->fail('The migration should stop before creating provider rows when cache cleanup fails.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('Settings cache invalidation failed', $exception->getMessage());
+        }
+
+        $this->assertSame(0, ScraperProviderInstance::count());
+        $this->assertArrayHasKey(
+            'scraper_providers',
+            SettingsHelper::getSetting('integrated_services'),
+        );
+    }
 }

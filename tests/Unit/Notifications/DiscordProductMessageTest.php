@@ -7,6 +7,7 @@ use App\Models\Store;
 use App\Models\Url;
 use App\Notifications\Messages\DiscordProductMessage;
 use App\Services\Helpers\CurrencyHelper;
+use App\Services\Helpers\PublicUrlHelper;
 use App\Services\Helpers\SettingsHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL as URLFacade;
@@ -216,5 +217,15 @@ class DiscordProductMessageTest extends TestCase
         $message->asTest();
 
         $this->assertSame('Test: Price alert', $message->title);
+    }
+
+    public function test_explicit_public_url_overrides_saved_setting(): void
+    {
+        SettingsHelper::setSetting('public_url', 'https://saved.example.com');
+
+        $this->assertSame(
+            'https://proposed.example.com/pricebuddy',
+            PublicUrlHelper::to(publicUrl: 'https://proposed.example.com/pricebuddy/'),
+        );
     }
 }

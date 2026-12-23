@@ -685,7 +685,8 @@ class AppSettingsPage extends SettingsPage
                     ->hintIcon(Icons::Help->value, __('Optional default Discord channel webhook. Users can override this with their own webhook in their profile.'))
                     ->suffixAction(
                         TestDiscordAction::make()
-                            ->setSettings(fn () => data_get($this->form->getState(), 'notification_services.discord', [])),
+                            ->setSettings(fn () => data_get($this->form->getState(), 'notification_services.discord', []))
+                            ->setPublicUrl(fn () => data_get($this->form->getState(), 'public_url')),
                     ),
             ],
             __('Push notifications to a Discord channel via webhooks.'),
