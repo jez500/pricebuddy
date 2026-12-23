@@ -289,7 +289,13 @@ docker compose run --rm --no-deps --entrypoint php app artisan cache:clear
 ```
 
 For Redis or another external cache backend, also restore and verify the backend before
-running these commands. Retry the migration only after the cache checks succeed.
+running these commands. Retry the migration only after the cache checks succeed:
+
+```shell
+docker compose run --rm --no-deps --entrypoint php app artisan migrate --force
+docker compose up -d app
+docker compose logs --tail=100 app
+```
 
 **A scraper-provider instance conflicts with the legacy block.** Stop all app and
 provider-management processes, back up the database, and inspect both copies:
@@ -300,8 +306,12 @@ provider-management processes, back up the database, and inspect both copies:
 
 Choose the intended configuration for each provider. Either remove that provider's
 legacy key while preserving the rest of `integrated_services`, or update the existing
-instance's `type`, `name`, `enabled`, and `settings` to match the legacy configuration.
-Do not leave both copies with different values for the same provider. After reconciliation,
+instance. Set `key` and `type` to the legacy provider key, set `name` to the provider
+registry's label (the migration derives this name from the registered provider type),
+copy the legacy `enabled` value to the instance's `enabled` column, and put every
+remaining legacy field in the instance `settings` JSON with `enabled` removed. Do not
+copy the legacy `enabled` field into `settings`. Do not leave both copies with different
+values for the same provider. After reconciliation,
 run the pending migrations and then start the app:
 
 ```shell
@@ -327,3 +337,10 @@ for a fresh interrupted install, or `completed = true` for a legacy database tha
 contains users, stores, or products. After confirming the marker and table schema, add
 only the missing migrations ledger row with a valid batch number, then rerun
 `php artisan migrate --force` and the migration status check.
+
+After all migration-status checks succeed, start the app and inspect its startup log:
+
+```shell
+docker compose up -d app
+docker compose logs --tail=100 app
+```
