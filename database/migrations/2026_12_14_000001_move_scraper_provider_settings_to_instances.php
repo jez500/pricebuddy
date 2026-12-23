@@ -7,7 +7,7 @@ use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\Log;
 use App\Settings\AppSettings;
-use Spatie\LaravelSettings\SettingsMigrator;
+use Spatie\LaravelSettings\Migrations\SettingsMigrator;
 use Spatie\LaravelSettings\Support\SettingsCacheFactory;
 
 return new class extends Migration
