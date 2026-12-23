@@ -63,6 +63,8 @@ The app runs the database migrations and rebuilds its caches when it starts.
 If startup logs a cache-clearing warning, restore the configured cache backend and run
 `docker compose exec app php artisan optimize:clear` and
 `docker compose exec app php artisan cache:clear` to remove any stale caches.
+If the product price-cache rebuild logs a warning, restore cache writes and run
+`docker compose exec app php artisan buddy:regenerate-price-cache`.
 
 ## Other ways to deploy
 

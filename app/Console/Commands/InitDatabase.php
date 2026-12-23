@@ -3,7 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Enums\Role;
+use App\Models\Store;
 use App\Models\User;
+use Database\Seeders\StoreSeeder;
 use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -60,7 +62,6 @@ class InitDatabase extends Command
                 return self::FAILURE;
             }
 
-            // @todo sync stores?
         } else {
             $this->getOutput()->info('Database exists, but not initialized');
 
@@ -77,29 +78,70 @@ class InitDatabase extends Command
                 return self::FAILURE;
             }
 
-            // @pun-ignore-next-line analyse/laravel/no-env-outside-config
-            $storeCountry = env('DEFAULT_STORES_COUNTRY', 'all');
-            $this->components->task('Creating stores for country: '.$storeCountry, fn () => $this
-                ->callSilent(CreateStores::COMMAND, ['country' => $storeCountry])
-            );
+        }
 
-            // @pun-ignore-next-line analyse/laravel/no-env-outside-config
-            $email = env('APP_USER_EMAIL');
-            if ($email) {
-                // @pun-ignore-next-line analyse/laravel/no-env-outside-config
-                $pass = self::initialPassword(env('APP_USER_PASSWORD'));
-                $this->line('Creating new user with email: '.$email.' and password: '.$pass);
-                // @pun-ignore-next-line analyse/laravel/no-env-outside-config
-                $name = env('APP_USER_NAME', 'Admin');
-                $this->components->task('Creating the default user', fn () => $this
-                    ->createDefaultUser($name, $email, $pass)->exists
-                );
-            }
+        if ($this->seedMissingInitialData() !== self::SUCCESS) {
+            return self::FAILURE;
         }
 
         $this->getOutput()->success('Database init complete');
 
         return self::SUCCESS;
+    }
+
+    protected function seedMissingInitialData(): int
+    {
+        // @pun-ignore-next-line analyse/laravel/no-env-outside-config
+        $storeCountry = (string) env('DEFAULT_STORES_COUNTRY', 'all');
+
+        if ($this->hasMissingDefaultStores($storeCountry)) {
+            $storeExitCode = self::SUCCESS;
+            $this->components->task('Creating stores for country: '.$storeCountry, function () use ($storeCountry, &$storeExitCode) {
+                $storeExitCode = $this->callSilent(CreateStores::COMMAND, ['country' => $storeCountry]);
+
+                return $storeExitCode === self::SUCCESS;
+            });
+
+            if ($storeExitCode !== self::SUCCESS) {
+                $this->components->error('Default store initialization failed.');
+
+                return self::FAILURE;
+            }
+        }
+
+        // @pun-ignore-next-line analyse/laravel/no-env-outside-config
+        $email = env('APP_USER_EMAIL');
+
+        if ($email && ! User::query()->where('email', $email)->exists()) {
+            // @pun-ignore-next-line analyse/laravel/no-env-outside-config
+            $pass = self::initialPassword(env('APP_USER_PASSWORD'));
+            $this->line('Creating new user with email: '.$email.' and password: '.$pass);
+            // @pun-ignore-next-line analyse/laravel/no-env-outside-config
+            $name = env('APP_USER_NAME', 'Admin');
+            $this->components->task('Creating the default user', fn () => $this
+                ->createDefaultUser($name, $email, $pass)->exists
+            );
+        }
+
+        return self::SUCCESS;
+    }
+
+    protected function hasMissingDefaultStores(string $country): bool
+    {
+        $countries = $country === 'all' ? StoreSeeder::getAllCountries() : [$country];
+        $expectedSlugs = collect($countries)
+            ->flatMap(fn (string $storeCountry) => StoreSeeder::getStoreData($storeCountry))
+            ->map(fn (array $storeData) => $storeData['slug'] ?? Str::slug($storeData['name']))
+            ->unique()
+            ->values();
+
+        if ($expectedSlugs->isEmpty()) {
+            return false;
+        }
+
+        $existingSlugs = Store::query()->whereIn('slug', $expectedSlugs->all())->pluck('slug');
+
+        return $expectedSlugs->diff($existingSlugs)->isNotEmpty();
     }
 
     /**

@@ -6,11 +6,14 @@ use App\Models\ScraperProviderInstance;
 use App\Models\Store;
 use App\Services\Helpers\SettingsHelper;
 use App\Settings\AppSettings;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Spatie\LaravelSettings\Migrations\SettingsMigrator;
+use Spatie\LaravelSettings\SettingsContainer;
 use Spatie\LaravelSettings\Support\SettingsCacheFactory;
 use Tests\TestCase;
 
@@ -193,21 +196,77 @@ class MoveScraperProviderSettingsTest extends TestCase
     public function test_a_settings_read_failure_aborts_before_creating_store_placeholders(): void
     {
         Store::factory()->create(['settings' => ['scraper_service' => 'scrapingbee']]);
-        config(['settings.cache.enabled' => true]);
-        app()->forgetInstance(SettingsCacheFactory::class);
-        Cache::shouldReceive('store')
-            ->once()
-            ->with(null)
-            ->andThrow(new \RuntimeException('Settings unavailable'));
+        config(['settings.repositories.database.table' => 'unavailable_settings']);
+        $readFailed = false;
 
         try {
             $this->runMigration();
-            $this->fail('The migration should stop when integrated-service settings cannot be read.');
-        } catch (\RuntimeException $exception) {
-            $this->assertSame('Settings unavailable', $exception->getMessage());
+        } catch (QueryException) {
+            // A missing authoritative settings table must stop migration before placeholder creation.
+            $readFailed = true;
         }
 
+        $this->assertTrue($readFailed, 'The migration must propagate authoritative settings read failures.');
         $this->assertSame(0, ScraperProviderInstance::count());
+    }
+
+    public function test_a_retry_reconciles_a_placeholder_with_legacy_provider_settings(): void
+    {
+        SettingsHelper::setSetting('integrated_services', [
+            'scraper_providers' => [
+                'scrapingbee' => ['enabled' => true, 'api_key' => Crypt::encryptString('bee-key')],
+            ],
+        ]);
+        ScraperProviderInstance::factory()->create([
+            'key' => 'scrapingbee',
+            'type' => 'scrapingbee',
+            'name' => 'ScrapingBee',
+            'enabled' => false,
+            'settings' => [],
+        ]);
+
+        $this->runMigration();
+
+        $instance = ScraperProviderInstance::where('key', 'scrapingbee')->firstOrFail();
+        $this->assertTrue($instance->enabled);
+        $this->assertSame('bee-key', Crypt::decryptString($instance->settings['api_key']));
+        $this->assertArrayNotHasKey('scraper_providers', SettingsHelper::getSetting('integrated_services'));
+    }
+
+    public function test_migration_uses_current_settings_and_preserves_unrelated_integrations(): void
+    {
+        Store::factory()->create(['settings' => ['scraper_service' => 'scrapingbee']]);
+        SettingsHelper::setSetting('integrated_services', [
+            'searxng' => ['url' => 'https://old-search.example'],
+        ]);
+
+        config(['settings.cache.enabled' => true, 'cache.default' => 'array']);
+        app()->forgetInstance(SettingsCacheFactory::class);
+        app(SettingsContainer::class)->registerBindings();
+        app()->forgetScopedInstances();
+        app()->forgetInstance(AppSettings::class);
+        $staleSettings = AppSettings::new();
+        app(SettingsCacheFactory::class)->build(AppSettings::repository())->put($staleSettings);
+
+        $apiKey = Crypt::encryptString('bee-key');
+        app(SettingsMigrator::class)->update('app.integrated_services', function (mixed $services) use ($apiKey): mixed {
+            $services->searxng = ['url' => 'https://current-search.example'];
+            $services->scraper_providers = [
+                'scrapingbee' => ['enabled' => true, 'api_key' => $apiKey],
+            ];
+
+            return $services;
+        });
+        app()->forgetScopedInstances();
+        SettingsHelper::$settings = null;
+
+        $this->runMigration();
+
+        $services = SettingsHelper::getSetting('integrated_services');
+        $this->assertSame(['url' => 'https://current-search.example'], $services['searxng']);
+        $this->assertArrayNotHasKey('scraper_providers', $services);
+        $this->assertTrue(ScraperProviderInstance::where('key', 'scrapingbee')->firstOrFail()->enabled);
+        $this->assertSame(1, ScraperProviderInstance::count());
     }
 
     public function test_a_confirmed_stale_cache_entry_is_fatal_when_settings_caching_is_disabled(): void

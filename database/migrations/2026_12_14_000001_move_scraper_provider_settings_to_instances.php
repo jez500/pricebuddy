@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Spatie\LaravelSettings\Exceptions\SettingAlreadyExists;
+use Spatie\LaravelSettings\Factories\SettingsRepositoryFactory;
 use Spatie\LaravelSettings\Migrations\SettingsMigrator;
 use Spatie\LaravelSettings\SettingsCache;
 use Spatie\LaravelSettings\Support\SettingsCacheFactory;
@@ -22,17 +23,18 @@ return new class extends Migration
      * configured, holds a stored secret, or a store uses its key. The other blocks
      * were never set up and are dropped. The row key and type are the old block key,
      * so stores that reference the key keep working. Secrets are
-     * already ciphertext and are copied as they are. A block whose key already has a
-     * row is skipped, so the migration is safe to run again.
+     * already ciphertext and are copied as they are. Existing completed rows are
+     * retained, while empty store placeholders are reconciled from the legacy block.
      *
      * A store that points at a type key gets a row even when no block was saved.
      */
     public function up(): void
     {
         $registry = app(ScraperProviderRegistry::class);
-        // Do not use SettingsHelper here: it converts read failures to an empty
-        // array, which could create placeholders and then discard legacy settings.
-        $services = AppSettings::new()->integrated_services;
+        // Read the configured repository directly so a stale cache snapshot cannot
+        // create a placeholder or replace newer integration settings.
+        $settingsRepository = SettingsRepositoryFactory::create(AppSettings::repository());
+        $services = $settingsRepository->getPropertiesInGroup(AppSettings::group())['integrated_services'] ?? [];
 
         if (is_array($services) && array_key_exists('scraper_providers', $services)) {
             $this->moveBlocks($registry, $services['scraper_providers']);
@@ -40,9 +42,7 @@ return new class extends Migration
 
         $this->createRowsForStoreTypeKeys($registry);
 
-        if (is_array($services) && array_key_exists('scraper_providers', $services)) {
-            unset($services['scraper_providers']);
-
+        if ($this->hasLegacyProviderBlock($services)) {
             try {
                 DB::transaction(fn () => app(SettingsMigrator::class)->add('app.public_url', ''));
             } catch (SettingAlreadyExists|QueryException $exception) {
@@ -58,7 +58,15 @@ return new class extends Migration
 
             app(SettingsMigrator::class)->update(
                 'app.integrated_services',
-                fn () => $services,
+                function (mixed $currentServices): mixed {
+                    if (is_array($currentServices)) {
+                        unset($currentServices['scraper_providers']);
+                    } elseif (is_object($currentServices)) {
+                        unset($currentServices->scraper_providers);
+                    }
+
+                    return $currentServices;
+                },
             );
         }
 
@@ -76,6 +84,7 @@ return new class extends Migration
         $settingsCacheEnabled = $settingsCache->isEnabled();
         $cacheStore = $settingsCacheConfig['store'] ?? config('cache.default');
         $cacheConfig = config("cache.stores.{$cacheStore}", []);
+        $cachedServices = null;
 
         app()->forgetScopedInstances();
         SettingsHelper::$settings = null;
@@ -93,8 +102,6 @@ return new class extends Migration
                 $settingsCache->clear();
             }
 
-            $integratedServices = AppSettings::new()->integrated_services;
-
             // Check the persistent entry directly: clear() does not report whether
             // deleteMultiple() succeeded, and cache-disabled settings reads bypass it.
             $verificationCache = new SettingsCache(
@@ -108,7 +115,6 @@ return new class extends Migration
                 ? $verificationCache->get(AppSettings::class)
                 : null;
             $cachedServices = $cachedSettings?->integrated_services;
-
         } catch (Throwable $exception) {
             if ($settingsCacheEnabled) {
                 throw new RuntimeException(
@@ -124,19 +130,31 @@ return new class extends Migration
                 .'clear it before re-enabling settings caching.',
                 ['exception' => $exception::class],
             );
-
-            return;
         }
 
-        if (
-            (is_array($integratedServices) && array_key_exists('scraper_providers', $integratedServices))
-            || (is_array($cachedServices) && array_key_exists('scraper_providers', $cachedServices))
-        ) {
+        $settingsRepository = SettingsRepositoryFactory::create(AppSettings::repository());
+        $integratedServices = $settingsRepository->getPropertiesInGroup(AppSettings::group())['integrated_services'] ?? [];
+
+        if ($this->hasLegacyProviderBlock($integratedServices)) {
+            throw new RuntimeException(
+                'The settings repository still contains the legacy scraper-provider settings. '
+                .'Check the settings table and run the migration again.',
+            );
+        }
+
+        if ($this->hasLegacyProviderBlock($cachedServices)) {
             throw new RuntimeException(
                 'Settings cache still contains the legacy scraper-provider settings. '
                 .'Clear the settings cache manually and run the migration again.',
             );
         }
+    }
+
+    protected function hasLegacyProviderBlock(mixed $services): bool
+    {
+        return is_array($services)
+            ? array_key_exists('scraper_providers', $services)
+            : (is_object($services) && property_exists($services, 'scraper_providers'));
     }
 
     /**
@@ -151,10 +169,6 @@ return new class extends Migration
             if ($type === null) {
                 Log::warning('Skipped a scraper provider block of an unregistered type.', ['type' => $key]);
 
-                continue;
-            }
-
-            if (ScraperProviderInstance::where('key', $key)->exists()) {
                 continue;
             }
 
@@ -177,13 +191,43 @@ return new class extends Migration
                 continue;
             }
 
-            ScraperProviderInstance::create([
+            $attributes = [
                 'key' => $key,
                 'type' => $key,
                 'name' => $type->typeLabel(),
                 'enabled' => $enabled,
                 'settings' => $block,
-            ]);
+            ];
+            $existing = ScraperProviderInstance::where('key', $key)->first();
+
+            if ($existing) {
+                if (
+                    $existing->type === $key
+                    && $existing->name === $type->typeLabel()
+                    && ! $existing->enabled
+                    && empty($existing->settings)
+                ) {
+                    $existing->update($attributes);
+
+                    continue;
+                }
+
+                if (
+                    $existing->type === $attributes['type']
+                    && $existing->name === $attributes['name']
+                    && $existing->enabled === $attributes['enabled']
+                    && ($existing->settings ?? []) == $attributes['settings']
+                ) {
+                    continue;
+                }
+
+                throw new RuntimeException(
+                    "Scraper provider instance '{$key}' conflicts with its legacy settings; "
+                    .'reconcile the instance before retrying the migration.',
+                );
+            }
+
+            ScraperProviderInstance::create($attributes);
         }
     }
 

@@ -44,7 +44,9 @@ php artisan icons:cache
 php artisan config:cache
 php artisan route:cache
 php artisan event:cache
-php artisan buddy:regenerate-price-cache
+if ! php artisan buddy:regenerate-price-cache; then
+    echo "Warning: product price-cache rebuild failed; continuing startup. Restore cache writes and run 'php artisan buddy:regenerate-price-cache' manually." >&2
+fi
 
 # Install xdebug if running in Lando environment
 if [ ! -z "${LANDO_INFO}" ]; then

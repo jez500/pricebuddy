@@ -13,11 +13,13 @@ use App\Models\User;
 use Database\Seeders\StoreSeeder;
 use Exception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use ReflectionMethod;
+use Symfony\Component\Console\Output\NullOutput;
 use Tests\TestCase;
 
 class ConsoleCommandsTest extends TestCase
@@ -139,16 +141,100 @@ class ConsoleCommandsTest extends TestCase
             ->assertExitCode(0);
     }
 
-    public function test_init_database_command_fails_when_fresh_migrations_fail(): void
+    public function test_failed_fresh_migrations_can_be_retried_and_seed_missing_initial_data(): void
     {
-        Schema::shouldReceive('hasTable')->with('migrations')->once()->andReturn(false);
-        $this->partialMock(InitDatabase::class)
-            ->shouldReceive('callSilent')
-            ->once()
-            ->with('migrate:fresh', ['--force' => true])
-            ->andReturn(1);
+        $this->withInitialAdminEnvironment('init-retry@example.com', function (): void {
+            Schema::shouldReceive('hasTable')->with('migrations')->twice()->andReturn(false, true);
+            $command = $this->partialMock(InitDatabase::class);
+            $command
+                ->shouldReceive('callSilent')
+                ->times(3)
+                ->andReturnUsing(function (string $name, array $arguments = []): int {
+                    return match ($name) {
+                        'migrate:fresh' => 1,
+                        'migrate' => 0,
+                        default => Artisan::call($name, $arguments, new NullOutput()),
+                    };
+                });
+            Artisan::registerCommand($command);
 
-        $this->artisan(InitDatabase::COMMAND)->assertExitCode(1);
+            $this->artisan(InitDatabase::COMMAND)->assertExitCode(1);
+            $this->assertSame(0, Store::count());
+            $this->assertFalse(User::whereEmail('init-retry@example.com')->exists());
+
+            $this->artisan(InitDatabase::COMMAND)->assertExitCode(0);
+            $this->assertGreaterThan(0, Store::count());
+            $this->assertTrue(User::whereEmail('init-retry@example.com')->sole()->isAdmin());
+        });
+    }
+
+    public function test_uninterrupted_fresh_initialization_seeds_defaults(): void
+    {
+        $this->withInitialAdminEnvironment('init-fresh@example.com', function (): void {
+            Schema::shouldReceive('hasTable')->with('migrations')->once()->andReturn(false);
+            $command = $this->partialMock(InitDatabase::class);
+            $command
+                ->shouldReceive('callSilent')
+                ->twice()
+                ->andReturnUsing(function (string $name, array $arguments = []): int {
+                    return $name === 'migrate:fresh'
+                        ? 0
+                        : Artisan::call($name, $arguments, new NullOutput());
+                });
+            Artisan::registerCommand($command);
+
+            $this->artisan(InitDatabase::COMMAND)->assertExitCode(0);
+
+            $this->assertGreaterThan(0, Store::count());
+            $this->assertTrue(User::whereEmail('init-fresh@example.com')->sole()->isAdmin());
+        });
+    }
+
+    private function withInitialAdminEnvironment(string $email, callable $callback): void
+    {
+        $values = [
+            'DEFAULT_STORES_COUNTRY' => 'usa',
+            'APP_USER_EMAIL' => $email,
+            'APP_USER_PASSWORD' => 'test-password',
+            'APP_USER_NAME' => 'Initial Admin',
+        ];
+        $previous = [];
+
+        foreach ($values as $key => $value) {
+            $previous[$key] = [
+                'getenv' => getenv($key),
+                'env' => $_ENV[$key] ?? null,
+                'envSet' => array_key_exists($key, $_ENV),
+                'server' => $_SERVER[$key] ?? null,
+                'serverSet' => array_key_exists($key, $_SERVER),
+            ];
+            putenv("{$key}={$value}");
+            $_ENV[$key] = $_SERVER[$key] = $value;
+        }
+
+        try {
+            $callback();
+        } finally {
+            foreach ($previous as $key => $state) {
+                if ($state['getenv'] === false) {
+                    putenv($key);
+                } else {
+                    putenv("{$key}={$state['getenv']}");
+                }
+
+                if ($state['envSet']) {
+                    $_ENV[$key] = $state['env'];
+                } else {
+                    unset($_ENV[$key]);
+                }
+
+                if ($state['serverSet']) {
+                    $_SERVER[$key] = $state['server'];
+                } else {
+                    unset($_SERVER[$key]);
+                }
+            }
+        }
     }
 
     public function test_init_database_creates_default_user_as_admin()
