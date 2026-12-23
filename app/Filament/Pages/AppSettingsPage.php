@@ -686,7 +686,7 @@ class AppSettingsPage extends SettingsPage
                     ->suffixAction(
                         TestDiscordAction::make()
                             ->setSettings(fn () => data_get($this->form->getState(), 'notification_services.discord', []))
-                            ->setPublicUrl(fn () => data_get($this->form->getState(), 'public_url')),
+                            ->setPublicUrl(fn () => data_get($this->form->getState(), 'public_url') ?? ''),
                     ),
             ],
             __('Push notifications to a Discord channel via webhooks.'),

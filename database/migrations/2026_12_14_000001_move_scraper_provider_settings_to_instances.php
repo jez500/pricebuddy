@@ -149,7 +149,7 @@ return new class extends Migration
             );
         }
 
-        if ($this->hasLegacyProviderBlock($cachedServices)) {
+        if ($checkAfterTransfer && $this->hasLegacyProviderBlock($cachedServices)) {
             throw new RuntimeException(
                 'Settings cache still contains the legacy scraper-provider settings. '
                 .'Clear the settings cache manually and run the migration again.',

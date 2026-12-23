@@ -4,8 +4,11 @@ namespace Tests\Feature\Filament;
 
 use App\Filament\Pages\AppSettingsPage;
 use App\Models\User;
+use App\Services\Helpers\SettingsHelper;
 use App\Settings\AppSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -115,6 +118,23 @@ class AppSettingsPageTest extends TestCase
             ->assertHasNoFormErrors(['public_url']);
 
         $this->assertSame('https://pricebuddy.example.com/pricebuddy', AppSettings::new()->public_url);
+    }
+
+    public function test_discord_test_uses_app_url_when_a_saved_public_url_is_cleared(): void
+    {
+        SettingsHelper::setSetting('public_url', 'https://previous.example.com');
+        config(['app.url' => 'https://configured.example.com/pricebuddy']);
+        Http::fake(['discord.com/*' => Http::response()]);
+
+        Livewire::test(AppSettingsPage::class)
+            ->fillForm([
+                'public_url' => null,
+                'notification_services.discord.enabled' => true,
+                'notification_services.discord.webhook_url' => 'https://discord.com/api/webhooks/test',
+            ])
+            ->callFormComponentAction('notification_services.discord.webhook_url', 'discord_test');
+
+        Http::assertSent(fn (Request $request): bool => $request['embeds'][0]['url'] === config('app.url'));
     }
 
     public function test_public_url_rejects_non_http_and_urls_with_query_or_fragment(): void

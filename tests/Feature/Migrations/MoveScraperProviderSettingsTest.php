@@ -313,9 +313,9 @@ class MoveScraperProviderSettingsTest extends TestCase
         SettingsHelper::$settings = null;
         $staleSettings = AppSettings::new();
         $cacheRepository = \Mockery::mock();
-        $cacheRepository->shouldReceive('deleteMultiple')->once()->andReturn(false);
+        $cacheRepository->shouldReceive('deleteMultiple')->twice()->andReturn(false);
         $cacheRepository->shouldReceive('get')
-            ->once()
+            ->twice()
             ->with('settings.'.AppSettings::class)
             ->andReturn(serialize($staleSettings));
 
@@ -401,12 +401,12 @@ class MoveScraperProviderSettingsTest extends TestCase
         SettingsHelper::setSetting('integrated_services', $services);
         $cacheRepository = \Mockery::mock();
         $cacheRepository->shouldReceive('deleteMultiple')
-            ->once()
+            ->twice()
             ->andThrow(new \RuntimeException('Cache store unavailable'));
 
         config(['settings.cache.enabled' => false]);
         app()->forgetInstance(SettingsCacheFactory::class);
-        Cache::shouldReceive('store')->once()->with(null)->andReturn($cacheRepository);
+        Cache::shouldReceive('store')->twice()->with(null)->andReturn($cacheRepository);
 
         $this->runMigration();
 
