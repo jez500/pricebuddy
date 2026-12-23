@@ -10,6 +10,7 @@ use App\Notifications\Messages\GenericNotificationMessage;
 use App\Notifications\StockAlertNotification;
 use App\Settings\AppSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL as URLFacade;
 use Tests\TestCase;
 
 class StockAlertNotificationTest extends TestCase
@@ -60,15 +61,22 @@ class StockAlertNotificationTest extends TestCase
         [$user, $url] = $this->createStoreProductAndUrl('Test Store', 'Test Product');
         $url->product->update(['image' => '/proxy.php?u=https://cdn.example.com/a.png']);
 
-        $notification = new StockAlertNotification($url->fresh());
-        $data = $notification->toArray($user);
+        URLFacade::forceRootUrl('https://request-host.example.test');
 
-        $this->assertSame(url($url->product->view_url), $data['productUrl']);
-        $this->assertSame(url('/proxy.php?u=https://cdn.example.com/a.png'), $data['imgUrl']);
+        try {
+            $notification = new StockAlertNotification($url->fresh());
+            $data = $notification->toArray($user);
 
-        $html = (string) $notification->toMail($user)->render();
-        $this->assertStringContainsString('href="'.url($url->product->view_url).'"', $html);
-        $this->assertStringNotContainsString('href="'.$url->product->view_url.'"', $html);
+            $this->assertSame(url($url->product->view_url), $data['productUrl']);
+            $this->assertSame(url('/proxy.php?u=https://cdn.example.com/a.png'), $data['imgUrl']);
+
+            $html = (string) $notification->toMail($user)->render();
+            $this->assertStringContainsString('href="'.url($url->product->view_url).'"', $html);
+            $this->assertStringNotContainsString('href="'.$url->product->view_url.'"', $html);
+            $this->assertSame(2, substr_count($html, 'href="https://request-host.example.test"'));
+        } finally {
+            URLFacade::forceRootUrl(null);
+        }
     }
 
     /**
@@ -97,6 +105,9 @@ class StockAlertNotificationTest extends TestCase
             'https://pricebuddy.example.com/pricebuddy'.$url->product->view_url,
             $notification->toArray($user)['productUrl']
         );
+
+        $html = (string) $notification->toMail($user)->render();
+        $this->assertSame(2, substr_count($html, 'href="https://pricebuddy.example.com/pricebuddy"'));
     }
 
     /**

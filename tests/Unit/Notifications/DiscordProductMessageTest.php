@@ -52,7 +52,7 @@ class DiscordProductMessageTest extends TestCase
         $this->assertStringNotContainsString($url->buy_url, implode(' ', $fields));
     }
 
-    public function test_blank_public_url_uses_app_url_instead_of_the_request_host(): void
+    public function test_blank_public_url_uses_the_request_aware_url_helper(): void
     {
         config(['app.url' => 'https://configured.example.com/pricebuddy']);
         SettingsHelper::$settings = null;
@@ -62,7 +62,7 @@ class DiscordProductMessageTest extends TestCase
             $url = $this->createListing([12000]);
             $fields = array_column(DiscordProductMessage::forPriceAlert($url)->toEmbedDetails()['fields'], 'value', 'name');
 
-            $expected = '[View price history](<https://configured.example.com/pricebuddy/'.ltrim($url->product->view_url, '/').'>)';
+            $expected = '[View price history](<'.url($url->product->view_url).'>)';
             $this->assertSame($expected, $fields['Price history']);
         } finally {
             URLFacade::forceRootUrl(null);

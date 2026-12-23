@@ -1,8 +1,8 @@
-@php use App\Settings\AppSettings; @endphp
+@php use App\Services\Helpers\PublicUrlHelper; @endphp
 <x-mail::layout>
 {{-- Header --}}
 <x-slot:header>
-<x-mail::header :url="rtrim(AppSettings::new()->public_url ?: config('app.url'), '/')">
+<x-mail::header :url="PublicUrlHelper::to()">
 {{ config('app.name') }}
 </x-mail::header>
 </x-slot:header>

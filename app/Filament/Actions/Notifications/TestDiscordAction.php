@@ -3,6 +3,7 @@
 namespace App\Filament\Actions\Notifications;
 
 use App\Notifications\Channels\DiscordChannel;
+use App\Services\Helpers\PublicUrlHelper;
 use Closure;
 use Exception;
 use Filament\Actions\Action;
@@ -62,7 +63,7 @@ class TestDiscordAction extends Action
                 $webhookUrl,
                 'Test PriceBuddy notification',
                 'This is a test notification from PriceBuddy',
-                app(\App\Settings\AppSettings::class)->public_url ?: config('app.url')
+                PublicUrlHelper::to()
             );
 
             $response->throw();

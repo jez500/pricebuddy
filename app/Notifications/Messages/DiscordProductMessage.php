@@ -5,7 +5,7 @@ namespace App\Notifications\Messages;
 use App\Models\Price;
 use App\Models\Url;
 use App\Services\Helpers\CurrencyHelper;
-use App\Settings\AppSettings;
+use App\Services\Helpers\PublicUrlHelper;
 use Illuminate\Support\Str;
 
 /**
@@ -153,13 +153,8 @@ class DiscordProductMessage extends GenericNotificationMessage
         $message = new self(self::escapeMarkdown($url->product->title ?? __('Unknown product')));
         $message->title($title)->url($url->buy_url);
         $message->thumbnailUrl = $url->product?->image;
-        $publicUrl = rtrim(
-            AppSettings::new()->public_url ?: config('app.url'),
-            '/'
-        );
-
         $message->historyUrl = $url->product?->view_url
-            ? $publicUrl.'/'.ltrim($url->product->view_url, '/')
+            ? PublicUrlHelper::to($url->product->view_url)
             : '';
         $message->field(__('Store'), self::escapeMarkdown((string) $url->store_name));
         $message->field(__('Availability'), $url->getAvailabilityStatus()?->getLabel() ?? __('In stock'));
