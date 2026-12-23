@@ -45,10 +45,13 @@ return new class extends Migration
             SettingsHelper::$settings = null;
 
             // Clear the Spatie settings cache.
-            app(SettingsCacheFactory::class)->build(
+            $settingsCache = app(SettingsCacheFactory::class)->build(
                 AppSettings::repository()
-            )->clear();
+            );
 
+            if ($settingsCache->isEnabled()) {
+                $settingsCache->clear();
+            }
             // Discard scoped settings instances.
             app()->forgetScopedInstances();
         }

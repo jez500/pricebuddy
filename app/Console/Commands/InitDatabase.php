@@ -46,9 +46,19 @@ class InitDatabase extends Command
         if ($hasTables) {
             $this->getOutput()->info('Database already initialized');
 
-            $this->components->task('Applying database updates', function () {
-                $this->callSilent('migrate', ['--force' => true]);
+            $migrationExitCode = self::SUCCESS;
+
+            $this->components->task('Applying database updates', function () use (&$migrationExitCode) {
+                $migrationExitCode = $this->callSilent('migrate', ['--force' => true]);
+
+                return $migrationExitCode === self::SUCCESS;
             });
+
+            if ($migrationExitCode !== self::SUCCESS) {
+                $this->components->error('Database migrations failed.');
+
+                return self::FAILURE;
+            }
 
             // @todo sync stores?
         } else {

@@ -445,6 +445,7 @@ class AppSettingsPage extends SettingsPage
                     ->label(__('Public URL'))
                     ->url()
                     ->regex('/^https?:\/\/.+/i')
+                    ->notRegex('/^https?:\/\/[^\/@]+@/i')
                     ->notRegex('/[?#]/')
                     ->placeholder('https://pricebuddy.example.com')
                     ->nullable()

@@ -1,5 +1,5 @@
 #!/bin/bash
-
+set -e
 # Setup the environment file if it doesn't exist
 if [ ! -f ".env" ] ||  ! grep -q . ".env" ; then
     cp .env.example .env
