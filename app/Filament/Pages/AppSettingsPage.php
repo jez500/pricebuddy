@@ -299,7 +299,9 @@ class AppSettingsPage extends SettingsPage
 
             SettingsHelper::$settings = null;
 
-            SettingsCacheFactory::build(AppSettings::repository())->clear();
+            app(SettingsCacheFactory::class)
+                ->build(AppSettings::repository())
+                ->clear();
 
             app()->forgetScopedInstances();
         }
