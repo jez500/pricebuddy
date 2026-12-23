@@ -8,6 +8,7 @@ use App\Models\Url;
 use App\Models\User;
 use App\Notifications\Messages\GenericNotificationMessage;
 use App\Notifications\StockAlertNotification;
+use App\Settings\AppSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -80,6 +81,22 @@ class StockAlertNotificationTest extends TestCase
         $data = (new StockAlertNotification($url))->toDatabase($user);
 
         $this->assertSame($url->product->view_url, data_get($data, 'actions.0.url'));
+    }
+
+    public function test_email_product_link_uses_configured_public_url(): void
+    {
+        [$user, $url] = $this->createStoreProductAndUrl('Test Store', 'Test Product');
+
+        $settings = AppSettings::new();
+        $settings->public_url = 'https://pricebuddy.example.com/pricebuddy/';
+        $settings->save();
+
+        $notification = new StockAlertNotification($url);
+
+        $this->assertSame(
+            'https://pricebuddy.example.com/pricebuddy'.$url->product->view_url,
+            $notification->toArray($user)['productUrl']
+        );
     }
 
     /**

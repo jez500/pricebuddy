@@ -101,4 +101,26 @@ class AppSettingsPageTest extends TestCase
             ->call('save')
             ->assertHasFormErrors(['scrape_retry_max_attempts', 'scrape_retry_delay_minutes']);
     }
+
+    public function test_public_url_accepts_http_urls_with_paths(): void
+    {
+        Livewire::test(AppSettingsPage::class)
+            ->fillForm(['public_url' => 'https://pricebuddy.example.com/pricebuddy'])
+            ->call('save')
+            ->assertHasNoFormErrors(['public_url']);
+    }
+
+    public function test_public_url_rejects_non_http_and_urls_with_query_or_fragment(): void
+    {
+        foreach ([
+            'ftp://pricebuddy.example.com',
+            'https://pricebuddy.example.com/?ref=email',
+            'https://pricebuddy.example.com/#section',
+        ] as $publicUrl) {
+            Livewire::test(AppSettingsPage::class)
+                ->fillForm(['public_url' => $publicUrl])
+                ->call('save')
+                ->assertHasFormErrors(['public_url']);
+        }
+    }
 }

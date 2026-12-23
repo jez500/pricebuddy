@@ -5,15 +5,13 @@ use App\Models\Store;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Settings\AppSettings;
 use Spatie\LaravelSettings\Migrations\SettingsMigrator;
 use Spatie\LaravelSettings\Support\SettingsCacheFactory;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
-use Spatie\LaravelSettings\SettingsCache;
-use Spatie\LaravelSettings\SettingsContainer;
 
 return new class extends Migration
 {
@@ -52,6 +50,13 @@ return new class extends Migration
         if (is_array($services) && array_key_exists('scraper_providers', $services)) {
             unset($services['scraper_providers']);
 
+            if (! DB::table('settings')
+                ->where('group', 'app')
+                ->where('name', 'public_url')
+                ->exists()) {
+                app(SettingsMigrator::class)->add('app.public_url', '');
+            }
+
             app(SettingsMigrator::class)->update(
                 'app.integrated_services',
                 fn () => $services,
@@ -80,30 +85,24 @@ return new class extends Migration
 
             if ($cacheStoreExists) {
                 $settingsCache->clear();
-
-                // Verify that all settings entries have actually been removed.
-                $verificationCache = new SettingsCache(
-                    true,
-                    config('settings.cache.store'),
-                    config('settings.cache.prefix'),
-                    config('settings.cache.ttl'),
-                    config('settings.cache.memo', false),
-                );
-
-                $remainingEntries = app(SettingsContainer::class)
-                    ->getSettingClasses()
-                    ->filter(fn (string $class) => $verificationCache->get($class) !== null);
-
-                if ($remainingEntries->isNotEmpty()) {
-                    throw new RuntimeException(
-                        'Settings cache invalidation failed. '
-                        .'Please check cache store permissions, clear the settings cache manually, '
-                        .'and run the migration again.'
-                    );
-                }
             }
+
             // Discard scoped settings instances.
             app()->forgetScopedInstances();
+            SettingsHelper::$settings = null;
+
+            $integratedServices = AppSettings::new()->integrated_services;
+
+            if (
+                is_array($integratedServices)
+                && array_key_exists('scraper_providers', $integratedServices)
+            ) {
+                throw new RuntimeException(
+                    'Settings cache invalidation failed. '
+                    .'Please check cache store permissions, clear the settings cache manually, '
+                    .'and run the migration again.'
+                );
+            }
         }
     }
 
