@@ -116,7 +116,11 @@ class InitDatabase extends Command
         // @pun-ignore-next-line analyse/laravel/no-env-outside-config
         $email = env('APP_USER_EMAIL');
 
-        if ($email && ! User::query()->where('email', $email)->exists()) {
+        if (
+            $email
+            && ! User::query()->where('email', $email)->exists()
+            && ! User::query()->where('role', Role::Admin)->exists()
+        ) {
             // @pun-ignore-next-line analyse/laravel/no-env-outside-config
             $pass = self::initialPassword(env('APP_USER_PASSWORD'));
             $this->line('Creating new user with email: '.$email.' and password: '.$pass);

@@ -194,6 +194,22 @@ class ConsoleCommandsTest extends TestCase
         });
     }
 
+    public function test_retry_with_a_changed_admin_email_does_not_create_a_second_admin(): void
+    {
+        $this->withInitialAdminEnvironment('retry-new@example.com', function (): void {
+            $existingAdmin = User::factory()->admin()->create(['email' => 'retry-original@example.com']);
+            $this->assertFalse((bool) DB::table('initialization_state')->where('id', 1)->value('completed'));
+
+            $this->artisan(InitDatabase::COMMAND)->assertExitCode(0);
+
+            $this->assertSame(1, User::count());
+            $this->assertSame('retry-original@example.com', $existingAdmin->refresh()->email);
+            $this->assertTrue($existingAdmin->isAdmin());
+            $this->assertFalse(User::whereEmail('retry-new@example.com')->exists());
+            $this->assertTrue((bool) DB::table('initialization_state')->where('id', 1)->value('completed'));
+        });
+    }
+
     public function test_completed_initialization_does_not_restore_admin_or_deleted_preset_store(): void
     {
         $this->withInitialAdminEnvironment('init-original@example.com', function (): void {

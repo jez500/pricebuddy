@@ -321,7 +321,7 @@ class MoveScraperProviderSettingsTest extends TestCase
 
         config(['settings.cache.enabled' => false]);
         app()->forgetInstance(SettingsCacheFactory::class);
-        Cache::shouldReceive('store')->twice()->with(null)->andReturn($cacheRepository);
+        Cache::shouldReceive('store')->times(4)->with(null)->andReturn($cacheRepository);
 
         try {
             $this->runMigration();
