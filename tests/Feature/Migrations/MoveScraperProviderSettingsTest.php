@@ -236,30 +236,19 @@ class MoveScraperProviderSettingsTest extends TestCase
         $this->assertSame('https://pricebuddy.example.com', AppSettings::new()->public_url);
     }
 
-    public function test_it_detects_stale_cached_settings_when_settings_caching_is_disabled(): void
+    public function test_an_unavailable_cache_does_not_block_migration_when_settings_caching_is_disabled(): void
     {
         SettingsHelper::setSetting('integrated_services', [
             'scraper_providers' => ['scrapingbee' => ['enabled' => true]],
         ]);
-        SettingsHelper::$settings = null;
-        $staleSettings = AppSettings::new();
         $cacheRepository = \Mockery::mock();
-        $cacheRepository->shouldReceive('deleteMultiple')->twice()->andReturn(false, true);
-        $cacheRepository->shouldReceive('get')
-            ->twice()
-            ->with('settings.'.AppSettings::class)
-            ->andReturn(serialize($staleSettings), null);
+        $cacheRepository->shouldReceive('deleteMultiple')
+            ->once()
+            ->andThrow(new \RuntimeException('Cache store unavailable'));
 
         config(['settings.cache.enabled' => false]);
         app()->forgetInstance(SettingsCacheFactory::class);
-        Cache::shouldReceive('store')->times(4)->with(null)->andReturn($cacheRepository);
-
-        try {
-            $this->runMigration();
-            $this->fail('The migration should fail while a stale cache entry remains.');
-        } catch (\RuntimeException $exception) {
-            $this->assertStringContainsString('Settings cache invalidation failed', $exception->getMessage());
-        }
+        Cache::shouldReceive('store')->once()->with(null)->andReturn($cacheRepository);
 
         $this->runMigration();
 

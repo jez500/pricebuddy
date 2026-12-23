@@ -82,47 +82,62 @@ return new class extends Migration
         $settingsCacheConfig = config("settings.repositories.{$repository}.cache")
             ?? config('settings.cache', []);
         $settingsCache = app(SettingsCacheFactory::class)->build($repository);
+        $settingsCacheEnabled = $settingsCache->isEnabled();
         $cacheStore = $settingsCacheConfig['store'] ?? config('cache.default');
         $cacheConfig = config("cache.stores.{$cacheStore}", []);
-        $cacheStoreExists = true;
-
-        if (($cacheConfig['driver'] ?? null) === 'database') {
-            $connection = $cacheConfig['connection'] ?? config('database.default');
-            $table = $cacheConfig['table'] ?? 'cache';
-            $cacheStoreExists = Schema::connection($connection)->hasTable($table);
-        }
-
-        if ($cacheStoreExists) {
-            $settingsCache->clear();
-        }
 
         app()->forgetScopedInstances();
         SettingsHelper::$settings = null;
 
-        $integratedServices = AppSettings::new()->integrated_services;
+        try {
+            $cacheStoreExists = true;
 
-        // Check the persistent entry directly: clear() does not report whether
-        // deleteMultiple() succeeded, and cache-disabled settings reads bypass it.
-        $verificationCache = new SettingsCache(
-            true,
-            $settingsCacheConfig['store'] ?? null,
-            $settingsCacheConfig['prefix'] ?? null,
-            $settingsCacheConfig['ttl'] ?? null,
-            $settingsCacheConfig['memo'] ?? false,
-        );
-        $cachedSettings = $cacheStoreExists
-            ? $verificationCache->get(AppSettings::class)
-            : null;
-        $cachedServices = $cachedSettings?->integrated_services;
+            if (($cacheConfig['driver'] ?? null) === 'database') {
+                $connection = $cacheConfig['connection'] ?? config('database.default');
+                $table = $cacheConfig['table'] ?? 'cache';
+                $cacheStoreExists = Schema::connection($connection)->hasTable($table);
+            }
 
-        if (
-            (is_array($integratedServices) && array_key_exists('scraper_providers', $integratedServices))
-            || (is_array($cachedServices) && array_key_exists('scraper_providers', $cachedServices))
-        ) {
-            throw new RuntimeException(
-                'Settings cache invalidation failed. '
-                .'Please check cache store permissions, clear the settings cache manually, '
-                .'and run the migration again.'
+            if ($cacheStoreExists) {
+                $settingsCache->clear();
+            }
+
+            $integratedServices = AppSettings::new()->integrated_services;
+
+            // Check the persistent entry directly: clear() does not report whether
+            // deleteMultiple() succeeded, and cache-disabled settings reads bypass it.
+            $verificationCache = new SettingsCache(
+                true,
+                $settingsCacheConfig['store'] ?? null,
+                $settingsCacheConfig['prefix'] ?? null,
+                $settingsCacheConfig['ttl'] ?? null,
+                $settingsCacheConfig['memo'] ?? false,
+            );
+            $cachedSettings = $cacheStoreExists
+                ? $verificationCache->get(AppSettings::class)
+                : null;
+            $cachedServices = $cachedSettings?->integrated_services;
+
+            if (
+                (is_array($integratedServices) && array_key_exists('scraper_providers', $integratedServices))
+                || (is_array($cachedServices) && array_key_exists('scraper_providers', $cachedServices))
+            ) {
+                throw new RuntimeException('Settings cache invalidation failed.');
+            }
+        } catch (Throwable $exception) {
+            if ($settingsCacheEnabled) {
+                throw new RuntimeException(
+                    'Settings cache invalidation failed. '
+                    .'Please check cache store permissions, clear the settings cache manually, '
+                    .'and run the migration again.',
+                    previous: $exception,
+                );
+            }
+
+            Log::warning(
+                'Could not verify settings-cache cleanup while settings caching is disabled; '
+                .'clear it before re-enabling settings caching.',
+                ['exception' => $exception::class],
             );
         }
     }

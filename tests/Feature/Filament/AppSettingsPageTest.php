@@ -105,9 +105,16 @@ class AppSettingsPageTest extends TestCase
     public function test_public_url_accepts_http_urls_with_paths(): void
     {
         Livewire::test(AppSettingsPage::class)
-            ->fillForm(['public_url' => 'https://pricebuddy.example.com/pricebuddy'])
+            ->fillForm([
+                'public_url' => 'https://pricebuddy.example.com/pricebuddy',
+                'integrated_services.searxng.enabled' => true,
+                'integrated_services.searxng.url' => 'https://searxng.example.com/search',
+                'integrated_services.searxng.max_priced_results' => 3,
+            ])
             ->call('save')
             ->assertHasNoFormErrors(['public_url']);
+
+        $this->assertSame('https://pricebuddy.example.com/pricebuddy', AppSettings::new()->public_url);
     }
 
     public function test_public_url_rejects_non_http_and_urls_with_query_or_fragment(): void
