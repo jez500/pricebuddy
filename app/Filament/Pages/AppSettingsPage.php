@@ -426,6 +426,7 @@ class AppSettingsPage extends SettingsPage
                 TextInput::make('public_url')
                     ->label(__('Public URL'))
                     ->url()
+                    ->regex('/^https?:\/\/.+/i')
                     ->notRegex('/[?#]/')
                     ->placeholder('https://pricebuddy.example.com')
                     ->nullable()

@@ -6,6 +6,7 @@ use App\Services\Helpers\SettingsHelper;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\Log;
+use Spatie\LaravelSettings\Migrations\SettingsMigrator;
 
 return new class extends Migration
 {
@@ -32,7 +33,10 @@ return new class extends Migration
 
         if (is_array($services) && array_key_exists('scraper_providers', $services)) {
             unset($services['scraper_providers']);
-            SettingsHelper::setSetting('integrated_services', $services);
+            app(SettingsMigrator::class)->update(
+                'app.integrated_services',
+                fn () => $services,
+            );
         }
     }
 
