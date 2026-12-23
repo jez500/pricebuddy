@@ -66,14 +66,16 @@ class StockAlertNotificationTest extends TestCase
         try {
             $notification = new StockAlertNotification($url->fresh());
             $data = $notification->toArray($user);
+            $appUrl = rtrim((string) config('app.url'), '/');
+            $productUrl = $appUrl.'/'.ltrim($url->product->view_url, '/');
 
-            $this->assertSame(url($url->product->view_url), $data['productUrl']);
+            $this->assertSame($productUrl, $data['productUrl']);
             $this->assertSame(url('/proxy.php?u=https://cdn.example.com/a.png'), $data['imgUrl']);
 
             $html = (string) $notification->toMail($user)->render();
-            $this->assertStringContainsString('href="'.url($url->product->view_url).'"', $html);
+            $this->assertStringContainsString('href="'.$productUrl.'"', $html);
             $this->assertStringNotContainsString('href="'.$url->product->view_url.'"', $html);
-            $this->assertSame(2, substr_count($html, 'href="https://request-host.example.test"'));
+            $this->assertSame(2, substr_count($html, 'href="'.$appUrl.'"'));
         } finally {
             URLFacade::forceRootUrl(null);
         }

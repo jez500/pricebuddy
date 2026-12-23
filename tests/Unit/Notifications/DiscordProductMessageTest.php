@@ -52,7 +52,7 @@ class DiscordProductMessageTest extends TestCase
         $this->assertStringNotContainsString($url->buy_url, implode(' ', $fields));
     }
 
-    public function test_blank_public_url_uses_the_request_aware_url_helper(): void
+    public function test_blank_public_url_uses_app_url(): void
     {
         config(['app.url' => 'https://configured.example.com/pricebuddy']);
         SettingsHelper::$settings = null;
@@ -79,6 +79,10 @@ class DiscordProductMessageTest extends TestCase
         $fields = array_column(DiscordProductMessage::forPriceAlert($url)->toEmbedDetails()['fields'], 'value', 'name');
 
         $this->assertArrayHasKey('Price history', $fields);
+        $this->assertSame(
+            '[View price history](<'.$publicUrl.'/'.ltrim($url->product->view_url, '/').'>)',
+            $fields['Price history'],
+        );
         $this->assertLessThanOrEqual(1024, mb_strlen($fields['Price history']));
     }
 

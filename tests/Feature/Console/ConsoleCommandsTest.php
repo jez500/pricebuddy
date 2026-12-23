@@ -159,6 +159,7 @@ class ConsoleCommandsTest extends TestCase
             Artisan::registerCommand($command);
 
             $this->artisan(InitDatabase::COMMAND)->assertExitCode(1);
+            $this->assertDatabaseHas('initialization_state', ['id' => 1, 'completed' => false]);
             $this->assertSame(0, Store::count());
             $this->assertFalse(User::whereEmail('init-retry@example.com')->exists());
             $this->assertFalse((bool) DB::table('initialization_state')->where('id', 1)->value('completed'));
