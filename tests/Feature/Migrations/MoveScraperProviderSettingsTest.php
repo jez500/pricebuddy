@@ -5,9 +5,13 @@ namespace Tests\Feature\Migrations;
 use App\Models\ScraperProviderInstance;
 use App\Models\Store;
 use App\Services\Helpers\SettingsHelper;
+use App\Settings\AppSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Spatie\LaravelSettings\Support\SettingsCacheFactory;
 use Tests\TestCase;
 
 class MoveScraperProviderSettingsTest extends TestCase
@@ -209,5 +213,56 @@ class MoveScraperProviderSettingsTest extends TestCase
 
         $this->assertSame(1, ScraperProviderInstance::where('key', 'scrapingbee')->count());
         $this->assertTrue(ScraperProviderInstance::where('key', 'scrapingbee')->firstOrFail()->enabled);
+    }
+
+    public function test_it_adds_public_url_before_updating_integrated_services(): void
+    {
+        SettingsHelper::setSetting('integrated_services', ['scraper_providers' => []]);
+        DB::table('settings')->where('group', 'app')->where('name', 'public_url')->delete();
+
+        $this->runMigration();
+
+        $this->assertDatabaseHas('settings', ['group' => 'app', 'name' => 'public_url']);
+        $this->assertArrayNotHasKey('scraper_providers', SettingsHelper::getSetting('integrated_services'));
+    }
+
+    public function test_it_preserves_public_url_if_another_migrator_already_added_it(): void
+    {
+        SettingsHelper::setSetting('integrated_services', ['scraper_providers' => []]);
+        SettingsHelper::setSetting('public_url', 'https://pricebuddy.example.com');
+
+        $this->runMigration();
+
+        $this->assertSame('https://pricebuddy.example.com', AppSettings::new()->public_url);
+    }
+
+    public function test_it_detects_stale_cached_settings_when_settings_caching_is_disabled(): void
+    {
+        SettingsHelper::setSetting('integrated_services', [
+            'scraper_providers' => ['scrapingbee' => ['enabled' => true]],
+        ]);
+        SettingsHelper::$settings = null;
+        $staleSettings = AppSettings::new();
+        $cacheRepository = \Mockery::mock();
+        $cacheRepository->shouldReceive('deleteMultiple')->twice()->andReturn(false, true);
+        $cacheRepository->shouldReceive('get')
+            ->twice()
+            ->with('settings.'.AppSettings::class)
+            ->andReturn(serialize($staleSettings), null);
+
+        config(['settings.cache.enabled' => false]);
+        app()->forgetInstance(SettingsCacheFactory::class);
+        Cache::shouldReceive('store')->times(4)->with(null)->andReturn($cacheRepository);
+
+        try {
+            $this->runMigration();
+            $this->fail('The migration should fail while a stale cache entry remains.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('Settings cache invalidation failed', $exception->getMessage());
+        }
+
+        $this->runMigration();
+
+        $this->assertArrayNotHasKey('scraper_providers', SettingsHelper::getSetting('integrated_services'));
     }
 }

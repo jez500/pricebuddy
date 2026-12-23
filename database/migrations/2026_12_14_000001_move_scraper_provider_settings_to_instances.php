@@ -4,14 +4,16 @@ use App\Models\ScraperProviderInstance;
 use App\Models\Store;
 use App\Services\Helpers\SettingsHelper;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
+use App\Settings\AppSettings;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use App\Settings\AppSettings;
-use Spatie\LaravelSettings\Migrations\SettingsMigrator;
-use Spatie\LaravelSettings\Support\SettingsCacheFactory;
 use Illuminate\Support\Facades\Schema;
-use RuntimeException;
+use Spatie\LaravelSettings\Exceptions\SettingAlreadyExists;
+use Spatie\LaravelSettings\Migrations\SettingsMigrator;
+use Spatie\LaravelSettings\SettingsCache;
+use Spatie\LaravelSettings\Support\SettingsCacheFactory;
 
 return new class extends Migration
 {
@@ -50,59 +52,78 @@ return new class extends Migration
         if (is_array($services) && array_key_exists('scraper_providers', $services)) {
             unset($services['scraper_providers']);
 
-            if (! DB::table('settings')
-                ->where('group', 'app')
-                ->where('name', 'public_url')
-                ->exists()) {
-                app(SettingsMigrator::class)->add('app.public_url', '');
+            try {
+                DB::transaction(fn () => app(SettingsMigrator::class)->add('app.public_url', ''));
+            } catch (SettingAlreadyExists|QueryException $exception) {
+                $publicUrlExists = DB::table('settings')
+                    ->where('group', 'app')
+                    ->where('name', 'public_url')
+                    ->exists();
+
+                if (! $publicUrlExists) {
+                    throw $exception;
+                }
             }
 
             app(SettingsMigrator::class)->update(
                 'app.integrated_services',
                 fn () => $services,
             );
+        }
 
-            // Clear the SettingsHelper in-process cache.
-            SettingsHelper::$settings = null;
+        $this->clearSettingsCache();
+    }
 
-            $settingsCache = app(SettingsCacheFactory::class)->build(
-                AppSettings::repository()
+    protected function clearSettingsCache(): void
+    {
+        SettingsHelper::$settings = null;
+
+        $repository = AppSettings::repository();
+        $settingsCacheConfig = config("settings.repositories.{$repository}.cache")
+            ?? config('settings.cache', []);
+        $settingsCache = app(SettingsCacheFactory::class)->build($repository);
+        $cacheStore = $settingsCacheConfig['store'] ?? config('cache.default');
+        $cacheConfig = config("cache.stores.{$cacheStore}", []);
+        $cacheStoreExists = true;
+
+        if (($cacheConfig['driver'] ?? null) === 'database') {
+            $connection = $cacheConfig['connection'] ?? config('database.default');
+            $table = $cacheConfig['table'] ?? 'cache';
+            $cacheStoreExists = Schema::connection($connection)->hasTable($table);
+        }
+
+        if ($cacheStoreExists) {
+            $settingsCache->clear();
+        }
+
+        app()->forgetScopedInstances();
+        SettingsHelper::$settings = null;
+
+        $integratedServices = AppSettings::new()->integrated_services;
+
+        // Check the persistent entry directly: clear() does not report whether
+        // deleteMultiple() succeeded, and cache-disabled settings reads bypass it.
+        $verificationCache = new SettingsCache(
+            true,
+            $settingsCacheConfig['store'] ?? null,
+            $settingsCacheConfig['prefix'] ?? null,
+            $settingsCacheConfig['ttl'] ?? null,
+            $settingsCacheConfig['memo'] ?? false,
+        );
+        $cachedSettings = $cacheStoreExists
+            ? $verificationCache->get(AppSettings::class)
+            : null;
+        $cachedServices = $cachedSettings?->integrated_services;
+
+        if (
+            (is_array($integratedServices) && array_key_exists('scraper_providers', $integratedServices))
+            || (is_array($cachedServices) && array_key_exists('scraper_providers', $cachedServices))
+        ) {
+            throw new RuntimeException(
+                'Settings cache invalidation failed. '
+                .'Please check cache store permissions, clear the settings cache manually, '
+                .'and run the migration again.'
             );
-
-            $cacheStore = config('settings.cache.store')
-                ?? config('cache.default');
-
-            $cacheConfig = config("cache.stores.{$cacheStore}", []);
-
-            $cacheStoreExists = true;
-
-            if (($cacheConfig['driver'] ?? null) === 'database') {
-                $connection = $cacheConfig['connection'] ?? config('database.default');
-                $table = $cacheConfig['table'] ?? 'cache';
-
-                $cacheStoreExists = Schema::connection($connection)->hasTable($table);
-            }
-
-            if ($cacheStoreExists) {
-                $settingsCache->clear();
-            }
-
-            // Discard scoped settings instances.
-            app()->forgetScopedInstances();
-            SettingsHelper::$settings = null;
-
-            $integratedServices = AppSettings::new()->integrated_services;
-
-            if (
-                is_array($integratedServices)
-                && array_key_exists('scraper_providers', $integratedServices)
-            ) {
-                throw new RuntimeException(
-                    'Settings cache invalidation failed. '
-                    .'Please check cache store permissions, clear the settings cache manually, '
-                    .'and run the migration again.'
-                );
-            }
         }
     }
 
