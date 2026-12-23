@@ -91,10 +91,17 @@ class InitDatabase extends Command
 
     protected function seedMissingInitialData(): int
     {
-        if (DB::table('initialization_state')->where('id', 1)->value('completed')) {
-            return self::SUCCESS;
-        }
+        return DB::transaction(function (): int {
+            if (DB::table('initialization_state')->where('id', 1)->lockForUpdate()->value('completed')) {
+                return self::SUCCESS;
+            }
 
+            return $this->seedInitialData();
+        });
+    }
+
+    protected function seedInitialData(): int
+    {
         // @pun-ignore-next-line analyse/laravel/no-env-outside-config
         $storeCountry = (string) env('DEFAULT_STORES_COUNTRY', 'all');
 

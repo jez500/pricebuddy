@@ -205,7 +205,7 @@ return new class extends Migration
                 'enabled' => $enabled,
                 'settings' => $block,
             ];
-            $existing = ScraperProviderInstance::where('key', $key)->first();
+            $existing = ScraperProviderInstance::where('key', $key)->lockForUpdate()->first();
 
             if ($existing) {
                 if (
