@@ -69,6 +69,27 @@ complete in the app logs before opening the application.
 If the product price-cache rebuild logs a warning, restore cache writes and run
 `docker compose exec app php artisan buddy:regenerate-price-cache`.
 
+If the app container stops while building Laravel caches (for example, `optimize`,
+`icons:cache`, `config:cache`, `route:cache`, or `event:cache` fails), database
+initialization may already be complete and the normal app container will not stay
+running for `docker compose exec`. Fix the cause of the failing command, then run it
+in a one-off container that bypasses the startup script. Start the database and wait
+until it is healthy:
+
+```shell
+docker compose up -d database
+docker compose ps database
+```
+
+Then replace `route:cache` below with the command that failed (or use `optimize` to
+rebuild the standard Laravel caches), and restart the app:
+
+```shell
+docker compose run --rm --no-deps --entrypoint php app artisan route:cache
+docker compose up -d app
+docker compose logs --tail=100 app
+```
+
 ## Other ways to deploy
 
 ### One-click deploy on Railway
