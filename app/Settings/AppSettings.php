@@ -31,6 +31,7 @@ class AppSettings extends Settings
     public array $integrated_services = [];
 
     public array $default_locale_settings = [];
+    public string $public_url = '';
 
     /**
      * Convert store prices to the default currency. Keys: enabled (bool),

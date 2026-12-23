@@ -288,6 +288,7 @@ class AppSettingsPage extends SettingsPage
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $data['public_url'] = $data['public_url'] ?? '';
         $data = $this->stampManualRates($data);
 
         $existingProviders = collect(
@@ -329,6 +330,7 @@ class AppSettingsPage extends SettingsPage
                         ->schema([
                             $this->getLocaleSection(),
                             $this->getLoggingSection(),
+                            $this->getPublicUrlSection(),
                         ]),
 
                     Tab::make(__('Scraping'))
@@ -413,6 +415,22 @@ class AppSettingsPage extends SettingsPage
     protected function getLocaleSection(): Section
     {
         return self::makeSection('Locale', __('The default locale and currency for reading and showing prices.'), self::getLocaleFormFields('default_locale_settings'));
+    }
+
+    protected function getPublicUrlSection(): Section
+    {
+        return self::makeSection(
+            'Public application URL',
+            __('External URL used in application notifications and links.'),
+            [
+                TextInput::make('public_url')
+                    ->label(__('Public URL'))
+                    ->url()
+                    ->placeholder('https://pricebuddy.example.com')
+                    ->nullable()
+                    ->helperText(__('Leave empty to use APP_URL.')),
+            ]
+        );
     }
 
     protected function getCurrencyConversionSection(): Section

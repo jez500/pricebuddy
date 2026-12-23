@@ -62,7 +62,7 @@ class TestDiscordAction extends Action
                 $webhookUrl,
                 'Test PriceBuddy notification',
                 'This is a test notification from PriceBuddy',
-                url('/')
+                app(\App\Settings\AppSettings::class)->public_url ?: url('/')
             );
 
             $response->throw();
