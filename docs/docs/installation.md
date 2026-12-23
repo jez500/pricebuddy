@@ -170,6 +170,13 @@ the CSS and JS not loading. This is due to the app not being able to determine t
 correct URL to use. You can fix this by setting the `APP_URL` and `ASSET_URL` environment
 variables to the correct URL.
 
+Notification links use the **Public Application URL** setting in **Settings**. If it
+is left blank, affected email and Discord links use `APP_URL`; they no longer inherit
+the web request's host or port. Set **Public Application URL** explicitly when the
+public notification origin differs from `APP_URL` (for example, when a reverse proxy
+serves PriceBuddy on a different host or port). A successful Discord test confirms the
+webhook delivery only; its embedded link uses the configured notification origin.
+
 ### HTTPS / SSL-terminating proxies
 
 If your proxy terminates SSL (public HTTPS, but HTTP between the proxy and the
@@ -265,3 +272,58 @@ edit `config/url_matching.php` directly.
 >   `docker compose up -d`. A restart keeps the old environment, but `up -d`
 >   recreates the container with the new one.
 > - Without Docker: run `php artisan optimize`.
+
+### Offline recovery for migration failures
+
+Stop at the first migration or cache failure and do not continue normal startup until
+that failure is resolved. Back up the database before reconciliating migrated data.
+
+**A stale legacy settings entry can remain in the cache.** Disabling settings caching
+alone does not prove that a cached legacy `scraper_providers` entry was removed: the
+pending migration verifies the cache directly even in that mode. Restore the configured
+cache backend, then use a one-off app container to clear both Laravel caches:
+
+```shell
+docker compose run --rm --no-deps --entrypoint php app artisan optimize:clear
+docker compose run --rm --no-deps --entrypoint php app artisan cache:clear
+```
+
+For Redis or another external cache backend, also restore and verify the backend before
+running these commands. Retry the migration only after the cache checks succeed.
+
+**A scraper-provider instance conflicts with the legacy block.** Stop all app and
+provider-management processes, back up the database, and inspect both copies:
+
+* the `settings` row for `group = 'app'` and `name = 'integrated_services'` may contain
+  a `scraper_providers` object;
+* `scraper_provider_instances` contains the migrated or previously added instance rows.
+
+Choose the intended configuration for each provider. Either remove that provider's
+legacy key while preserving the rest of `integrated_services`, or update the existing
+instance's `type`, `name`, `enabled`, and `settings` to match the legacy configuration.
+Do not leave both copies with different values for the same provider. After reconciliation,
+run the pending migrations and then start the app:
+
+```shell
+docker compose run --rm --no-deps --entrypoint php app artisan migrate --force
+docker compose up -d app
+docker compose logs --tail=100 app
+```
+
+**A MySQL interruption can leave `initialization_state` without a migration ledger row.**
+Keep the database backup and run the migration repair with the repaired/current image:
+
+```shell
+docker compose run --rm --no-deps --entrypoint php app artisan migrate:status
+docker compose run --rm --no-deps --entrypoint php app artisan migrate --force
+docker compose run --rm --no-deps --entrypoint php app artisan migrate:status
+```
+
+The `2026_12_23_000000_track_initialization_completion` migration creates the table when
+missing and preserves an existing row. If `migrate:status` still leaves that migration
+pending after the table is present, inspect `initialization_state` and the `migrations`
+ledger as a last resort. Create the marker only if it is absent: use `completed = false`
+for a fresh interrupted install, or `completed = true` for a legacy database that already
+contains users, stores, or products. After confirming the marker and table schema, add
+only the missing migrations ledger row with a valid batch number, then rerun
+`php artisan migrate --force` and the migration status check.
