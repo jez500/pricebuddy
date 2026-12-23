@@ -190,6 +190,52 @@ class MoveScraperProviderSettingsTest extends TestCase
         $this->assertSame(1, ScraperProviderInstance::count());
     }
 
+    public function test_a_settings_read_failure_aborts_before_creating_store_placeholders(): void
+    {
+        Store::factory()->create(['settings' => ['scraper_service' => 'scrapingbee']]);
+        config(['settings.cache.enabled' => true]);
+        app()->forgetInstance(SettingsCacheFactory::class);
+        Cache::shouldReceive('store')
+            ->once()
+            ->with(null)
+            ->andThrow(new \RuntimeException('Settings unavailable'));
+
+        try {
+            $this->runMigration();
+            $this->fail('The migration should stop when integrated-service settings cannot be read.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Settings unavailable', $exception->getMessage());
+        }
+
+        $this->assertSame(0, ScraperProviderInstance::count());
+    }
+
+    public function test_a_confirmed_stale_cache_entry_is_fatal_when_settings_caching_is_disabled(): void
+    {
+        SettingsHelper::setSetting('integrated_services', [
+            'scraper_providers' => ['scrapingbee' => ['enabled' => true]],
+        ]);
+        SettingsHelper::$settings = null;
+        $staleSettings = AppSettings::new();
+        $cacheRepository = \Mockery::mock();
+        $cacheRepository->shouldReceive('deleteMultiple')->once()->andReturn(false);
+        $cacheRepository->shouldReceive('get')
+            ->once()
+            ->with('settings.'.AppSettings::class)
+            ->andReturn(serialize($staleSettings));
+
+        config(['settings.cache.enabled' => false]);
+        app()->forgetInstance(SettingsCacheFactory::class);
+        Cache::shouldReceive('store')->twice()->with(null)->andReturn($cacheRepository);
+
+        try {
+            $this->runMigration();
+            $this->fail('A confirmed stale cache entry must not be treated as a best-effort cache error.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('Settings cache still contains', $exception->getMessage());
+        }
+    }
+
     public function test_stores_on_http_api_or_unregistered_values_create_no_row(): void
     {
         Store::factory()->create(['settings' => ['scraper_service' => 'http']]);

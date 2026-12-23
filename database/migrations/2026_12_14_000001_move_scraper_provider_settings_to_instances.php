@@ -30,8 +30,9 @@ return new class extends Migration
     public function up(): void
     {
         $registry = app(ScraperProviderRegistry::class);
-        $services = SettingsHelper::getSetting('integrated_services', []);
-
+        // Do not use SettingsHelper here: it converts read failures to an empty
+        // array, which could create placeholders and then discard legacy settings.
+        $services = AppSettings::new()->integrated_services;
 
         if (is_array($services) && array_key_exists('scraper_providers', $services)) {
             $this->moveBlocks($registry, $services['scraper_providers']);
@@ -108,12 +109,6 @@ return new class extends Migration
                 : null;
             $cachedServices = $cachedSettings?->integrated_services;
 
-            if (
-                (is_array($integratedServices) && array_key_exists('scraper_providers', $integratedServices))
-                || (is_array($cachedServices) && array_key_exists('scraper_providers', $cachedServices))
-            ) {
-                throw new RuntimeException('Settings cache invalidation failed.');
-            }
         } catch (Throwable $exception) {
             if ($settingsCacheEnabled) {
                 throw new RuntimeException(
@@ -128,6 +123,18 @@ return new class extends Migration
                 'Could not verify settings-cache cleanup while settings caching is disabled; '
                 .'clear it before re-enabling settings caching.',
                 ['exception' => $exception::class],
+            );
+
+            return;
+        }
+
+        if (
+            (is_array($integratedServices) && array_key_exists('scraper_providers', $integratedServices))
+            || (is_array($cachedServices) && array_key_exists('scraper_providers', $cachedServices))
+        ) {
+            throw new RuntimeException(
+                'Settings cache still contains the legacy scraper-provider settings. '
+                .'Clear the settings cache manually and run the migration again.',
             );
         }
     }

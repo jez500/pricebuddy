@@ -139,6 +139,18 @@ class ConsoleCommandsTest extends TestCase
             ->assertExitCode(0);
     }
 
+    public function test_init_database_command_fails_when_fresh_migrations_fail(): void
+    {
+        Schema::shouldReceive('hasTable')->with('migrations')->once()->andReturn(false);
+        $this->partialMock(InitDatabase::class)
+            ->shouldReceive('callSilent')
+            ->once()
+            ->with('migrate:fresh', ['--force' => true])
+            ->andReturn(1);
+
+        $this->artisan(InitDatabase::COMMAND)->assertExitCode(1);
+    }
+
     public function test_init_database_creates_default_user_as_admin()
     {
         // Regression: the default user created on a fresh deploy must be an

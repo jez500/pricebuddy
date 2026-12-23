@@ -31,10 +31,14 @@ done
 php artisan buddy:init-db
 
 # Clear caches after migrations have created the database cache tables.
-php artisan optimize:clear
+if ! php artisan optimize:clear; then
+    echo "Warning: optimize:clear failed; continuing startup. Check the cache backend and clear optimized caches manually." >&2
+fi
 
 # Cache it all
-php artisan cache:clear
+if ! php artisan cache:clear; then
+    echo "Warning: cache:clear failed; continuing startup. Check the cache backend and clear the application cache manually." >&2
+fi
 php artisan optimize
 php artisan icons:cache
 php artisan config:cache

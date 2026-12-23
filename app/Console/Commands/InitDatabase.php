@@ -64,9 +64,18 @@ class InitDatabase extends Command
         } else {
             $this->getOutput()->info('Database exists, but not initialized');
 
-            $this->components->task('Setting up the database', fn () => $this
-                ->callSilent('migrate:fresh', ['--force' => true])
-            );
+            $migrationExitCode = self::SUCCESS;
+            $this->components->task('Setting up the database', function () use (&$migrationExitCode) {
+                $migrationExitCode = $this->callSilent('migrate:fresh', ['--force' => true]);
+
+                return $migrationExitCode === self::SUCCESS;
+            });
+
+            if ($migrationExitCode !== self::SUCCESS) {
+                $this->components->error('Database migrations failed.');
+
+                return self::FAILURE;
+            }
 
             // @pun-ignore-next-line analyse/laravel/no-env-outside-config
             $storeCountry = env('DEFAULT_STORES_COUNTRY', 'all');
