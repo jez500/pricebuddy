@@ -152,7 +152,7 @@ class StockAlertNotification extends Notification
     protected function getUrl(): string
     {
         $publicUrl = rtrim(
-            AppSettings::new()->public_url ?: url('/'),
+            AppSettings::new()->public_url ?: config('app.url'),
             '/'
         );
 

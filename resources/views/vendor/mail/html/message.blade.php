@@ -2,7 +2,7 @@
 <x-mail::layout>
 {{-- Header --}}
 <x-slot:header>
-<x-mail::header :url="rtrim(AppSettings::new()->public_url ?: url('/'), '/')">
+<x-mail::header :url="rtrim(AppSettings::new()->public_url ?: config('app.url'), '/')">
 {{ config('app.name') }}
 </x-mail::header>
 </x-slot:header>
