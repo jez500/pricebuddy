@@ -54,6 +54,9 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Once;
 use Illuminate\Support\Str;
 use Throwable;
+use Illuminate\Support\Facades\DB;
+use Spatie\LaravelSettings\Migrations\SettingsMigrator;
+use Spatie\LaravelSettings\Support\SettingsCacheFactory;
 
 class AppSettingsPage extends SettingsPage
 {
@@ -288,6 +291,19 @@ class AppSettingsPage extends SettingsPage
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        if (! DB::table('settings')
+            ->where('group', 'app')
+            ->where('name', 'public_url')
+            ->exists()) {
+            app(SettingsMigrator::class)->add('app.public_url', '');
+
+            SettingsHelper::$settings = null;
+
+            SettingsCacheFactory::build(AppSettings::repository())->clear();
+
+            app()->forgetScopedInstances();
+        }
+
         $data['public_url'] = $data['public_url'] ?? '';
         $data = $this->stampManualRates($data);
 
