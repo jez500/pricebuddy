@@ -9,6 +9,11 @@ use Illuminate\Support\Facades\Log;
 use App\Settings\AppSettings;
 use Spatie\LaravelSettings\Migrations\SettingsMigrator;
 use Spatie\LaravelSettings\Support\SettingsCacheFactory;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
+use RuntimeException;
+use Spatie\LaravelSettings\SettingsCache;
+use Spatie\LaravelSettings\SettingsContainer;
 
 return new class extends Migration
 {
@@ -27,6 +32,17 @@ return new class extends Migration
         $registry = app(ScraperProviderRegistry::class);
         $services = SettingsHelper::getSetting('integrated_services', []);
 
+        if (
+            is_array($services)
+            && array_key_exists('scraper_providers', $services)
+            && AppSettings::new()->isLocked('integrated_services')
+        ) {
+            throw new RuntimeException(
+                'Cannot migrate scraper providers because app.integrated_services is locked. '
+                .'Unlock this setting before running migrations.'
+            );
+        }
+
         if (is_array($services) && array_key_exists('scraper_providers', $services)) {
             $this->moveBlocks($registry, $services['scraper_providers']);
         }
@@ -44,13 +60,47 @@ return new class extends Migration
             // Clear the SettingsHelper in-process cache.
             SettingsHelper::$settings = null;
 
-            // Clear the Spatie settings cache.
             $settingsCache = app(SettingsCacheFactory::class)->build(
                 AppSettings::repository()
             );
 
-            if ($settingsCache->isEnabled()) {
+            $cacheStore = config('settings.cache.store')
+                ?? config('cache.default');
+
+            $cacheConfig = config("cache.stores.{$cacheStore}", []);
+
+            $cacheStoreExists = true;
+
+            if (($cacheConfig['driver'] ?? null) === 'database') {
+                $connection = $cacheConfig['connection'] ?? config('database.default');
+                $table = $cacheConfig['table'] ?? 'cache';
+
+                $cacheStoreExists = Schema::connection($connection)->hasTable($table);
+            }
+
+            if ($cacheStoreExists) {
                 $settingsCache->clear();
+
+                // Verify that all settings entries have actually been removed.
+                $verificationCache = new SettingsCache(
+                    true,
+                    config('settings.cache.store'),
+                    config('settings.cache.prefix'),
+                    config('settings.cache.ttl'),
+                    config('settings.cache.memo', false),
+                );
+
+                $remainingEntries = app(SettingsContainer::class)
+                    ->getSettingClasses()
+                    ->filter(fn (string $class) => $verificationCache->get($class) !== null);
+
+                if ($remainingEntries->isNotEmpty()) {
+                    throw new RuntimeException(
+                        'Settings cache invalidation failed. '
+                        .'Please check cache store permissions, clear the settings cache manually, '
+                        .'and run the migration again.'
+                    );
+                }
             }
             // Discard scoped settings instances.
             app()->forgetScopedInstances();
