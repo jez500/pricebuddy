@@ -73,12 +73,20 @@ If the app container stops while building Laravel caches (for example, `optimize
 `icons:cache`, `config:cache`, `route:cache`, or `event:cache` fails), database
 initialization may already be complete and the normal app container will not stay
 running for `docker compose exec`. Fix the cause of the failing command, then run it
-in a one-off container that bypasses the startup script. Start the database and wait
-until it is healthy:
+in a one-off container that bypasses the startup script. Check the database first:
 
 ```shell
-docker compose up -d database
-docker compose ps database
+services=$(docker compose config --services) || exit
+if printf '%s\n' "$services" | grep -Fxq database; then
+    docker compose up -d database
+    docker compose ps database
+else
+    echo "No 'database' service is defined; checking the configured external database."
+    docker compose run --rm --no-deps --entrypoint php app artisan migrate:status || {
+        echo "Could not reach the configured database; verify DB_HOST, DB_PORT, credentials, and network access before continuing." >&2
+        exit 1
+    }
+fi
 ```
 
 Then replace `route:cache` below with the command that failed (or use `optimize` to
