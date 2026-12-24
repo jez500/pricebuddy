@@ -304,14 +304,16 @@ provider-management processes, back up the database, and inspect both copies:
   a `scraper_providers` object;
 * `scraper_provider_instances` contains the migrated or previously added instance rows.
 
-Choose the intended configuration for each provider. Either remove that provider's
-legacy key while preserving the rest of `integrated_services`, or update the existing
-instance. Set `key` and `type` to the legacy provider key, set `name` to the provider
-registry's label (the migration derives this name from the registered provider type),
-copy the legacy `enabled` value to the instance's `enabled` column, and put every
-remaining legacy field in the instance `settings` JSON with `enabled` removed. Do not
-copy the legacy `enabled` field into `settings`. Do not leave both copies with different
-values for the same provider. After reconciliation,
+Choose the intended configuration for each provider. Preserve the legacy configuration
+by retaining that provider's key in `integrated_services`, or remove the legacy key while
+preserving the rest of `integrated_services`. If another instance already uses the provider
+registry's label, rename that instance first. Then reconcile the instance using the legacy
+provider key. Set `key` and `type` to the legacy provider key, set `name` to the provider
+registry's label (the migration derives this name from the registered provider type), copy
+the legacy `enabled` value to the instance's `enabled` column, and put every remaining
+legacy field in the instance `settings` JSON with `enabled` removed. Do not copy the legacy
+`enabled` field into `settings`. Do not leave both copies with different values for the
+same provider. After reconciliation,
 run the pending migrations and then start the app:
 
 ```shell
