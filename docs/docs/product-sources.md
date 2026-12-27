@@ -263,6 +263,9 @@ To search a product source from PHP code, see
 
 ### OzBargain (Deals Site)
 
+An update does not change a source that you already have. If your OzBargain source finds
+nothing, copy these settings into it.
+
 ```json
 {
   "name": "OzBargain",
@@ -272,19 +275,19 @@ To search a product source from PHP code, see
   "extraction_strategy": {
     "list_container": {
       "type": "selector",
-      "value": ".node.node-ozbdeal"
+      "value": "!.search-results dt.title"
     },
     "product_title": {
       "type": "selector",
-      "value": "h2.title a"
+      "value": "img|alt"
     },
     "product_url": {
-      "type": "selector",
-      "value": "h2.title a|href"
+      "type": "regex",
+      "value": "~\\A(?!.*class=\"tagger expired\").*title=\"Link:\\s*(https?:\\/\\/[^\"]+)\"~s"
     }
   },
   "settings": {
-    "scraper_service": "http"
+    "scraper_service": "api"
   }
 }
 ```

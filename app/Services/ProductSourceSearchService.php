@@ -267,6 +267,11 @@ class ProductSourceSearchService
     {
         $url = $this->extractValue($scraper, $strategy['product_url'], 'product_url');
 
+        // A regex reads the HTML source, where the & in an address is &amp;.
+        if ($url !== null && data_get($strategy, 'product_url.type') === 'regex') {
+            $url = html_entity_decode($url);
+        }
+
         if (! empty($strategy['product_url']['url_decode'])) {
             $url = urldecode((string) $url);
         }
