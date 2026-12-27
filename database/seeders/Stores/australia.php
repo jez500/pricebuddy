@@ -300,16 +300,16 @@ return [
         ],
         'scrape_strategy' => [
             'title' => [
-                'value' => 'h1.title',
-                'type' => 'selector',
+                'value' => null,
+                'type' => 'schema_org',
             ],
             'price' => [
-                'value' => '[class^="PriceCard_sf-price-card__price"]',
-                'type' => 'selector',
+                'value' => null,
+                'type' => 'schema_org',
             ],
             'image' => [
-                'value' => '.img|src',
-                'type' => 'selector',
+                'value' => null,
+                'type' => 'schema_org',
             ],
         ],
         'settings' => [
