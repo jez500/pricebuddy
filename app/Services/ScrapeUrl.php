@@ -391,7 +391,7 @@ class ScrapeUrl
             $this->setScraper($store->scraper_service);
 
             $scraper = $this->webScraper->from($this->url)
-                ->setCacheMinsTtl(AppSettings::new()->scrape_cache_ttl)
+                ->setCacheMinsTtl(data_get($options, 'cache_minutes') ?? AppSettings::new()->scrape_cache_ttl)
                 ->setUseCache($useCache)
                 ->setOptions($store->scraper_options);
 

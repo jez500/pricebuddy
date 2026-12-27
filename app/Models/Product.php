@@ -15,6 +15,7 @@ use App\Services\Helpers\SettingsHelper;
 use App\Services\Insights\ProductInsights;
 use App\Services\ProductListSegments;
 use App\Services\ScrapeUrl;
+use App\Settings\AppSettings;
 use Carbon\Carbon;
 use Cron\CronExpression;
 use Database\Factories\ProductFactory;
@@ -178,6 +179,18 @@ class Product extends Model
         }
 
         return $this->globalScheduleRun('next');
+    }
+
+    /**
+     * How many minutes to keep a page that a price check of this product reads: the scrape
+     * cache setting, but never past the next check, which must read the shop's price again.
+     */
+    public function pageCacheMinutes(): int
+    {
+        $minutes = AppSettings::new()->scrape_cache_ttl;
+        $next = $this->nextCheckEstimate();
+
+        return $next?->isFuture() ? max(1, min($minutes, (int) now()->diffInMinutes($next))) : $minutes;
     }
 
     /**

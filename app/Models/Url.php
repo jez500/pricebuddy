@@ -352,7 +352,10 @@ class Url extends Model
 
     public function scrape(): array
     {
-        return $this->url ? ScrapeUrl::new($this->url)->scrape(['variant' => $this->getVariantFilter()]) : [];
+        return $this->url ? ScrapeUrl::new($this->url)->scrape([
+            'variant' => $this->getVariantFilter(),
+            'cache_minutes' => $this->product?->pageCacheMinutes(),
+        ]) : [];
     }
 
     public function getAvailabilityStatus(): ?StockStatus
