@@ -962,6 +962,9 @@ class Product extends Model
      */
     public function updatePrices(): EloquentCollection
     {
+        // All pages first, so listings that share a page also share its new fetch.
+        $this->urls->each(fn (Url $url) => $url->forgetPage()); // @pun-ignore analyse/types/argument
+
         $failed = $this->urls
             ->filter(fn (Url $url) => $url->updatePrice(rebuildInsights: false) === null) // @pun-ignore analyse/types/argument
             ->values();

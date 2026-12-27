@@ -4,6 +4,7 @@ namespace App\Services\Scrapers\Providers;
 
 use App\Exceptions\UnsafeUrlException;
 use App\Services\Helpers\SecretSettingsHelper;
+use App\Services\Scrapers\KeepsPage;
 use App\Services\Scrapers\PublicUrlGuard;
 use App\Services\ScrapeUrl;
 use Exception;
@@ -24,7 +25,7 @@ use Jez500\WebScraperForLaravel\AbstractWebScraper;
  * are not followed, failures are not cached, and the API key never appears in an
  * error message, a log entry or the cache key.
  */
-class ProductApiScraper extends AbstractWebScraper
+class ProductApiScraper extends AbstractWebScraper implements KeepsPage
 {
     /**
      * The most characters of an API error detail that the error message shows.
@@ -96,6 +97,11 @@ class ProductApiScraper extends AbstractWebScraper
         $request = $this->provider->requestFor((string) $this->url);
 
         return $this->getCacheKey($this->provider->key().':'.md5((string) json_encode($request)));
+    }
+
+    public function forgetPage(): void
+    {
+        Cache::forget($this->requestCacheKey());
     }
 
     public function getRequest(): PendingRequest

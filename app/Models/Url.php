@@ -350,6 +350,16 @@ class Url extends Model
         return $changed;
     }
 
+    /**
+     * Drop the kept copy of this page, so that a price check reads the store's current price.
+     */
+    public function forgetPage(): void
+    {
+        if ($this->url && $this->store) {
+            ScrapeUrl::new($this->url)->forgetPage($this->store);
+        }
+    }
+
     public function scrape(): array
     {
         return $this->url ? ScrapeUrl::new($this->url)->scrape(['variant' => $this->getVariantFilter()]) : [];
@@ -657,8 +667,13 @@ class Url extends Model
         $needsPrice = is_null($price) || $price === '';
 
         // Scraping and optional AI requests happen before taking database locks.
-        if ($needsPrice) {
-            $scrapeResult = $scrapeResult ?? $this->scrape();
+        if ($needsPrice && $scrapeResult === null) {
+            // A product-wide check has already dropped the pages of all its listings.
+            if ($rebuildInsights) {
+                $this->forgetPage();
+            }
+
+            $scrapeResult = $this->scrape();
         }
 
         $variantState = $this->variantScrapeState($scrapeResult);

@@ -16,7 +16,7 @@ use Jez500\WebScraperForLaravel\WebScraperApi;
  * lookups. So GuardedApiDriver also checks the page that the browser ended on,
  * and discards its content when that page is not public.
  */
-class GuardedWebScraperApi extends WebScraperApi
+class GuardedWebScraperApi extends WebScraperApi implements KeepsPage
 {
     public function __construct(?WebScraperDriverInterface $driver = null)
     {
@@ -43,10 +43,15 @@ class GuardedWebScraperApi extends WebScraperApi
         // The package caches the empty body of a failed fetch, so later calls would
         // get an empty page with no error until the cache expires. Drop it.
         if ($this->useCache && $this->body === '' && $this->errors !== []) {
-            Cache::forget($this->getCacheKey($this->url));
+            $this->forgetPage();
         }
 
         return $this;
+    }
+
+    public function forgetPage(): void
+    {
+        Cache::forget($this->getCacheKey((string) $this->url));
     }
 
     /**
