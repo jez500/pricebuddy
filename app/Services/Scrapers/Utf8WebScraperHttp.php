@@ -165,6 +165,7 @@ class Utf8WebScraperHttp extends WebScraperHttp
         $this->errors[] = [
             'message' => $exception->getMessage(),
             'code' => 0,
+            'refused' => $exception->reason,
         ];
         logger()->warning('Refused to scrape URL', ['url' => $exception->url, 'reason' => $exception->reason]);
     }
