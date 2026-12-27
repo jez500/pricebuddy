@@ -35,11 +35,13 @@ class ProductSourceSeeder extends Seeder
                 ],
                 'product_url' => [
                     'type' => 'regex',
-                    'value' => '~title="Link:\s*(https?:\/\/[^"]+)"~',
+                    // Skips a deal that is over.
+                    'value' => '~\A(?!.*class="tagger expired").*title="Link:\s*(https?:\/\/[^"]+)"~s',
                 ],
             ],
             'settings' => [
-                'scraper_service' => 'http',
+                // OzBargain refuses plain HTTP.
+                'scraper_service' => 'api',
             ],
             'user_id' => $uid,
         ]);
