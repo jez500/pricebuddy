@@ -68,6 +68,16 @@ class AutoCreateStoreBrowserFallbackTest extends TestCase
         $this->assertDatabaseCount('stores', 0);
     }
 
+    public function test_the_browser_is_not_sent_to_a_store_that_redirects_to_a_private_address(): void
+    {
+        config()->set('price_buddy.allow_private_scrape_hosts', false);
+        // The guard looks up the host, so this one is a public address.
+        Http::fake(['http://93.184.215.14/*' => Http::response('', 302, ['Location' => 'http://10.0.0.1/admin'])]);
+
+        $this->assertFalse(AutoCreateStore::canAutoCreateFromUrl('http://93.184.215.14/drill'));
+        Http::assertSentCount(1);
+    }
+
     /**
      * @param  mixed  $plain  the answer to a plain HTTP request
      * @param  string  $rendered  the page that the browser reads

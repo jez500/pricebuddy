@@ -72,8 +72,16 @@ class AutoCreateStore
      */
     protected static function storeAttributesFor(string $url, int $timeout = 30): ?array
     {
-        if ($attributes = self::new($url, timeout: $timeout)->setLogErrors(false)->getStoreAttributes()) {
+        $plain = self::new($url, timeout: $timeout)->setLogErrors(false);
+
+        if ($attributes = $plain->getStoreAttributes()) {
             return $attributes;
+        }
+
+        // PublicUrlGuard refused the URL, or one it redirects to. The browser follows redirects
+        // before they can be checked, so it must not try.
+        if (collect($plain->scraperService->getErrors())->contains(fn (array $error): bool => isset($error['refused']))) {
+            return null;
         }
 
         $attributes = self::new($url, scraper: self::ALT_SCRAPER, timeout: $timeout)->getStoreAttributes();
