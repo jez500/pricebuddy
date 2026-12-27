@@ -670,11 +670,11 @@ PriceBuddy can auto create stores for you given only the product URL. This works
 attempting to scrape the page and extract the price via common strategies. After a 
 successful strategy is found the store will be created.
 
-This will not work with all stores, but it does work for most. It will only use the
-Curl based HTTP request to get the page contents for performance reasons.
+This will not work with all stores, but it does work for most. It tries the Curl based
+HTTP request first, because that is fast. When that finds no price, it tries the browser
+based request, which takes longer, and the new store keeps using the browser.
 
-If auto creation fails, try manually creating the store and using the API scraper or
-more custom strategies.
+If auto creation fails, try manually creating the store with more custom strategies.
 
 ## Testing a store
 

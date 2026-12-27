@@ -12,6 +12,7 @@ use Exception;
 use Illuminate\Support\Uri;
 use Jez500\WebScraperForLaravel\Exceptions\DomSelectorException;
 use Jez500\WebScraperForLaravel\Facades\WebScraper;
+use Jez500\WebScraperForLaravel\WebScraperApi;
 use Jez500\WebScraperForLaravel\WebScraperInterface;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -32,11 +33,15 @@ class AutoCreateStore
         $this->strategies = config('price_buddy.auto_create_store_strategies', []);
 
         if (empty($html)) {
-            $this->scraperService = WebScraper::make($scraper)
+            $service = WebScraper::make($scraper)
                 ->setConnectTimeout($timeout)
-                ->setRequestTimeout($timeout)
-                ->from($url)
-                ->get();
+                ->setRequestTimeout($timeout);
+
+            if ($service instanceof WebScraperApi) {
+                $service->setScraperApiBaseUrl(config('price_buddy.scraper_api_url', 'http://scraper:3000'));
+            }
+
+            $this->scraperService = $service->from($url)->get();
             $this->html = $this->scraperService->getBody();
         } else {
             $this->scraperService = WebScraper::make($scraper)->setBody($this->html);
@@ -55,7 +60,29 @@ class AutoCreateStore
 
     public static function canAutoCreateFromUrl(string $url, int $timeout = 30): bool
     {
-        return ! is_null(self::new($url, timeout: $timeout)->getStoreAttributes());
+        return ! is_null(self::storeAttributesFor($url, $timeout));
+    }
+
+    /**
+     * The attributes of a new store for the URL. Plain HTTP is tried first because it is
+     * fast. Many stores refuse it or need JavaScript, so the browser is tried next, and the
+     * store keeps the service that found the price. Null when neither finds one.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected static function storeAttributesFor(string $url, int $timeout = 30): ?array
+    {
+        if ($attributes = self::new($url, timeout: $timeout)->setLogErrors(false)->getStoreAttributes()) {
+            return $attributes;
+        }
+
+        $attributes = self::new($url, scraper: self::ALT_SCRAPER, timeout: $timeout)->getStoreAttributes();
+
+        if ($attributes) {
+            data_set($attributes, 'settings.scraper_service', self::ALT_SCRAPER);
+        }
+
+        return $attributes;
     }
 
     /**
@@ -70,7 +97,7 @@ class AutoCreateStore
             return $existing;
         }
 
-        $attributes = self::new($url)->getStoreAttributes();
+        $attributes = self::storeAttributesFor($url);
 
         if ($attributes && $userId) {
             $attributes['user_id'] = $userId;
