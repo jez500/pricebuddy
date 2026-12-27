@@ -263,6 +263,9 @@ To search a product source from PHP code, see
 
 ### OzBargain (Deals Site)
 
+An update does not change a source that you already have. If your OzBargain source finds
+nothing, copy these settings into it.
+
 ```json
 {
   "name": "OzBargain",
