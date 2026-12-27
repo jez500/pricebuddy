@@ -45,9 +45,8 @@ Each product can override it with its own
 
 **Scrape cache ttl** - When a page is scraped, it will be cached for this amount 
 of time. This is to prevent scraping the same page multiple times in a short period. 
-This value is in minutes with the default of `720` minutes (12 hours). A page that a
-price check reads is not kept past the product's next check, so each check gets the
-store's current price.
+This value is in minutes with the default of `720` minutes (12 hours). A
+price check always fetches the page again, so it gets the store's current price.
 
 **Seconds to wait before fetching next page** - To avoid being blocked by the
 store, we wait this amount of seconds before fetching the next page. The default

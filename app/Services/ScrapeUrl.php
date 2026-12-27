@@ -10,6 +10,7 @@ use App\Enums\ScraperStrategyType;
 use App\Enums\StockStatus;
 use App\Models\Store;
 use App\Services\Helpers\SettingsHelper;
+use App\Services\Scrapers\KeepsPage;
 use App\Services\Scrapers\Providers\ScraperProvider;
 use App\Services\Scrapers\Providers\ScraperProviderRegistry;
 use App\Services\Scrapers\Providers\ScraperProviderUnavailableException;
@@ -370,6 +371,39 @@ class ScrapeUrl
         return $output;
     }
 
+    /**
+     * The store's scraper, ready to get this page.
+     */
+    protected function scraperFor(Store $store): WebScraperInterface
+    {
+        $this->setScraper($store->scraper_service);
+
+        $scraper = $this->webScraper->from($this->url)
+            ->setCacheMinsTtl(AppSettings::new()->scrape_cache_ttl)
+            ->setOptions($store->scraper_options);
+
+        return $store->cookies ? $scraper->setCookies($store->cookies) : $scraper;
+    }
+
+    /**
+     * Drop the kept copy of this page, so that the next scrape fetches it.
+     */
+    public function forgetPage(Store $store): void
+    {
+        $this->scrapeStore = $store;
+
+        // A service that cannot make a scrape has no page to drop. The scrape reports why.
+        if ($this->serviceProblem($store) !== null) {
+            return;
+        }
+
+        $scraper = $this->scraperFor($store);
+
+        if ($scraper instanceof KeepsPage) {
+            $scraper->forgetPage();
+        }
+    }
+
     protected function scrapeUrl(array $options = []): array|false
     {
         $store = data_get($options, 'store') ?? $this->getStore();
@@ -388,17 +422,7 @@ class ScrapeUrl
         ];
 
         try {
-            $this->setScraper($store->scraper_service);
-
-            $scraper = $this->webScraper->from($this->url)
-                ->setCacheMinsTtl(data_get($options, 'cache_minutes') ?? AppSettings::new()->scrape_cache_ttl)
-                ->setUseCache($useCache)
-                ->setOptions($store->scraper_options);
-
-            if ($store->cookies) {
-                $scraper->setCookies($store->cookies);
-            }
-
+            $scraper = $this->scraperFor($store)->setUseCache($useCache);
             $page = $scraper->get();
 
             if ($errors = $scraper->getErrors()) {

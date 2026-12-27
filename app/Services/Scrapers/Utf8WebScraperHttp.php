@@ -25,7 +25,7 @@ use RuntimeException;
  * PublicUrlGuard checks the URL before each request, and again for each redirect.
  * The request connects only to an address the guard checked (SSRF protection).
  */
-class Utf8WebScraperHttp extends WebScraperHttp
+class Utf8WebScraperHttp extends WebScraperHttp implements KeepsPage
 {
     /**
      * Error statuses whose page is still parsed: a removed product's page is how the
@@ -88,6 +88,11 @@ class Utf8WebScraperHttp extends WebScraperHttp
         $this->body = $body ?? '';
 
         return $this;
+    }
+
+    public function forgetPage(): void
+    {
+        Cache::forget($this->getCacheKey((string) $this->url));
     }
 
     /**

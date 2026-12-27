@@ -5,14 +5,15 @@ namespace Tests\Feature\Models;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\Url;
+use App\Models\User;
 use App\Services\Helpers\SettingsHelper;
+use App\Services\PriceFetcherService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
- * A page kept by one price check must be gone by the product's next check, or that
- * check saves the old price again.
+ * A price check reads the store's current price, whatever read the page before it.
  */
 class PageCacheBetweenChecksTest extends TestCase
 {
@@ -33,56 +34,59 @@ class PageCacheBetweenChecksTest extends TestCase
         )]);
     }
 
-    public function test_an_hourly_check_reads_the_new_price(): void
+    public function test_a_scheduled_check_reads_the_new_price(): void
     {
         $product = $this->makeProduct(3600);
 
-        $this->assertSame([100.0, 80.0], $this->pricesOfTwoChecks($product, 3600 + 300));
+        // The sync queue runs the check before the next one is scheduled.
+        foreach (['100.00', '80.00'] as $this->shopPrice) {
+            PriceFetcherService::new()->updateDuePrices();
+            $this->travel(3600 + 300)->seconds();
+        }
+
+        $this->assertSame([100.0, 80.0], $this->savedPrices($product));
     }
 
-    public function test_a_check_on_an_hourly_schedule_reads_the_new_price(): void
+    public function test_a_check_of_one_listing_reads_the_new_price(): void
     {
-        SettingsHelper::setSetting('scrape_schedule', '0 * * * *');
-        $this->travelTo(now()->startOfHour()->addSeconds(5));
+        $product = $this->makeProduct(null);
 
-        $this->assertSame([100.0, 80.0], $this->pricesOfTwoChecks($this->makeProduct(null), 3600));
+        foreach (['100.00', '80.00'] as $this->shopPrice) {
+            $product->urls()->firstOrFail()->updatePrice();
+        }
+
+        $this->assertSame([100.0, 80.0], $this->savedPrices($product));
     }
 
-    public function test_listings_of_one_page_still_share_it_within_a_check(): void
+    public function test_the_first_check_does_not_use_the_page_that_added_the_product(): void
+    {
+        $this->makeProduct(null);
+        $url = Url::createFromUrl('https://shop.example.com/new-drill', userId: User::factory()->create()->getKey());
+        $this->shopPrice = '80.00';
+
+        $url->product->updatePrices();
+
+        $this->assertSame([100.0, 80.0], $this->savedPrices($url->product));
+    }
+
+    public function test_listings_of_one_page_share_its_fetch(): void
     {
         $product = $this->makeProduct(3600);
         $this->addListing($product);
 
-        $this->check($product);
-
+        $product->updatePrices();
         Http::assertSentCount(1);
-    }
 
-    public function test_the_setting_still_limits_how_long_a_page_is_kept(): void
-    {
-        SettingsHelper::setSetting('scrape_cache_ttl', 10);
-        $product = $this->makeProduct(86400);
-
-        $this->assertSame([100.0, 80.0], $this->pricesOfTwoChecks($product, 11 * 60));
+        $product->refresh()->updatePrices();
+        Http::assertSentCount(2);
     }
 
     /**
      * @return array<int, float>
      */
-    protected function pricesOfTwoChecks(Product $product, int $secondsBetween): array
+    protected function savedPrices(Product $product): array
     {
-        $this->check($product);
-        $this->shopPrice = '80.00';
-        $this->travel($secondsBetween)->seconds();
-        $this->check($product);
-
         return $product->urls()->firstOrFail()->prices()->reorder('id')->pluck('price')->map(fn ($price): float => (float) $price)->all();
-    }
-
-    protected function check(Product $product): void
-    {
-        $product->scheduleNextCheck();
-        $product->refresh()->updatePrices();
     }
 
     protected function makeProduct(?int $interval): Product

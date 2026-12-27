@@ -5,6 +5,7 @@ namespace App\Services\Scrapers\Providers;
 use App\Exceptions\UnsafeUrlException;
 use App\Services\Helpers\HtmlEncodingHelper;
 use App\Services\Helpers\SecretSettingsHelper;
+use App\Services\Scrapers\KeepsPage;
 use App\Services\Scrapers\PublicUrlGuard;
 use App\Services\ScrapeUrl;
 use Exception;
@@ -26,7 +27,7 @@ use Jez500\WebScraperForLaravel\AbstractWebScraper;
  *
  * The API key never appears in an error message, a log entry or the cache key.
  */
-class FetchApiScraper extends AbstractWebScraper
+class FetchApiScraper extends AbstractWebScraper implements KeepsPage
 {
     /**
      * Target statuses whose page is still parsed, so the soft 404 check works.
@@ -135,6 +136,11 @@ class FetchApiScraper extends AbstractWebScraper
         // serialize() is binary-safe. json_encode() returns false for a decoded query byte
         // that is not valid UTF-8, and different fingerprints would share one key.
         return $this->getCacheKey($this->provider->key().':'.$this->url.':'.md5(serialize($fingerprint)));
+    }
+
+    public function forgetPage(): void
+    {
+        Cache::forget($this->requestCacheKey());
     }
 
     public function getRequest(): PendingRequest
