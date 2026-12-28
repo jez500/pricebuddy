@@ -95,6 +95,59 @@ class SearchResearchTest extends TestCase
         ], $requests->all());
     }
 
+    public function test_queued_search_uses_the_prefix_at_dispatch_for_results_and_progress(): void
+    {
+        $this->startSearchViaForm();
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);
+
+        Queue::pushed(CacheSearchResults::class)->sole()->handle();
+
+        Http::assertSent(fn ($request) => str_starts_with($request->url(), $this->searchUrl.'?')
+            && ($request['q'] ?? null) === $this->searchTerm);
+        $service = SearchService::new($this->searchTerm);
+        $this->assertFalse($service->getIsComplete());
+        $this->assertSame([], $service->getLog());
+
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl]);
+        $this->assertNotFalse($service->getIsComplete());
+        $this->assertNotEmpty($service->getLog());
+    }
+
+    public function test_switching_back_to_a_queued_search_does_not_dispatch_it_twice(): void
+    {
+        $form = $this->startSearchViaForm();
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);
+        $form->call('save')->assertHasNoErrors();
+        Queue::assertPushed(CacheSearchResults::class, 2);
+
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl]);
+        $form->call('save')->assertHasNoErrors();
+        Queue::assertPushed(CacheSearchResults::class, 2);
+
+        Queue::pushed(CacheSearchResults::class)->first()->failed(new \RuntimeException('Search failed'));
+        $form->call('save')->assertHasNoErrors();
+        Queue::assertPushed(CacheSearchResults::class, 3);
+    }
+
+    public function test_a_failed_worker_does_not_leave_the_search_in_progress(): void
+    {
+        $service = new class extends SearchService
+        {
+            public function getProductSourceResults(): self
+            {
+                throw new \Error('Worker failed');
+            }
+        };
+
+        $this->expectException(\Error::class);
+        $this->expectExceptionMessage('Worker failed');
+        try {
+            $service->build($this->searchTerm);
+        } finally {
+            $this->assertFalse($service->getInProgress());
+        }
+    }
+
     public function test_changing_the_prefix_dispatches_a_new_search_for_the_same_product(): void
     {
         $previous = $this->getSearchService();

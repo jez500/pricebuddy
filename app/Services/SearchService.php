@@ -41,15 +41,15 @@ class SearchService
 
     protected array $ignoredExtensions = ['pdf', 'doc', 'xls', 'ppt', 'jpg', 'png', 'jpeg'];
 
-    public function __construct(?string $query = null)
+    public function __construct(?string $query = null, protected ?string $searchPrefix = null)
     {
         $this->results = collect();
         $this->searchQuery = $query;
     }
 
-    public static function new(?string $query = null): self
+    public static function new(?string $query = null, ?string $searchPrefix = null): self
     {
-        return resolve(static::class, ['query' => $query]);
+        return resolve(static::class, ['query' => $query, 'searchPrefix' => $searchPrefix]);
     }
 
     public function setProductSource(?ProductSource $productSource): self
@@ -86,10 +86,9 @@ class SearchService
                 ->setIsComplete(true);
         } catch (Exception $e) {
             logger()->error($e->getMessage());
+        } finally {
+            $this->setInProgress(false);
         }
-
-        $this
-            ->setInProgress(false);
 
         return $this;
     }
@@ -191,9 +190,9 @@ class SearchService
         return trim(self::getSettings()['search_prefix'] ?? '');
     }
 
-    public static function getSearXngQuery(string $query): string
+    public static function getSearXngQuery(string $query, ?string $prefix = null): string
     {
-        $prefix = self::getSearchPrefix();
+        $prefix ??= self::getSearchPrefix();
 
         return $prefix === '' ? $query : $prefix.' '.$query;
     }
@@ -201,7 +200,7 @@ class SearchService
     protected function getRawResultsForPage(int $page): array
     {
         try {
-            $query = self::getSearXngQuery($this->searchQuery);
+            $query = self::getSearXngQuery($this->searchQuery, $this->searchPrefix);
 
             return Cache::remember(
                 $this->getCacheKey('results', $query).':page-'.$page,
@@ -261,7 +260,8 @@ class SearchService
 
     public function flushRawResultsCache(int $page = 1): self
     {
-        $key = $this->getCacheKey('results', self::getSearXngQuery($this->searchQuery)).':page-'.$page;
+        $query = self::getSearXngQuery($this->searchQuery, $this->searchPrefix);
+        $key = $this->getCacheKey('results', $query).':page-'.$page;
         Cache::forget($key);
 
         return $this;
@@ -490,7 +490,7 @@ class SearchService
     {
         // A completed search skips the job that saves the results. Keep its state
         // separate even when a manually typed prefix gives SearXNG the same query.
-        $prefix = $this->productSource ? '' : self::getSearchPrefix();
+        $prefix = $this->productSource ? '' : ($this->searchPrefix ?? self::getSearchPrefix());
         $key = $prefix === '' ? $this->searchQuery : $prefix."\0".$this->searchQuery;
 
         return $this->getCacheKey($type, $key);

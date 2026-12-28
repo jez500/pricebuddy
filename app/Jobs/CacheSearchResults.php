@@ -8,6 +8,8 @@ use Exception;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
+use Throwable;
 
 class CacheSearchResults implements ShouldQueue
 {
@@ -29,10 +31,12 @@ class CacheSearchResults implements ShouldQueue
      */
     public $timeout = 3600;
 
-    /**
-     * How long is the job unique for.
-     */
-    public $uniqueFor = 600; // 10 mins
+    // Bound the wait if a queued search is dropped before a worker picks it up.
+    private const int QUEUED_SEARCH_SECONDS = 600;
+
+    private ?string $searchPrefix = null;
+
+    private ?string $lockOwner = null;
 
     /**
      * Search service instance.
@@ -44,12 +48,34 @@ class CacheSearchResults implements ShouldQueue
      */
     public function __construct(public string $searchQuery, public ?int $productSourceId = null) {}
 
+    /** Reserve only web searches while they wait for a worker. */
+    public static function dispatchWebSearch(string $query, string $prefix): bool
+    {
+        $job = new self($query);
+        $job->searchPrefix = $prefix;
+        $lock = Cache::lock($job->queueKey(), self::QUEUED_SEARCH_SECONDS);
+        if (! $lock->get()) {
+            return false;
+        }
+
+        $job->lockOwner = $lock->owner();
+        try {
+            dispatch($job);
+        } catch (Throwable $e) {
+            $lock->release();
+
+            throw $e;
+        }
+
+        return true;
+    }
+
     /**
      * Execute the job.
      */
     public function handle(): void
     {
-        $this->searchService = SearchService::new($this->searchQuery);
+        $this->searchService = SearchService::new($this->searchQuery, $this->searchPrefix);
 
         try {
             // If a product source ID is provided, set it on the search service
@@ -72,15 +98,29 @@ class CacheSearchResults implements ShouldQueue
             ]);
 
             $this->fail($e);
+
+            return;
         }
 
+        $this->releaseWebSearch();
     }
 
-    /**
-     * Get the unique ID for the job.
-     */
-    public function uniqueId(): string
+    // Keep the reservation between attempts. Laravel only calls failed()
+    // once the job has failed permanently.
+    public function failed(?Throwable $exception): void
     {
-        return $this->searchQuery;
+        $this->releaseWebSearch();
+    }
+
+    private function releaseWebSearch(): void
+    {
+        if ($this->lockOwner !== null) {
+            Cache::restoreLock($this->queueKey(), $this->lockOwner)->release();
+        }
+    }
+
+    private function queueKey(): string
+    {
+        return 'search:queued:'.md5($this->searchPrefix."\0".$this->searchQuery);
     }
 }

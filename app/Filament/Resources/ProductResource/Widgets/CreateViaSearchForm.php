@@ -162,11 +162,18 @@ class CreateViaSearchForm extends Widget implements HasActions, HasForms
         // Avoid empty log.
         $this->progressLog[] = ['message' => __('Preparing to search'), 'timestamp' => now()];
 
+        $this->isComplete = false;
+        if (! CacheSearchResults::dispatchWebSearch($this->searchQuery, $this->progressPrefix)) {
+            Notification::make('searchJobAlreadyInProgress')
+                ->title(__('Search job already in progress'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         $this->inProgress = now()->toDateTimeString();
         $this->progressLog[] = ['message' => __('Dispatching search job for ":query"', ['query' => $this->searchQuery]), 'timestamp' => now()];
-        $this->isComplete = false;
-
-        CacheSearchResults::dispatch($this->searchQuery);
 
         Notification::make('searchJobDispatched')
             ->title(__('Search job dispatched'))
@@ -185,7 +192,7 @@ class CreateViaSearchForm extends Widget implements HasActions, HasForms
         }
         $this->progressPrefix = $prefix;
 
-        return SearchService::new($searchQuery);
+        return SearchService::new($searchQuery, $prefix);
     }
 
     protected function resolveProgressSearchQuery(): ?string
