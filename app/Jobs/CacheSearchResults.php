@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\ProductSource;
 use App\Services\SearchService;
 use Exception;
+use Illuminate\Cache\Lock;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
@@ -76,6 +77,21 @@ class CacheSearchResults implements ShouldQueue
     public function handle(): void
     {
         $this->searchService = SearchService::new($this->searchQuery, $this->searchPrefix);
+
+        if ($this->lockOwner !== null) {
+            // A delayed job can outlive its reservation. Let a newer owner run,
+            // or reclaim the slot if the queue was simply slow.
+            /** @var Lock $lock */
+            $lock = Cache::lock($this->queueKey(), self::QUEUED_SEARCH_SECONDS, $this->lockOwner);
+            if (! $lock->isOwnedByCurrentProcess() && ! $lock->get()) {
+                return;
+            }
+            if ($this->searchService->getIsComplete()) {
+                $lock->release();
+
+                return;
+            }
+        }
 
         try {
             // If a product source ID is provided, set it on the search service

@@ -41,6 +41,8 @@ class CreateViaSearchTable extends BaseWidget
 
     public ?string $searchQuery = null;
 
+    public ?string $searchPrefix = null;
+
     public array $filters = [];
 
     public ?Product $product = null;
@@ -56,10 +58,10 @@ class CreateViaSearchTable extends BaseWidget
     {
         $headingQuery = $this->productSource
             ? $this->searchQuery
-            : SearchService::getSearXngQuery($this->searchQuery ?? '');
+            : SearchService::getSearXngQuery($this->searchQuery ?? '', $this->searchPrefix);
 
         $query = UrlResearch::query()
-            ->searchQuery($this->searchQuery, $this->productSource)
+            ->searchQuery($this->searchQuery, $this->productSource, $this->searchPrefix)
             ->orderByRaw('price IS NULL, price ASC')
             ->orderByDesc('store_id')
             ->orderByDesc('id');

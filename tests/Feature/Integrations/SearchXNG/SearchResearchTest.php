@@ -8,6 +8,7 @@ use App\Filament\Resources\ProductResource\Widgets\CreateViaSearchForm;
 use App\Filament\Resources\ProductResource\Widgets\CreateViaSearchTable;
 use App\Jobs\CacheSearchResults;
 use App\Models\Product;
+use App\Models\ProductSource;
 use App\Models\Store;
 use App\Models\UrlResearch;
 use App\Models\User;
@@ -129,6 +130,37 @@ class SearchResearchTest extends TestCase
         Queue::assertPushed(CacheSearchResults::class, 3);
     }
 
+    public function test_a_product_source_cannot_complete_a_pending_web_search_without_a_prefix(): void
+    {
+        Queue::fake();
+        CacheSearchResults::dispatchWebSearch($this->searchTerm, '');
+
+        $source = SearchService::new($this->searchTerm)->setProductSource(new ProductSource);
+        $this->markSearchComplete($source);
+        $web = SearchService::new($this->searchTerm, '');
+        $this->assertFalse($web->getIsComplete());
+
+        Queue::pushed(CacheSearchResults::class)->sole()->handle();
+        $this->assertNotFalse($web->getIsComplete());
+        Http::assertSent(fn ($request) => ($request['q'] ?? null) === $this->searchTerm);
+    }
+
+    public function test_a_delayed_job_leaves_a_replacement_search_to_its_new_owner(): void
+    {
+        Queue::fake();
+        CacheSearchResults::dispatchWebSearch($this->searchTerm, '');
+        $this->travel(11)->minutes();
+        $this->assertTrue(CacheSearchResults::dispatchWebSearch($this->searchTerm, ''));
+
+        [$old, $new] = Queue::pushed(CacheSearchResults::class)->all();
+        $old->handle();
+        Http::assertNothingSent();
+        $this->assertFalse(CacheSearchResults::dispatchWebSearch($this->searchTerm, ''));
+
+        $new->handle();
+        $this->assertNotFalse(SearchService::new($this->searchTerm)->getIsComplete());
+    }
+
     public function test_a_failed_worker_does_not_leave_the_search_in_progress(): void
     {
         $service = new class extends SearchService
@@ -218,6 +250,21 @@ class SearchResearchTest extends TestCase
             ->assertSeeText('site:ch '.$this->searchTerm);
 
         Queue::assertNothingPushed();
+    }
+
+    public function test_filtering_completed_results_keeps_the_submitted_prefix(): void
+    {
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);
+        $table = Livewire::test(CreateViaSearchTable::class, [
+            'searchQuery' => $this->searchTerm,
+            'searchPrefix' => 'site:ch',
+        ]);
+
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:de']);
+        $table->set('tableFilters.min.min_price', 5)
+            ->assertSeeText('site:ch '.$this->searchTerm);
+
+        Http::assertNotSent(fn ($request) => ($request['q'] ?? null) === 'site:de '.$this->searchTerm);
     }
 
     public function test_table_shows_the_normalized_search_prefix(): void

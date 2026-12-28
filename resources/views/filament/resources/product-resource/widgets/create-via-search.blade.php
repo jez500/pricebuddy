@@ -31,6 +31,7 @@
             <div wire:key="{{ $resultsKey }}" wire:loading.delay.longer.class="opacity-10" class="mt-6" x-init="window.document.getElementById('searchHeading')?.scrollIntoView({behavior: 'smooth'})">
                 @livewire(\App\Filament\Resources\ProductResource\Widgets\CreateViaSearchTable::class, [
                     'searchQuery' => $searchQuery,
+                    'searchPrefix' => $progressPrefix,
                     'filters' => $filters,
                     'product' => $product,
                 ])

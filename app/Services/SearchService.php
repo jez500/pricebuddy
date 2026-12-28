@@ -490,10 +490,13 @@ class SearchService
     {
         // A completed search skips the job that saves the results. Keep its state
         // separate even when a manually typed prefix gives SearXNG the same query.
-        $prefix = $this->productSource ? '' : ($this->searchPrefix ?? self::getSearchPrefix());
-        $key = $prefix === '' ? $this->searchQuery : $prefix."\0".$this->searchQuery;
+        if ($this->productSource) {
+            return $this->getCacheKey('source:'.$this->productSource->getKey().':'.$type, $this->searchQuery);
+        }
 
-        return $this->getCacheKey($type, $key);
+        $prefix = $this->searchPrefix ?? self::getSearchPrefix();
+
+        return $this->getCacheKey($type, $prefix."\0".$this->searchQuery);
     }
 
     protected function getInProgressKey(): string
