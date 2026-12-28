@@ -42,6 +42,8 @@ class CreateViaSearchForm extends Widget implements HasActions, HasForms
     #[Url]
     public ?string $searchQuery = null;
 
+    public ?string $progressPrefix = null;
+
     public array $filters = [];
 
     public array $results = [];
@@ -134,7 +136,7 @@ class CreateViaSearchForm extends Widget implements HasActions, HasForms
             return;
         }
 
-        $service = SearchService::new($this->searchQuery);
+        $service = $this->makeProgressSearchService($this->searchQuery);
 
         if ($inProgress = $service->getInProgress()) {
             $this->inProgress = $inProgress;
@@ -152,7 +154,7 @@ class CreateViaSearchForm extends Widget implements HasActions, HasForms
             return;
         }
 
-        // The same product may now be searched with a different prefix.
+        // The cached result may have expired since the last poll.
         if ($this->isComplete) {
             $this->progressLog = [];
         }
@@ -170,6 +172,20 @@ class CreateViaSearchForm extends Widget implements HasActions, HasForms
             ->title(__('Search job dispatched'))
             ->success()
             ->send();
+    }
+
+    protected function makeProgressSearchService(string $searchQuery): SearchService
+    {
+        // A settings change can happen between a submission and the next poll.
+        $prefix = SearchService::getSearchPrefix();
+        if ($this->progressPrefix !== null && $this->progressPrefix !== $prefix) {
+            $this->inProgress = false;
+            $this->isComplete = false;
+            $this->progressLog = [];
+        }
+        $this->progressPrefix = $prefix;
+
+        return SearchService::new($searchQuery);
     }
 
     protected function resolveProgressSearchQuery(): ?string

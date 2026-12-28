@@ -117,6 +117,56 @@ class SearchResearchTest extends TestCase
         $this->assertNotContains('Previous search', array_column($form->get('progressLog'), 'message'));
     }
 
+    public function test_changing_the_prefix_while_a_search_runs_dispatches_on_the_first_click(): void
+    {
+        $form = $this->startSearchViaForm();
+        $service = SearchService::new($this->searchTerm);
+        (new ReflectionMethod(SearchService::class, 'setInProgress'))->invoke($service, true);
+        $service->log('First search');
+        $form->call('refreshProgress');
+        $form->call('save');
+        Queue::assertPushed(CacheSearchResults::class, 1);
+
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);
+        $form->call('save')->assertHasNoErrors();
+
+        Queue::assertPushed(CacheSearchResults::class, 2);
+        $this->assertNotContains('First search', array_column($form->get('progressLog'), 'message'));
+    }
+
+    public function test_a_new_prefix_drops_the_log_of_an_incomplete_search(): void
+    {
+        $form = $this->startSearchViaForm();
+        SearchService::new($this->searchTerm)->log('Incomplete search');
+        $form->call('refreshProgress');
+        $this->assertContains('Incomplete search', array_column($form->get('progressLog'), 'message'));
+
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);
+        $form->call('save')->assertHasNoErrors();
+
+        Queue::assertPushed(CacheSearchResults::class, 2);
+        $this->assertNotContains('Incomplete search', array_column($form->get('progressLog'), 'message'));
+    }
+
+    public function test_switching_between_cached_searches_refreshes_the_log_and_results(): void
+    {
+        // Both searches have the same keyword, log length and completion timestamp.
+        $this->freezeTime();
+        $this->markSearchComplete($this->getSearchService()->log('Original results'));
+        $form = $this->startSearchViaForm();
+        $form->assertSeeText('Original results');
+        $form->call('refreshProgress');
+
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);
+        $this->markSearchComplete($this->getSearchService()->log('Swiss results'));
+        $form->call('save')
+            ->assertSeeText('Swiss results')
+            ->assertDontSeeText('Original results')
+            ->assertSeeText('site:ch '.$this->searchTerm);
+
+        Queue::assertNothingPushed();
+    }
+
     public function test_table_shows_the_normalized_search_prefix(): void
     {
         self::setSearchSettings([

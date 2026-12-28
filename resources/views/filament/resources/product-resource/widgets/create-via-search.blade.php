@@ -1,6 +1,7 @@
 @php
-    $searchLogKey = $searchQuery.':'.count($progressLog).':'.data_get(collect($progressLog)->last(), 'timestamp').':'.($isComplete ? $isComplete : 'not complete');
-    $resultsKey = $searchQuery.':'.count($progressLog).($isComplete ? $isComplete : 'not complete');
+    $searchKey = md5($progressPrefix ?? '').':'.$searchQuery;
+    $searchLogKey = $searchKey.':'.count($progressLog).':'.data_get(collect($progressLog)->last(), 'timestamp').':'.($isComplete ? $isComplete : 'not complete');
+    $resultsKey = $searchKey.':'.count($progressLog).($isComplete ? $isComplete : 'not complete');
 @endphp
 <x-filament-widgets::widget>
 
