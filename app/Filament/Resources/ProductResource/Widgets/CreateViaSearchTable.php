@@ -9,8 +9,8 @@ use App\Models\ProductSource;
 use App\Models\UrlResearch;
 use App\Providers\Filament\AdminPanelProvider;
 use App\Services\Helpers\CurrencyHelper;
-use App\Services\Helpers\IntegrationHelper;
 use App\Services\Helpers\LinkHelper;
+use App\Services\SearchService;
 use Filament\Forms\Components\TextInput;
 use Filament\Support\Enums\FontWeight;
 use Filament\Tables\Columns\Layout\Split;
@@ -54,8 +54,9 @@ class CreateViaSearchTable extends BaseWidget
 
     public function table(Table $table): Table
     {
-        $settings = IntegrationHelper::getSearchSettings();
-        $prefix = data_get($settings, 'search_prefix');
+        $headingQuery = $this->productSource
+            ? $this->searchQuery
+            : SearchService::getSearXngQuery($this->searchQuery ?? '');
 
         $query = UrlResearch::query()
             ->searchQuery($this->searchQuery, $this->productSource)
@@ -64,7 +65,7 @@ class CreateViaSearchTable extends BaseWidget
             ->orderByDesc('id');
 
         return $table
-            ->heading(__('Search results for ":query"', ['query' => e(($prefix ? $prefix.' ' : '').$this->searchQuery)]))
+            ->heading(__('Search results for ":query"', ['query' => $headingQuery ?? '']))
             ->description($this->product
                 ? __('Select the results you want to add to ":title"', ['title' => $this->product->title])
                 : __('Select the results you want to add to a new product'))

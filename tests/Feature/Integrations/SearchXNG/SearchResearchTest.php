@@ -65,6 +65,71 @@ class SearchResearchTest extends TestCase
         $this->assertArrayHasKey('category', $firstResult);
     }
 
+    public function test_searxng_prefix_applies_to_each_page_and_its_cache_key(): void
+    {
+        $service = new SearchService($this->searchTerm);
+        $service->getRawResults();
+
+        self::setSearchSettings([
+            'enabled' => true,
+            'url' => $this->searchUrl,
+            'search_prefix' => ' :de-CH site:ch ',
+            'max_pages' => 2,
+        ]);
+
+        $service->getRawResults();
+        $service->flushRawResultsCache(2)->getRawResults();
+
+        $requests = Http::recorded()->map(function (array $pair): array {
+            parse_str((string) parse_url($pair[0]->url(), PHP_URL_QUERY), $params);
+
+            return [$params['q'], $params['pageno']];
+        });
+
+        $this->assertSame($this->searchTerm, $service->searchQuery);
+        $this->assertSame([
+            [$this->searchTerm, '1'],
+            [':de-CH site:ch '.$this->searchTerm, '1'],
+            [':de-CH site:ch '.$this->searchTerm, '2'],
+            [':de-CH site:ch '.$this->searchTerm, '2'],
+        ], $requests->all());
+    }
+
+    public function test_changing_the_prefix_dispatches_a_new_search_for_the_same_product(): void
+    {
+        $previous = $this->getSearchService();
+        $previous->log('Previous search');
+        $this->markSearchComplete($previous);
+        $form = $this->startSearchViaForm();
+        Queue::assertNothingPushed();
+        $this->assertContains('Previous search', array_column($form->get('progressLog'), 'message'));
+
+        self::setSearchSettings([
+            'enabled' => true,
+            'url' => $this->searchUrl,
+            'search_prefix' => ':de-CH site:ch',
+        ]);
+
+        $form->call('save')->assertHasNoErrors();
+
+        Queue::assertPushed(CacheSearchResults::class, fn ($job) => $job->searchQuery === $this->searchTerm);
+        $this->assertSame([], SearchService::new($this->searchTerm)->getLog());
+        $this->assertNotContains('Previous search', array_column($form->get('progressLog'), 'message'));
+    }
+
+    public function test_table_shows_the_normalized_search_prefix(): void
+    {
+        self::setSearchSettings([
+            'enabled' => true,
+            'url' => $this->searchUrl,
+            'search_prefix' => ' 0 ',
+        ]);
+
+        $query = 'Monitor 13" & accessories';
+        Livewire::test(CreateViaSearchTable::class, ['searchQuery' => $query])
+            ->assertSee('0 '.$query);
+    }
+
     public function test_normalize_and_filter_results()
     {
         $service = $this->getSearchService();

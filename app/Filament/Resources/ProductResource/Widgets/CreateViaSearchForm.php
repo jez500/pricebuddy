@@ -7,7 +7,6 @@ use App\Filament\Concerns\InteractsWithSearchProgress;
 use App\Filament\Traits\HasLoadingMessage;
 use App\Jobs\CacheSearchResults;
 use App\Models\Product;
-use App\Services\Helpers\IntegrationHelper;
 use App\Services\SearchService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
@@ -80,8 +79,7 @@ class CreateViaSearchForm extends Widget implements HasActions, HasForms
 
     public function form(Schema $schema): Schema
     {
-        $settings = IntegrationHelper::getSearchSettings();
-        $prefix = data_get($settings, 'search_prefix');
+        $prefix = SearchService::getSearchPrefix();
 
         return $schema
             ->components([
@@ -97,7 +95,7 @@ class CreateViaSearchForm extends Widget implements HasActions, HasForms
                     ->schema([
                         TextInput::make('keyword')
                             ->label(__('Product name'))
-                            ->hintIcon(Icons::Help->value, $prefix
+                            ->hintIcon(Icons::Help->value, $prefix !== ''
                                 ? __('Search query will be prefixed with: ":prefix"', ['prefix' => $prefix])
                                 : __('Search query to get results')
                             )
@@ -148,14 +146,15 @@ class CreateViaSearchForm extends Widget implements HasActions, HasForms
                 ->send();
         }
 
-        if ($isComplete = $service->getIsComplete()) {
-            $this->isComplete = $isComplete;
-        }
-
-        if ($this->isComplete || $this->inProgress) {
+        if ($service->getIsComplete() || $this->inProgress) {
             $this->syncProgressFromService();
 
             return;
+        }
+
+        // The same product may now be searched with a different prefix.
+        if ($this->isComplete) {
+            $this->progressLog = [];
         }
 
         // Avoid empty log.

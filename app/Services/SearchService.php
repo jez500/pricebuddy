@@ -186,17 +186,31 @@ class SearchService
         return $this;
     }
 
+    public static function getSearchPrefix(): string
+    {
+        return trim(self::getSettings()['search_prefix'] ?? '');
+    }
+
+    public static function getSearXngQuery(string $query): string
+    {
+        $prefix = self::getSearchPrefix();
+
+        return $prefix === '' ? $query : $prefix.' '.$query;
+    }
+
     protected function getRawResultsForPage(int $page): array
     {
         try {
+            $query = self::getSearXngQuery($this->searchQuery);
+
             return Cache::remember(
-                $this->getCacheKey('results', $this->searchQuery).':page-'.$page,
+                $this->getCacheKey('results', $query).':page-'.$page,
                 now()->addMinutes(self::CACHE_TTL_MINS),
-                function () use ($page) {
+                function () use ($page, $query) {
                     $response = Http::timeout(10)
                         ->get($this->getSearchUrl(), [
                             'format' => 'json',
-                            'q' => $this->searchQuery,
+                            'q' => $query,
                             'pageno' => $page,
                         ])
                         ->throw();
@@ -247,7 +261,7 @@ class SearchService
 
     public function flushRawResultsCache(int $page = 1): self
     {
-        $key = $this->getCacheKey('results', $this->searchQuery).':page-'.$page;
+        $key = $this->getCacheKey('results', self::getSearXngQuery($this->searchQuery)).':page-'.$page;
         Cache::forget($key);
 
         return $this;
@@ -472,19 +486,29 @@ class SearchService
         return self::CACHE_KEY.$type.':'.md5($key);
     }
 
+    private function getResearchCacheKey(string $type): string
+    {
+        // A completed search skips the job that saves the results. Keep its state
+        // separate even when a manually typed prefix gives SearXNG the same query.
+        $prefix = $this->productSource ? '' : self::getSearchPrefix();
+        $key = $prefix === '' ? $this->searchQuery : $prefix."\0".$this->searchQuery;
+
+        return $this->getCacheKey($type, $key);
+    }
+
     protected function getInProgressKey(): string
     {
-        return $this->getCacheKey('in_progress', $this->searchQuery);
+        return $this->getResearchCacheKey('in_progress');
     }
 
     protected function getIsCompleteKey(): string
     {
-        return $this->getCacheKey('complete', $this->searchQuery);
+        return $this->getResearchCacheKey('complete');
     }
 
     protected function getLogKey(): string
     {
-        return $this->getCacheKey(self::LOG_KEY, $this->searchQuery);
+        return $this->getResearchCacheKey(self::LOG_KEY);
     }
 
     public function getInProgress(?string $searchQuery = null): false|string
