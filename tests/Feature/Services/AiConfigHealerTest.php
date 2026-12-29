@@ -95,7 +95,7 @@ class AiConfigHealerTest extends TestCase
     {
         $this->configureProviders();
         $captured = null;
-        $this->mock(AiService::class, function ($m) use (&$captured) {
+        $this->mock(AiService::class, function ($m) use (&$captured): void {
             $m->shouldReceive('runAgent')
                 ->once()
                 ->andReturnUsing(function (string $instructions) use (&$captured) {

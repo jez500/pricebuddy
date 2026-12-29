@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('stores', function (Blueprint $table) {
+        Schema::table('stores', function (Blueprint $table): void {
             $table->string('price_recalculation_run', 36)->nullable();
             $table->timestamp('price_recalculation_started_at')->nullable();
             $table->timestamp('price_recalculation_progress_at')->nullable();
@@ -23,7 +23,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('stores', function (Blueprint $table) {
+        Schema::table('stores', function (Blueprint $table): void {
             $table->dropColumn(['price_recalculation_run', 'price_recalculation_started_at', 'price_recalculation_progress_at']);
         });
     }

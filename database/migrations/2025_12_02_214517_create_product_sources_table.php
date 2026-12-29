@@ -14,7 +14,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('product_sources', function (Blueprint $table) {
+        Schema::create('product_sources', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
             $table->string('slug')->unique();

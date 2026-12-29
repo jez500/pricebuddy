@@ -28,7 +28,7 @@ class Tag extends Model
 
     public static function booted(): void
     {
-        static::deleting(function (Tag $tag) {
+        static::deleting(function (Tag $tag): void {
             $tag->products()->detach();
         });
     }

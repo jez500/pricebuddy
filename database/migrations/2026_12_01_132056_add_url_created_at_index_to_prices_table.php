@@ -12,14 +12,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('prices', function (Blueprint $table) {
+        Schema::table('prices', function (Blueprint $table): void {
             $table->index(['url_id', 'created_at', 'id'], 'prices_url_id_created_at_id_index');
         });
     }
 
     public function down(): void
     {
-        Schema::table('prices', function (Blueprint $table) {
+        Schema::table('prices', function (Blueprint $table): void {
             $table->dropIndex('prices_url_id_created_at_id_index');
         });
     }

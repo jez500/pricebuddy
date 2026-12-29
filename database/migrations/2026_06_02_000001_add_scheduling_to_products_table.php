@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('products', function (Blueprint $table) {
+        Schema::table('products', function (Blueprint $table): void {
             // Custom check frequency in seconds. Null = follow the global schedule.
             $table->unsignedInteger('refresh_interval')->nullable()->after('notify_in_stock');
             // When this product is next due for a check (only used with a custom interval).
@@ -26,7 +26,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('products', function (Blueprint $table) {
+        Schema::table('products', function (Blueprint $table): void {
             $table->dropColumn(['refresh_interval', 'next_check_at', 'paused']);
         });
     }

@@ -153,7 +153,7 @@ class UrlsTableWidget extends BaseWidget
 
                             return $record;
                         })
-                        ->after(function (Url $record) {
+                        ->after(function (Url $record): void {
                             Notification::make('url_updated')
                                 ->title(__('URL updated'))
                                 ->success()

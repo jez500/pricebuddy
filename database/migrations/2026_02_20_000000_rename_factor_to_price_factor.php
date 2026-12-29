@@ -8,22 +8,22 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('urls', function (Blueprint $table) {
+        Schema::table('urls', function (Blueprint $table): void {
             $table->renameColumn('factor', 'price_factor');
         });
 
-        Schema::table('prices', function (Blueprint $table) {
+        Schema::table('prices', function (Blueprint $table): void {
             $table->renameColumn('factor', 'price_factor');
         });
     }
 
     public function down(): void
     {
-        Schema::table('urls', function (Blueprint $table) {
+        Schema::table('urls', function (Blueprint $table): void {
             $table->renameColumn('price_factor', 'factor');
         });
 
-        Schema::table('prices', function (Blueprint $table) {
+        Schema::table('prices', function (Blueprint $table): void {
             $table->renameColumn('price_factor', 'factor');
         });
     }

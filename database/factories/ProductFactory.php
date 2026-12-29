@@ -41,7 +41,7 @@ class ProductFactory extends Factory
 
     public function addUrlWithPrices(string $url, array $prices, float $priceFactor = 1, StockStatus|string|null $availability = null): self
     {
-        return $this->afterCreating(function (Product $product) use ($url, $prices, $priceFactor, $availability) {
+        return $this->afterCreating(function (Product $product) use ($url, $prices, $priceFactor, $availability): void {
             $store = ScrapeUrl::new($url)->getStore() ?? Store::factory()->forUrl($url)->createOne();
 
             /** @var Url $url */
@@ -71,7 +71,7 @@ class ProductFactory extends Factory
 
     public function addUrlsAndPrices(int $urlCount = 3, int $priceCount = 3): self
     {
-        return $this->afterCreating(function (Product $product) use ($urlCount, $priceCount) {
+        return $this->afterCreating(function (Product $product) use ($urlCount, $priceCount): void {
             $price = $this->faker->randomFloat(2, 90, 150);
 
             // Create Urls.

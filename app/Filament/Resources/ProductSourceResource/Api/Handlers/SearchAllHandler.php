@@ -36,7 +36,7 @@ class SearchAllHandler extends Handlers
             ->get();
 
         $results = collect();
-        $query->each(function ($source) use (&$results, $searchQuery) {
+        $query->each(function ($source) use (&$results, $searchQuery): void {
             try {
                 /** @var ProductSource $source */
                 $sourceResults = $source->search($searchQuery)

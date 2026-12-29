@@ -101,7 +101,7 @@ class Store extends Model
     {
         // Stores are shared. user_id records who created the store. Jobs and the CLI
         // have no logged-in user, so they fall back to the oldest admin.
-        static::creating(function (Store $store) {
+        static::creating(function (Store $store): void {
             $store->user_id ??= auth()->id() ?? self::defaultCreatorId();
 
             // Only an admin sets price adjustments, see canChangePriceAdjustments().
@@ -118,7 +118,7 @@ class Store extends Model
         // The price adjustments cannot change while a recalculation is under way. Checked
         // against the store row, locked until the save is written (see save()), since this
         // instance may be older than the run or than the saved adjustments.
-        static::updating(function (Store $store) {
+        static::updating(function (Store $store): void {
             if (! $store->isDirty(['settings', 'scrape_strategy'])) {
                 return;
             }
@@ -163,9 +163,9 @@ class Store extends Model
             }
         });
 
-        static::deleted(function (Store $store) {
+        static::deleted(function (Store $store): void {
             // Get all products before deleting URLs (since products() relationship uses URLs).
-            $products = Product::whereIn('id', function ($query) use ($store) {
+            $products = Product::whereIn('id', function ($query) use ($store): void {
                 $query->select('product_id')
                     ->from('urls')
                     ->where('store_id', $store->id);
@@ -248,7 +248,7 @@ class Store extends Model
         // `domains` is normally an array of objects, but the store API and StoreFactory::forUrl()
         // can also store a single bare object. MySQL's JSON_CONTAINS matches a bare-object needle against
         // both shapes, but Postgres' @> only matches like with like, so check both needles.
-        return $query->where(function (Builder $subQuery) use ($domains) {
+        return $query->where(function (Builder $subQuery) use ($domains): void {
             foreach ($domains as $domain) {
                 $subQuery->orWhereJsonContains('domains', ['domain' => $domain])
                     ->orWhereJsonContains('domains', [['domain' => $domain]]);

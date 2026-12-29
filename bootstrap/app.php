@@ -16,11 +16,11 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withSchedule(function (Schedule $schedule) {
+    ->withSchedule(function (Schedule $schedule): void {
         // Register all scheduled jobs.
         ScheduleHelper::registerSchedule($schedule);
     })
-    ->withMiddleware(function (Middleware $middleware) use ($trustedProxies) {
+    ->withMiddleware(function (Middleware $middleware) use ($trustedProxies): void {
         // Trust the reverse proxy so forwarded headers (notably
         // X-Forwarded-Proto) are honoured. Without this, requests behind an
         // SSL-terminating proxy are seen as plain HTTP and absolute URLs such
@@ -37,6 +37,6 @@ return Application::configure(basePath: dirname(__DIR__))
         // The SSO plugin redirects to the Referer after a login. Keep that on this site.
         $middleware->appendToGroup('web', KeepSsoRedirectOnSite::class);
     })
-    ->withExceptions(function (Exceptions $exceptions) {
+    ->withExceptions(function (Exceptions $exceptions): void {
         //
     })->create();

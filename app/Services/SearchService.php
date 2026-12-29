@@ -146,7 +146,7 @@ class SearchService
 
         $this->log(__('Using :count product sources', ['count' => $sources->count()]));
 
-        $sources->each(function ($source) {
+        $sources->each(function ($source): void {
             /** @var ProductSource $source */
             try {
                 $results = $source->search($this->searchQuery);

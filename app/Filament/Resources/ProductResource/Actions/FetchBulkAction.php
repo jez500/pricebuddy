@@ -31,7 +31,7 @@ class FetchBulkAction extends BulkAction
         $this->icon('heroicon-o-rocket-launch');
 
         $this->action(function (): void {
-            $this->process(static function (Collection $records) {
+            $this->process(static function (Collection $records): void {
                 UpdateAllPricesJob::dispatch(
                     $records->pluck('id')->toArray()
                 );

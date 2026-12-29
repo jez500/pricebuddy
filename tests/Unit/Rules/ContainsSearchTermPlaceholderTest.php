@@ -11,7 +11,7 @@ class ContainsSearchTermPlaceholderTest extends TestCase
     {
         $rule = new ContainsSearchTermPlaceholder;
         $failCalled = false;
-        $fail = function () use (&$failCalled) {
+        $fail = function () use (&$failCalled): void {
             $failCalled = true;
         };
 
@@ -24,7 +24,7 @@ class ContainsSearchTermPlaceholderTest extends TestCase
     {
         $rule = new ContainsSearchTermPlaceholder;
         $failCalled = false;
-        $fail = function () use (&$failCalled) {
+        $fail = function () use (&$failCalled): void {
             $failCalled = true;
         };
 
@@ -37,7 +37,7 @@ class ContainsSearchTermPlaceholderTest extends TestCase
     {
         $rule = new ContainsSearchTermPlaceholder;
         $failCalled = false;
-        $fail = function () use (&$failCalled) {
+        $fail = function () use (&$failCalled): void {
             $failCalled = true;
         };
 
@@ -50,7 +50,7 @@ class ContainsSearchTermPlaceholderTest extends TestCase
     {
         $rule = new ContainsSearchTermPlaceholder;
         $failCalled = false;
-        $fail = function () use (&$failCalled) {
+        $fail = function () use (&$failCalled): void {
             $failCalled = true;
         };
 
@@ -63,7 +63,7 @@ class ContainsSearchTermPlaceholderTest extends TestCase
     {
         $rule = new ContainsSearchTermPlaceholder;
         $errorMessage = '';
-        $fail = function ($message) use (&$errorMessage) {
+        $fail = function ($message) use (&$errorMessage): void {
             $errorMessage = $message;
         };
 

@@ -28,7 +28,7 @@ class PauseBulkAction extends BulkAction
         $this->icon('heroicon-o-pause');
 
         $this->action(function (): void {
-            $this->process(static function (Collection $records) {
+            $this->process(static function (Collection $records): void {
                 $records->each->update(['paused' => true]);
             });
 

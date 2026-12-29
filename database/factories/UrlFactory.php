@@ -30,7 +30,7 @@ class UrlFactory extends Factory
 
     public function withPrices(array $prices): self
     {
-        return $this->afterCreating(function (Url $url) use ($prices) {
+        return $this->afterCreating(function (Url $url) use ($prices): void {
 
             $priceFactor = $url->price_factor ?: 1;
 

@@ -40,7 +40,7 @@ class AddSearchResultUrlBulkAction extends BulkAction
             $searchQuery = $this->searchQuery;
             $product = $this->product;
 
-            $this->process(static function (Collection $records) use ($searchQuery, &$product) {
+            $this->process(static function (Collection $records) use ($searchQuery, &$product): void {
                 $image = null;
 
                 if ($records->isEmpty()) {
@@ -63,7 +63,7 @@ class AddSearchResultUrlBulkAction extends BulkAction
                 }
 
                 /** @pun-ignore-next-line analyse/types/argument */
-                $records->each(function (UrlResearch $result) use ($product, &$image) {
+                $records->each(function (UrlResearch $result) use ($product, &$image): void {
                     try {
                         // Create url and pass the product id and user id.
                         $url = Url::createFromUrl($result->url, $product->getKey(), auth()->id(), true);

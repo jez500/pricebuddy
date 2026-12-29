@@ -51,7 +51,7 @@ class SearchServiceTest extends TestCase
         ]);
 
         $savedUrls = [];
-        UrlResearch::saved(function (UrlResearch $research) use (&$savedUrls) {
+        UrlResearch::saved(function (UrlResearch $research) use (&$savedUrls): void {
             $savedUrls[] = $research->url;
         });
 

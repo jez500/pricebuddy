@@ -149,7 +149,7 @@ class MetaExtractionBudgetTest extends TestCase
         $this->fakeHtml($this->healHtml());
 
         $timeout = null;
-        $this->mock(AiService::class, function ($mock) use (&$timeout) {
+        $this->mock(AiService::class, function ($mock) use (&$timeout): void {
             $mock->shouldReceive('runAgent')->once()->andReturnUsing(function (...$args) use (&$timeout) {
                 $timeout = $args[6] ?? null;
 
@@ -371,7 +371,7 @@ class MetaExtractionBudgetTest extends TestCase
 
     private function mockAgentThatBlocksForItsTimeout(): void
     {
-        $this->mock(AiService::class, function ($mock) {
+        $this->mock(AiService::class, function ($mock): void {
             $mock->shouldReceive('runAgent')->once()->andReturnUsing(function (...$args) {
                 usleep((int) (($args[6] ?? 120) * 1_000_000));
 

@@ -46,7 +46,7 @@ class InitDatabase extends Command
         if ($hasTables) {
             $this->getOutput()->info('Database already initialized');
 
-            $this->components->task('Applying database updates', function () {
+            $this->components->task('Applying database updates', function (): void {
                 $this->callSilent('migrate', ['--force' => true]);
             });
 

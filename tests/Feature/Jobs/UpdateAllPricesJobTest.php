@@ -26,7 +26,7 @@ class UpdateAllPricesJobTest extends TestCase
         $products = Product::factory()->count(3)->create(['user_id' => $user->id]);
         $productIds = $products->pluck('id')->toArray();
 
-        $this->mock(PriceFetcherService::class, function ($mock) use ($productIds, $products) {
+        $this->mock(PriceFetcherService::class, function ($mock) use ($productIds, $products): void {
             $mock->shouldReceive('setLogging')
                 ->once()
                 ->with(true)

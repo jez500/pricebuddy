@@ -28,7 +28,7 @@ class ResumeBulkAction extends BulkAction
         $this->icon('heroicon-o-play');
 
         $this->action(function (): void {
-            $this->process(static function (Collection $records) {
+            $this->process(static function (Collection $records): void {
                 $records->each->update(['paused' => false]);
             });
 

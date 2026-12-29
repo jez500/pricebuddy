@@ -3,7 +3,7 @@
 use App\Dto\AiProviderConfigDto;
 use App\Enums\AiProvider;
 
-it('builds from an array, mapping the type to the enum', function () {
+it('builds from an array, mapping the type to the enum', function (): void {
     $dto = AiProviderConfigDto::fromArray([
         'id' => 'p1',
         'name' => 'Claude',
@@ -28,7 +28,7 @@ it('builds from an array, mapping the type to the enum', function () {
         ->and($dto->temperature)->toBe(0.3);
 });
 
-it('applies defaults for missing generation params', function () {
+it('applies defaults for missing generation params', function (): void {
     $dto = AiProviderConfigDto::fromArray(['id' => 'p1', 'type' => 'ollama']);
 
     expect($dto->timeoutSeconds)->toBe(60)
@@ -37,7 +37,7 @@ it('applies defaults for missing generation params', function () {
         ->and($dto->name)->toBe('Ollama'); // falls back to the enum case name
 });
 
-it('falls back to defaults when generation params are out of range', function () {
+it('falls back to defaults when generation params are out of range', function (): void {
     $dto = AiProviderConfigDto::fromArray([
         'id' => 'p1',
         'type' => 'ollama',
@@ -51,7 +51,7 @@ it('falls back to defaults when generation params are out of range', function ()
         ->and($dto->temperature)->toBe(0.2);
 });
 
-it('keeps the temperature range boundaries', function () {
+it('keeps the temperature range boundaries', function (): void {
     $low = AiProviderConfigDto::fromArray(['id' => 'p1', 'type' => 'ollama', 'temperature' => 0.0]);
     $high = AiProviderConfigDto::fromArray(['id' => 'p1', 'type' => 'ollama', 'temperature' => 2.0]);
 
@@ -59,11 +59,11 @@ it('keeps the temperature range boundaries', function () {
         ->and($high->temperature)->toBe(2.0);
 });
 
-it('returns null for an unknown or missing type', function () {
+it('returns null for an unknown or missing type', function (): void {
     expect(AiProviderConfigDto::fromArray(['id' => 'p1', 'type' => 'nope']))->toBeNull()
         ->and(AiProviderConfigDto::fromArray(['id' => 'p1']))->toBeNull();
 });
 
-it('returns null when the id is blank', function () {
+it('returns null when the id is blank', function (): void {
     expect(AiProviderConfigDto::fromArray(['id' => '', 'type' => 'ollama']))->toBeNull();
 });

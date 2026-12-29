@@ -63,11 +63,11 @@ class Url extends Model
 
     public static function booted()
     {
-        static::saving(function (Url $url) {
+        static::saving(function (Url $url): void {
             $url->url_normalized = static::normalizeForMatch((string) $url->url) ?: null;
         });
 
-        static::deleted(function (Url $url) {
+        static::deleted(function (Url $url): void {
             $url->prices()->delete();
             $url->product->updatePriceCache();
             // The insights can name the deleted listing as the best price.
