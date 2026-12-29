@@ -72,6 +72,12 @@ image with MySQL and the `seleniumbase-scrapper` service on a private network. E
 deployment gets its own `APP_KEY` and admin password. Sign in with `APP_USER_EMAIL` and the
 `APP_USER_PASSWORD` value from the variables of the service.
 
+### On a managed VPS
+
+[This guide](https://www.simafri.com/en/guides/self-host-pricebuddy/) by Simafri installs
+PriceBuddy on a VPS with Docker Compose and Caddy: random passwords, a scraper without a
+published port, HTTPS, backups, restore and updates.
+
 ### Installs without Docker
 
 Docker is the supported install path. To run PriceBuddy another way, use
