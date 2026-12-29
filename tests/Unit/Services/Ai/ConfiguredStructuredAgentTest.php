@@ -4,7 +4,7 @@ use App\Services\Ai\ConfiguredStructuredAgent;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 
-it('exposes injected generation options via methods', function () {
+it('exposes injected generation options via methods', function (): void {
     $agent = new ConfiguredStructuredAgent(
         instructions: 'Extract data.',
         schema: fn (JsonSchema $schema) => ['price' => $schema->number()->required()],
@@ -17,7 +17,7 @@ it('exposes injected generation options via methods', function () {
         ->and($agent->maxTokens())->toBe(1500);
 });
 
-it('returns null for unset generation options so the provider default is used', function () {
+it('returns null for unset generation options so the provider default is used', function (): void {
     $agent = new ConfiguredStructuredAgent(
         instructions: 'Extract data.',
         schema: fn (JsonSchema $schema) => ['price' => $schema->number()->required()],
@@ -28,7 +28,7 @@ it('returns null for unset generation options so the provider default is used', 
         ->and($agent->topP())->toBeNull();
 });
 
-it('builds the schema array from the provided closure', function () {
+it('builds the schema array from the provided closure', function (): void {
     $agent = new ConfiguredStructuredAgent(
         instructions: 'Extract data.',
         schema: fn (JsonSchema $schema) => ['price' => $schema->number()->required()],
@@ -39,7 +39,7 @@ it('builds the schema array from the provided closure', function () {
     expect($built)->toHaveKey('price');
 });
 
-it('exposes generation options including max steps', function () {
+it('exposes generation options including max steps', function (): void {
     $agent = new ConfiguredStructuredAgent(
         instructions: 'do thing',
         schema: fn ($s) => ['ok' => $s->boolean()],

@@ -62,7 +62,7 @@ class ProductCardDetail extends Component implements HasActions, HasForms
             ->color('gray')
             ->icon('heroicon-o-rocket-launch')
             ->outlined(false)
-            ->action(function () {
+            ->action(function (): void {
                 try {
                     UpdateAllPricesJob::dispatch([$this->product->id]);
 

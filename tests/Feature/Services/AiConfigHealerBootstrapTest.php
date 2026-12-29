@@ -90,7 +90,7 @@ class AiConfigHealerBootstrapTest extends TestCase
      */
     private function mockAgentUsingBrowser(array $proposal): void
     {
-        $this->mock(AiService::class, function ($m) use ($proposal) {
+        $this->mock(AiService::class, function ($m) use ($proposal): void {
             $m->shouldReceive('runAgent')->once()->andReturnUsing(function ($instructions, $schema, $prompt, $tools) use ($proposal) {
                 $tools[0]->handle(new Request(['rendered' => true]));
 

@@ -101,7 +101,7 @@ class TagResource extends Resource
                     DeleteBulkAction::make(),
                 ]),
             ])
-            ->modifyQueryUsing(function (Builder $query) {
+            ->modifyQueryUsing(function (Builder $query): void {
                 $query->currentUser()->withCount(['products']);
             });
     }

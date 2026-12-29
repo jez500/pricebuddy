@@ -3,7 +3,7 @@
 use App\Dto\AiExtractionResultDto;
 use App\Enums\StockStatus;
 
-it('holds extraction fields with sensible defaults', function () {
+it('holds extraction fields with sensible defaults', function (): void {
     $dto = new AiExtractionResultDto(
         title: 'Widget',
         price: 12.99,
@@ -21,7 +21,7 @@ it('holds extraction fields with sensible defaults', function () {
         ->and($dto->confidence)->toBe(0.8);
 });
 
-it('defaults every field', function () {
+it('defaults every field', function (): void {
     $dto = new AiExtractionResultDto;
 
     expect($dto->title)->toBeNull()

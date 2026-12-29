@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('url_research', function (Blueprint $table) {
+        Schema::create('url_research', function (Blueprint $table): void {
             $table->id();
             $table->string('url', 2048);
             $table->longText('html')->nullable();

@@ -12,7 +12,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('urls', function (Blueprint $table) {
+        Schema::table('urls', function (Blueprint $table): void {
             $table->string('url_normalized', 255)->nullable()->after('url')->index();
         });
 
@@ -28,7 +28,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('urls', function (Blueprint $table) {
+        Schema::table('urls', function (Blueprint $table): void {
             $table->dropIndex(['url_normalized']);
             $table->dropColumn('url_normalized');
         });

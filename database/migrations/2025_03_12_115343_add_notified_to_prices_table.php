@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('prices', function (Blueprint $table) {
+        Schema::table('prices', function (Blueprint $table): void {
             $table->boolean('notified')->default(false)->after('store_id');
         });
     }
@@ -21,7 +21,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('prices', function (Blueprint $table) {
+        Schema::table('prices', function (Blueprint $table): void {
             $table->dropColumn('notified');
         });
     }

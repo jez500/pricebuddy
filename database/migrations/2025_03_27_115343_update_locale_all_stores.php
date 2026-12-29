@@ -17,7 +17,7 @@ return new class extends Migration
         ];
 
         Store::all()
-            ->each(function (Store $store) use ($defaults) {
+            ->each(function (Store $store) use ($defaults): void {
                 $settings = $store->settings;
                 $settings['locale_settings'] = $settings['locale_settings'] ?? [];
 

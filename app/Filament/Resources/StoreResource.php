@@ -650,7 +650,7 @@ class StoreResource extends Resource
                     DeleteBulkAction::make(),
                 ]),
             ])
-            ->modifyQueryUsing(function (Builder $query) {
+            ->modifyQueryUsing(function (Builder $query): void {
                 $query->withCount('products');
             });
     }

@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('urls', function (Blueprint $table) {
+        Schema::table('urls', function (Blueprint $table): void {
             $table->json('variant')->nullable()->after('price_factor');
         });
     }
@@ -21,7 +21,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('urls', function (Blueprint $table) {
+        Schema::table('urls', function (Blueprint $table): void {
             $table->dropColumn('variant');
         });
     }

@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('scraper_provider_instances', function (Blueprint $table) {
+        Schema::create('scraper_provider_instances', function (Blueprint $table): void {
             $table->id();
             $table->string('key')->unique();
             $table->string('type')->index();

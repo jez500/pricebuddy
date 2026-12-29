@@ -794,7 +794,7 @@ class UrlTest extends TestCase
 
     public function test_should_notify_on_price()
     {
-        Price::withoutEvents(function () {
+        Price::withoutEvents(function (): void {
             // Not previously notified.
             $product = $this->createOneProductWithUrlAndPrices(prices: [10, 10, 10]);
             /** @var Url $url */

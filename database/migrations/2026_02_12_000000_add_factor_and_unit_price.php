@@ -12,11 +12,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('urls', function (Blueprint $table) {
+        Schema::table('urls', function (Blueprint $table): void {
             $table->float('factor')->default(1)->after('store_id');
         });
 
-        Schema::table('prices', function (Blueprint $table) {
+        Schema::table('prices', function (Blueprint $table): void {
             $table->float('unit_price')->nullable()->after('price');
             $table->float('factor')->default(1)->after('unit_price');
         });
@@ -33,11 +33,11 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('urls', function (Blueprint $table) {
+        Schema::table('urls', function (Blueprint $table): void {
             $table->dropColumn('factor');
         });
 
-        Schema::table('prices', function (Blueprint $table) {
+        Schema::table('prices', function (Blueprint $table): void {
             $table->dropColumn(['unit_price', 'factor']);
         });
     }

@@ -12,7 +12,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('products', function (Blueprint $table) {
+        Schema::table('products', function (Blueprint $table): void {
             $table->float('ignore_price_below')->nullable()->after('notify_percent');
             $table->float('ignore_price_above')->nullable()->after('ignore_price_below');
         });
@@ -23,7 +23,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('products', function (Blueprint $table) {
+        Schema::table('products', function (Blueprint $table): void {
             $table->dropColumn(['ignore_price_below', 'ignore_price_above']);
         });
     }

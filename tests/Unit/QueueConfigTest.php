@@ -8,7 +8,7 @@ class QueueConfigTest extends TestCase
 {
     public function test_job_stores_use_the_default_connection_when_db_connection_is_unset(): void
     {
-        $this->withDbConnection(null, function () {
+        $this->withDbConnection(null, function (): void {
             $database = require config_path('database.php');
             $queue = require config_path('queue.php');
 
@@ -20,7 +20,7 @@ class QueueConfigTest extends TestCase
 
     public function test_job_stores_follow_db_connection(): void
     {
-        $this->withDbConnection('pgsql', function () {
+        $this->withDbConnection('pgsql', function (): void {
             $queue = require config_path('queue.php');
 
             $this->assertSame('pgsql', $queue['batching']['database']);

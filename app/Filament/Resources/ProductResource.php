@@ -468,7 +468,7 @@ class ProductResource extends Resource
                     DeleteBulkAction::make(),
                 ]),
             ])
-            ->modifyQueryUsing(function (Builder $query) {
+            ->modifyQueryUsing(function (Builder $query): void {
                 $query->currentUser()->with(['tags']);
             })
             ->recordUrl(fn (Product $record): string => static::getUrl('view', ['record' => $record]));

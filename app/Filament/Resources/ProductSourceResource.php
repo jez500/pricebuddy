@@ -161,7 +161,7 @@ class ProductSourceResource extends Resource
                     DeleteBulkAction::make(),
                 ]),
             ])
-            ->modifyQueryUsing(function (Builder $query) {
+            ->modifyQueryUsing(function (Builder $query): void {
                 $query->currentUser()->with(['store']);
             });
     }

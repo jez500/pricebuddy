@@ -34,7 +34,7 @@ class UpdateProductPricesJobTest extends TestCase
         $user = User::factory()->create();
         $expectedSleep = AppSettings::new()->sleep_seconds_between_scrape;
 
-        $product = $this->partialMock(Product::class, function ($mock) {
+        $product = $this->partialMock(Product::class, function ($mock): void {
             $mock->shouldReceive('updatePrices')->once()->andReturn(new EloquentCollection);
         });
         $product->id = 1;
@@ -70,7 +70,7 @@ class UpdateProductPricesJobTest extends TestCase
 
         $failUrl = Url::factory()->create();
 
-        $product = $this->partialMock(Product::class, function ($mock) use ($failUrl) {
+        $product = $this->partialMock(Product::class, function ($mock) use ($failUrl): void {
             $mock->shouldReceive('updatePrices')->once()
                 ->andReturn(new EloquentCollection([$failUrl]));
         });
@@ -97,7 +97,7 @@ class UpdateProductPricesJobTest extends TestCase
 
         $user = User::factory()->create();
 
-        $product = $this->partialMock(Product::class, function ($mock) use ($user) {
+        $product = $this->partialMock(Product::class, function ($mock) use ($user): void {
             $mock->shouldReceive('updatePrices')->once()
                 ->andReturn(new EloquentCollection([Url::factory()->create()]));
             $mock->shouldReceive('getAttribute')->with('user')->andReturn($user);

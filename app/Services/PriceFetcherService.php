@@ -42,7 +42,7 @@ class PriceFetcherService
             ->published()
             ->where('paused', false)
             ->whereNull('refresh_interval')
-            ->chunk(data_get($this->config, 'chunk_size'), function (EloquentCollection $productIds) {
+            ->chunk(data_get($this->config, 'chunk_size'), function (EloquentCollection $productIds): void {
                 UpdateAllPricesJob::dispatch($productIds->pluck('id')->toArray());
             });
     }
@@ -82,7 +82,7 @@ class PriceFetcherService
     {
         return $this
             ->getProducts($productIds)
-            ->each(function ($product) {
+            ->each(function ($product): void {
                 /** @var Product $product */
                 UpdateProductPricesJob::dispatch($product, $this->logging);
             });

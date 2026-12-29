@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('exchange_rates', function (Blueprint $table) {
+        Schema::create('exchange_rates', function (Blueprint $table): void {
             $table->id();
             // The provider the rate came from, so switching provider never mixes data.
             $table->string('source', 32);

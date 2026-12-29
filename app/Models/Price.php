@@ -40,7 +40,7 @@ class Price extends Model
 
     public static function booted(): void
     {
-        static::created(function (Price $price) {
+        static::created(function (Price $price): void {
             // Update price cache.
             $price->product?->updatePriceCache();
             // Dispatch event.

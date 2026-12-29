@@ -12,7 +12,7 @@ Route::get('/', function () {
 
 Route::prefix('admin/products')->name('filament.admin.resources.products.')
     ->middleware('auth')
-    ->group(function () {
+    ->group(function (): void {
         Route::post('/{product}/fetch', [ProductController::class, 'fetch'])
             ->name('fetch');
     });

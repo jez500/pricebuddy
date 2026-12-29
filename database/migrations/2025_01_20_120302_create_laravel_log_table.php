@@ -13,7 +13,7 @@ return new class extends Migration
     {
         $connection = config('logging.channels.db.connection') ?? config('database.default');
 
-        Schema::connection($connection)->create('log_messages', function (Blueprint $table) {
+        Schema::connection($connection)->create('log_messages', function (Blueprint $table): void {
             $table->id();
             $table->string('level_name');
             $table->unsignedSmallInteger('level');

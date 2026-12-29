@@ -110,7 +110,7 @@ class Product extends Model
 
     public static function booted()
     {
-        static::deleted(function (Product $product) {
+        static::deleted(function (Product $product): void {
             // Delete all related urls, should cascade to prices.
             $product->urls()->delete();
             ProductListSegments::forget((int) $product->user_id);
@@ -120,7 +120,7 @@ class Product extends Model
             ProductListSegments::forget((int) $product->user_id);
         });
 
-        static::saving(function (Product $product) {
+        static::saving(function (Product $product): void {
             // Keep next_check_at in sync with the custom interval. Products without
             // a custom interval follow the global schedule (no next_check_at).
             if (is_null($product->refresh_interval)) {
@@ -412,7 +412,7 @@ class Product extends Model
             return $query->whereKey(self::idsWithLowestPriceInDays($days));
         }
 
-        return $query->whereHas('prices', function ($priceQuery) use ($days) {
+        return $query->whereHas('prices', function ($priceQuery) use ($days): void {
             $priceQuery
                 ->where('prices.created_at', '>=', Carbon::now()->subDays($days)->startOfDay())
                 ->where('prices.created_at', '<', Carbon::now()->startOfDay())
@@ -915,9 +915,9 @@ class Product extends Model
             $dailyPrices = [];
 
             $this->getPriceCache()
-                ->each(function (PriceCacheDto $price) use (&$dailyPrices) {
+                ->each(function (PriceCacheDto $price) use (&$dailyPrices): void {
                     $price->getHistory()
-                        ->each(function ($price, $date) use (&$dailyPrices) {
+                        ->each(function ($price, $date) use (&$dailyPrices): void {
                             $dailyPrices[$date][] = $price;
                         });
                 });

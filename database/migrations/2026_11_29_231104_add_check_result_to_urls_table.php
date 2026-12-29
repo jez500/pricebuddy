@@ -12,7 +12,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('urls', function (Blueprint $table) {
+        Schema::table('urls', function (Blueprint $table): void {
             $table->timestamp('last_checked_at')->nullable()->after('ignore_shipping');
             $table->boolean('last_check_failed')->nullable()->after('last_checked_at');
             $table->string('last_check_reason', 32)->nullable()->after('last_check_failed');
@@ -24,7 +24,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('urls', function (Blueprint $table) {
+        Schema::table('urls', function (Blueprint $table): void {
             $table->dropColumn(['last_checked_at', 'last_check_failed', 'last_check_reason']);
         });
     }

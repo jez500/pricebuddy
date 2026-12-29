@@ -20,7 +20,7 @@ class AiExtractionServiceTest extends TestCase
 
     public function test_returns_null_when_ai_is_disabled(): void
     {
-        $this->mock(AiService::class, function ($mock) {
+        $this->mock(AiService::class, function ($mock): void {
             $mock->shouldReceive('structured')->never();
         });
 
@@ -31,7 +31,7 @@ class AiExtractionServiceTest extends TestCase
 
     public function test_maps_a_structured_ai_result_to_a_dto(): void
     {
-        $this->mock(AiService::class, function ($mock) {
+        $this->mock(AiService::class, function ($mock): void {
             $mock->shouldReceive('structured')->once()->andReturn([
                 'name' => 'Widget',
                 'description' => 'A small widget',
@@ -57,7 +57,7 @@ class AiExtractionServiceTest extends TestCase
 
     public function test_returns_null_when_the_ai_result_is_empty(): void
     {
-        $this->mock(AiService::class, function ($mock) {
+        $this->mock(AiService::class, function ($mock): void {
             $mock->shouldReceive('structured')->once()->andReturnNull();
         });
 
@@ -81,7 +81,7 @@ class AiExtractionServiceTest extends TestCase
 
     public function test_maps_schema_org_out_of_stock_url_to_out_of_stock_status(): void
     {
-        $this->mock(AiService::class, function ($mock) {
+        $this->mock(AiService::class, function ($mock): void {
             $mock->shouldReceive('structured')->once()->andReturn([
                 'name' => 'Widget',
                 'price' => '9.99',
@@ -100,7 +100,7 @@ class AiExtractionServiceTest extends TestCase
 
     public function test_maps_schema_org_pre_order_url_to_pre_order_status(): void
     {
-        $this->mock(AiService::class, function ($mock) {
+        $this->mock(AiService::class, function ($mock): void {
             $mock->shouldReceive('structured')->once()->andReturn([
                 'name' => 'Widget',
                 'price' => '9.99',
@@ -121,7 +121,7 @@ class AiExtractionServiceTest extends TestCase
     {
         $captured = null;
 
-        $this->mock(AiService::class, function ($mock) use (&$captured) {
+        $this->mock(AiService::class, function ($mock) use (&$captured): void {
             $mock->shouldReceive('structured')
                 ->once()
                 ->andReturnUsing(function (string $instructions) use (&$captured) {
@@ -143,7 +143,7 @@ class AiExtractionServiceTest extends TestCase
     {
         $captured = null;
 
-        $this->mock(AiService::class, function ($mock) use (&$captured) {
+        $this->mock(AiService::class, function ($mock) use (&$captured): void {
             $mock->shouldReceive('structured')
                 ->once()
                 ->andReturnUsing(function (string $instructions) use (&$captured) {
@@ -166,7 +166,7 @@ class AiExtractionServiceTest extends TestCase
     {
         $captured = null;
 
-        $this->mock(AiService::class, function ($mock) use (&$captured) {
+        $this->mock(AiService::class, function ($mock) use (&$captured): void {
             $mock->shouldReceive('structured')
                 ->once()
                 ->andReturnUsing(function (string $instructions) use (&$captured) {

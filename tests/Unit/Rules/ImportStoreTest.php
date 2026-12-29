@@ -24,7 +24,7 @@ class ImportStoreTest extends TestCase
         ]);
 
         $failed = false;
-        $rule->validate('import', $valid, function () use (&$failed) {
+        $rule->validate('import', $valid, function () use (&$failed): void {
             $failed = true;
         });
 
@@ -37,7 +37,7 @@ class ImportStoreTest extends TestCase
         $invalid = 'not valid json {';
 
         $failed = false;
-        $rule->validate('import', $invalid, function () use (&$failed) {
+        $rule->validate('import', $invalid, function () use (&$failed): void {
             $failed = true;
         });
 
@@ -60,7 +60,7 @@ class ImportStoreTest extends TestCase
         ]);
 
         $failed = false;
-        $rule->validate('import', $json, function ($message) use (&$failed) {
+        $rule->validate('import', $json, function ($message) use (&$failed): void {
             $failed = true;
             $this->assertSame('The JSON is missing a store name', $message);
         });
@@ -83,7 +83,7 @@ class ImportStoreTest extends TestCase
         ]);
 
         $failed = false;
-        $rule->validate('import', $json, function ($message) use (&$failed) {
+        $rule->validate('import', $json, function ($message) use (&$failed): void {
             $failed = true;
             $this->assertSame('The JSON is missing domains', $message);
         });
@@ -107,7 +107,7 @@ class ImportStoreTest extends TestCase
         ]);
 
         $failed = false;
-        $rule->validate('import', $json, function ($message) use (&$failed) {
+        $rule->validate('import', $json, function ($message) use (&$failed): void {
             $failed = true;
             $this->assertSame('The JSON is missing domains', $message);
         });
@@ -130,7 +130,7 @@ class ImportStoreTest extends TestCase
         ]);
 
         $failed = false;
-        $rule->validate('import', $json, function ($message) use (&$failed) {
+        $rule->validate('import', $json, function ($message) use (&$failed): void {
             $failed = true;
             $this->assertSame('The JSON is missing a title strategy', $message);
         });
@@ -153,7 +153,7 @@ class ImportStoreTest extends TestCase
         ]);
 
         $failed = false;
-        $rule->validate('import', $json, function ($message) use (&$failed) {
+        $rule->validate('import', $json, function ($message) use (&$failed): void {
             $failed = true;
             $this->assertSame('The JSON is missing a price strategy', $message);
         });
@@ -177,7 +177,7 @@ class ImportStoreTest extends TestCase
         ]);
 
         $failed = false;
-        $rule->validate('import', $json, function () use (&$failed) {
+        $rule->validate('import', $json, function () use (&$failed): void {
             $failed = true;
         });
 
@@ -200,7 +200,7 @@ class ImportStoreTest extends TestCase
         ]);
 
         $failed = false;
-        $rule->validate('import', $json, function ($message) use (&$failed) {
+        $rule->validate('import', $json, function ($message) use (&$failed): void {
             $failed = true;
             $this->assertSame('The scraper service is invalid', $message);
         });
