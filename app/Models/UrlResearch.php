@@ -54,14 +54,14 @@ class UrlResearch extends Model
         return $this->belongsTo(Store::class);
     }
 
-    public function scopeSearchQuery(Builder $query, ?string $searchQuery, ?ProductSource $productSource = null): Builder
+    public function scopeSearchQuery(Builder $query, ?string $searchQuery, ?ProductSource $productSource = null, ?string $searchPrefix = null): Builder
     {
         if (empty($searchQuery)) {
             return $query->whereRaw('1 = 0'); // Return no results
         }
 
         // Quiet: this scope only needs URLs, not a progress log in cache.
-        $service = SearchService::new($searchQuery)->setQuiet(true);
+        $service = SearchService::new($searchQuery, $searchPrefix)->setQuiet(true);
 
         // If a specific product source is provided, filter by it
         if ($productSource) {

@@ -8,6 +8,7 @@ use App\Filament\Resources\ProductResource\Widgets\CreateViaSearchForm;
 use App\Filament\Resources\ProductResource\Widgets\CreateViaSearchTable;
 use App\Jobs\CacheSearchResults;
 use App\Models\Product;
+use App\Models\ProductSource;
 use App\Models\Store;
 use App\Models\UrlResearch;
 use App\Models\User;
@@ -63,6 +64,249 @@ class SearchResearchTest extends TestCase
         $this->assertSame('AirPods - Apple', $firstResult['title']);
         $this->assertArrayHasKey('content', $firstResult);
         $this->assertArrayHasKey('category', $firstResult);
+    }
+
+    public function test_searxng_prefix_applies_to_each_page_and_its_cache_key(): void
+    {
+        $service = new SearchService($this->searchTerm);
+        $service->getRawResults();
+
+        self::setSearchSettings([
+            'enabled' => true,
+            'url' => $this->searchUrl,
+            'search_prefix' => ' :de-CH site:ch ',
+            'max_pages' => 2,
+        ]);
+
+        $service->getRawResults();
+        $service->flushRawResultsCache(2)->getRawResults();
+
+        $requests = Http::recorded()->map(function (array $pair): array {
+            parse_str((string) parse_url($pair[0]->url(), PHP_URL_QUERY), $params);
+
+            return [$params['q'], $params['pageno']];
+        });
+
+        $this->assertSame($this->searchTerm, $service->searchQuery);
+        $this->assertSame([
+            [$this->searchTerm, '1'],
+            [':de-CH site:ch '.$this->searchTerm, '1'],
+            [':de-CH site:ch '.$this->searchTerm, '2'],
+            [':de-CH site:ch '.$this->searchTerm, '2'],
+        ], $requests->all());
+    }
+
+    public function test_queued_search_uses_the_prefix_at_dispatch_for_results_and_progress(): void
+    {
+        $this->startSearchViaForm();
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);
+
+        Queue::pushed(CacheSearchResults::class)->sole()->handle();
+
+        Http::assertSent(fn ($request) => str_starts_with($request->url(), $this->searchUrl.'?')
+            && ($request['q'] ?? null) === $this->searchTerm);
+        $service = SearchService::new($this->searchTerm);
+        $this->assertFalse($service->getIsComplete());
+        $this->assertSame([], $service->getLog());
+
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl]);
+        $this->assertNotFalse($service->getIsComplete());
+        $this->assertNotEmpty($service->getLog());
+    }
+
+    public function test_switching_back_to_a_queued_search_does_not_dispatch_it_twice(): void
+    {
+        $form = $this->startSearchViaForm();
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);
+        $form->call('save')->assertHasNoErrors();
+        Queue::assertPushed(CacheSearchResults::class, 2);
+
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl]);
+        $form->call('save')->assertHasNoErrors();
+        Queue::assertPushed(CacheSearchResults::class, 2);
+
+        Queue::pushed(CacheSearchResults::class)->first()->failed(new \RuntimeException('Search failed'));
+        $form->call('save')->assertHasNoErrors();
+        Queue::assertPushed(CacheSearchResults::class, 3);
+    }
+
+    public function test_a_product_source_cannot_complete_a_pending_web_search_without_a_prefix(): void
+    {
+        Queue::fake();
+        CacheSearchResults::dispatchWebSearch($this->searchTerm, '');
+
+        $source = SearchService::new($this->searchTerm)->setProductSource(new ProductSource);
+        $this->markSearchComplete($source);
+        $web = SearchService::new($this->searchTerm, '');
+        $this->assertFalse($web->getIsComplete());
+
+        Queue::pushed(CacheSearchResults::class)->sole()->handle();
+        $this->assertNotFalse($web->getIsComplete());
+        Http::assertSent(fn ($request) => ($request['q'] ?? null) === $this->searchTerm);
+    }
+
+    public function test_a_delayed_job_leaves_a_replacement_search_to_its_new_owner(): void
+    {
+        Queue::fake();
+        CacheSearchResults::dispatchWebSearch($this->searchTerm, '');
+        $this->travel(11)->minutes();
+        $this->assertTrue(CacheSearchResults::dispatchWebSearch($this->searchTerm, ''));
+
+        [$old, $new] = Queue::pushed(CacheSearchResults::class)->all();
+        $old->handle();
+        Http::assertNothingSent();
+        $this->assertFalse(CacheSearchResults::dispatchWebSearch($this->searchTerm, ''));
+
+        $new->handle();
+        $this->assertNotFalse(SearchService::new($this->searchTerm)->getIsComplete());
+    }
+
+    public function test_a_failed_worker_does_not_leave_the_search_in_progress(): void
+    {
+        $service = new class extends SearchService
+        {
+            public function getProductSourceResults(): self
+            {
+                throw new \Error('Worker failed');
+            }
+        };
+
+        $this->expectException(\Error::class);
+        $this->expectExceptionMessage('Worker failed');
+        try {
+            $service->build($this->searchTerm);
+        } finally {
+            $this->assertFalse($service->getInProgress());
+        }
+    }
+
+    public function test_changing_the_prefix_dispatches_a_new_search_for_the_same_product(): void
+    {
+        $previous = $this->getSearchService();
+        $previous->log('Previous search');
+        $this->markSearchComplete($previous);
+        $form = $this->startSearchViaForm();
+        Queue::assertNothingPushed();
+        $this->assertContains('Previous search', array_column($form->get('progressLog'), 'message'));
+
+        self::setSearchSettings([
+            'enabled' => true,
+            'url' => $this->searchUrl,
+            'search_prefix' => ':de-CH site:ch',
+        ]);
+
+        $form->call('save')->assertHasNoErrors();
+
+        Queue::assertPushed(CacheSearchResults::class, fn ($job) => $job->searchQuery === $this->searchTerm);
+        $this->assertSame([], SearchService::new($this->searchTerm)->getLog());
+        $this->assertNotContains('Previous search', array_column($form->get('progressLog'), 'message'));
+    }
+
+    public function test_changing_the_prefix_while_a_search_runs_dispatches_on_the_first_click(): void
+    {
+        $form = $this->startSearchViaForm();
+        $service = SearchService::new($this->searchTerm);
+        (new ReflectionMethod(SearchService::class, 'setInProgress'))->invoke($service, true);
+        $service->log('First search');
+        $form->call('refreshProgress');
+        $form->call('save');
+        Queue::assertPushed(CacheSearchResults::class, 1);
+
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);
+        $form->call('save')->assertHasNoErrors();
+
+        Queue::assertPushed(CacheSearchResults::class, 2);
+        $this->assertNotContains('First search', array_column($form->get('progressLog'), 'message'));
+    }
+
+    public function test_a_new_prefix_drops_the_log_of_an_incomplete_search(): void
+    {
+        $form = $this->startSearchViaForm();
+        SearchService::new($this->searchTerm)->log('Incomplete search');
+        $form->call('refreshProgress');
+        $this->assertContains('Incomplete search', array_column($form->get('progressLog'), 'message'));
+
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);
+        $form->call('save')->assertHasNoErrors();
+
+        Queue::assertPushed(CacheSearchResults::class, 2);
+        $this->assertNotContains('Incomplete search', array_column($form->get('progressLog'), 'message'));
+    }
+
+    public function test_switching_between_cached_searches_refreshes_the_log_and_results(): void
+    {
+        // Both searches have the same keyword, log length and completion timestamp.
+        $this->freezeTime();
+        $this->markSearchComplete($this->getSearchService()->log('Original results'));
+        $form = $this->startSearchViaForm();
+        $form->assertSeeText('Original results');
+        $form->call('refreshProgress');
+
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);
+        $this->markSearchComplete($this->getSearchService()->log('Swiss results'));
+        $form->call('save')
+            ->assertSeeText('Swiss results')
+            ->assertDontSeeText('Original results')
+            ->assertSeeText('site:ch '.$this->searchTerm);
+
+        Queue::assertNothingPushed();
+    }
+
+    public function test_polling_follows_the_submitted_prefix_until_the_next_search(): void
+    {
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);
+        $form = $this->startSearchViaForm();
+
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:de']);
+        $this->markSearchComplete(SearchService::new($this->searchTerm, 'site:ch')->log('Swiss results'));
+        $form->call('refreshProgress')
+            ->assertSeeText('Swiss results')
+            ->assertSeeText('site:ch '.$this->searchTerm);
+        Queue::assertPushed(CacheSearchResults::class, 1);
+
+        $form->call('save')
+            ->assertSet('progressPrefix', 'site:de')
+            ->assertDontSeeText('Swiss results');
+        Queue::assertPushed(CacheSearchResults::class, 2);
+    }
+
+    public function test_polling_an_unprefixed_search_ignores_a_new_prefix(): void
+    {
+        $form = $this->startSearchViaForm();
+
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);
+        SearchService::new($this->searchTerm, '')->log('Original search');
+        $form->call('refreshProgress')
+            ->assertSet('progressPrefix', '')
+            ->assertSeeText('Original search');
+    }
+
+    public function test_filtering_completed_results_keeps_the_submitted_prefix(): void
+    {
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);
+        $table = Livewire::test(CreateViaSearchTable::class, [
+            'searchQuery' => $this->searchTerm,
+            'searchPrefix' => 'site:ch',
+        ]);
+
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:de']);
+        $table->set('tableFilters.min.min_price', 5)
+            ->assertSeeText('site:ch '.$this->searchTerm);
+
+        Http::assertNotSent(fn ($request) => ($request['q'] ?? null) === 'site:de '.$this->searchTerm);
+    }
+
+    public function test_table_shows_the_normalized_search_prefix(): void
+    {
+        self::setSearchSettings([
+            'enabled' => true,
+            'url' => $this->searchUrl,
+            'search_prefix' => ' 0 ',
+        ]);
+
+        $query = 'Monitor 13" & accessories';
+        Livewire::test(CreateViaSearchTable::class, ['searchQuery' => $query])
+            ->assertSee('0 '.$query);
     }
 
     public function test_normalize_and_filter_results()

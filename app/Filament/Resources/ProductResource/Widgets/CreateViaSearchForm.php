@@ -7,7 +7,6 @@ use App\Filament\Concerns\InteractsWithSearchProgress;
 use App\Filament\Traits\HasLoadingMessage;
 use App\Jobs\CacheSearchResults;
 use App\Models\Product;
-use App\Services\Helpers\IntegrationHelper;
 use App\Services\SearchService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
@@ -42,6 +41,8 @@ class CreateViaSearchForm extends Widget implements HasActions, HasForms
 
     #[Url]
     public ?string $searchQuery = null;
+
+    public ?string $progressPrefix = null;
 
     public array $filters = [];
 
@@ -80,8 +81,7 @@ class CreateViaSearchForm extends Widget implements HasActions, HasForms
 
     public function form(Schema $schema): Schema
     {
-        $settings = IntegrationHelper::getSearchSettings();
-        $prefix = data_get($settings, 'search_prefix');
+        $prefix = SearchService::getSearchPrefix();
 
         return $schema
             ->components([
@@ -97,7 +97,7 @@ class CreateViaSearchForm extends Widget implements HasActions, HasForms
                     ->schema([
                         TextInput::make('keyword')
                             ->label(__('Product name'))
-                            ->hintIcon(Icons::Help->value, $prefix
+                            ->hintIcon(Icons::Help->value, $prefix !== ''
                                 ? __('Search query will be prefixed with: ":prefix"', ['prefix' => $prefix])
                                 : __('Search query to get results')
                             )
@@ -136,7 +136,16 @@ class CreateViaSearchForm extends Widget implements HasActions, HasForms
             return;
         }
 
-        $service = SearchService::new($this->searchQuery);
+        // Poll the search we dispatch here until the user submits another one.
+        $prefix = SearchService::getSearchPrefix();
+        if ($this->progressPrefix !== null && $this->progressPrefix !== $prefix) {
+            $this->inProgress = false;
+            $this->isComplete = false;
+            $this->progressLog = [];
+        }
+        $this->progressPrefix = $prefix;
+
+        $service = $this->makeProgressSearchService($this->searchQuery);
 
         if ($inProgress = $service->getInProgress()) {
             $this->inProgress = $inProgress;
@@ -148,29 +157,42 @@ class CreateViaSearchForm extends Widget implements HasActions, HasForms
                 ->send();
         }
 
-        if ($isComplete = $service->getIsComplete()) {
-            $this->isComplete = $isComplete;
-        }
-
-        if ($this->isComplete || $this->inProgress) {
+        if ($service->getIsComplete() || $this->inProgress) {
             $this->syncProgressFromService();
 
             return;
         }
 
+        // The cached result may have expired since the last poll.
+        if ($this->isComplete) {
+            $this->progressLog = [];
+        }
+
         // Avoid empty log.
         $this->progressLog[] = ['message' => __('Preparing to search'), 'timestamp' => now()];
 
+        $this->isComplete = false;
+        if (! CacheSearchResults::dispatchWebSearch($this->searchQuery, $this->progressPrefix)) {
+            Notification::make('searchJobAlreadyInProgress')
+                ->title(__('Search job already in progress'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         $this->inProgress = now()->toDateTimeString();
         $this->progressLog[] = ['message' => __('Dispatching search job for ":query"', ['query' => $this->searchQuery]), 'timestamp' => now()];
-        $this->isComplete = false;
-
-        CacheSearchResults::dispatch($this->searchQuery);
 
         Notification::make('searchJobDispatched')
             ->title(__('Search job dispatched'))
             ->success()
             ->send();
+    }
+
+    protected function makeProgressSearchService(string $searchQuery): SearchService
+    {
+        return SearchService::new($searchQuery, $this->progressPrefix);
     }
 
     protected function resolveProgressSearchQuery(): ?string
