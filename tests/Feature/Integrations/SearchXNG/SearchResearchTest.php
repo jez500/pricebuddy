@@ -252,6 +252,35 @@ class SearchResearchTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    public function test_polling_follows_the_submitted_prefix_until_the_next_search(): void
+    {
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);
+        $form = $this->startSearchViaForm();
+
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:de']);
+        $this->markSearchComplete(SearchService::new($this->searchTerm, 'site:ch')->log('Swiss results'));
+        $form->call('refreshProgress')
+            ->assertSeeText('Swiss results')
+            ->assertSeeText('site:ch '.$this->searchTerm);
+        Queue::assertPushed(CacheSearchResults::class, 1);
+
+        $form->call('save')
+            ->assertSet('progressPrefix', 'site:de')
+            ->assertDontSeeText('Swiss results');
+        Queue::assertPushed(CacheSearchResults::class, 2);
+    }
+
+    public function test_polling_an_unprefixed_search_ignores_a_new_prefix(): void
+    {
+        $form = $this->startSearchViaForm();
+
+        self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);
+        SearchService::new($this->searchTerm, '')->log('Original search');
+        $form->call('refreshProgress')
+            ->assertSet('progressPrefix', '')
+            ->assertSeeText('Original search');
+    }
+
     public function test_filtering_completed_results_keeps_the_submitted_prefix(): void
     {
         self::setSearchSettings(['enabled' => true, 'url' => $this->searchUrl, 'search_prefix' => 'site:ch']);

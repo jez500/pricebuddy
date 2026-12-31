@@ -136,6 +136,15 @@ class CreateViaSearchForm extends Widget implements HasActions, HasForms
             return;
         }
 
+        // Poll the search we dispatch here until the user submits another one.
+        $prefix = SearchService::getSearchPrefix();
+        if ($this->progressPrefix !== null && $this->progressPrefix !== $prefix) {
+            $this->inProgress = false;
+            $this->isComplete = false;
+            $this->progressLog = [];
+        }
+        $this->progressPrefix = $prefix;
+
         $service = $this->makeProgressSearchService($this->searchQuery);
 
         if ($inProgress = $service->getInProgress()) {
@@ -183,16 +192,7 @@ class CreateViaSearchForm extends Widget implements HasActions, HasForms
 
     protected function makeProgressSearchService(string $searchQuery): SearchService
     {
-        // A settings change can happen between a submission and the next poll.
-        $prefix = SearchService::getSearchPrefix();
-        if ($this->progressPrefix !== null && $this->progressPrefix !== $prefix) {
-            $this->inProgress = false;
-            $this->isComplete = false;
-            $this->progressLog = [];
-        }
-        $this->progressPrefix = $prefix;
-
-        return SearchService::new($searchQuery, $prefix);
+        return SearchService::new($searchQuery, $this->progressPrefix);
     }
 
     protected function resolveProgressSearchQuery(): ?string
